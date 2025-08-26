@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2020 MyLibreLab
  * Based on MyOpenLab by Carmelo Salafia www.myopenlab.de
- * Copyright (C) 2004  Carmelo Salafia cswi@gmx.de
+ * Copyright (C) 2004 Carmelo Salafia cswi@gmx.de
  *
  * This program is free software: you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
@@ -10,11 +10,11 @@
  *
  * This program is distributed in the hope that it will be useful,
  * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
  * GNU General Public License for more details.
  *
  * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
  *
  */
 
@@ -36,6 +36,7 @@ class TheGraphDouble {
         yValues = new double[bufflen];
     }
 }
+
 
 /**
  * @author Salafia
@@ -202,7 +203,7 @@ public class FrameDoubleGraph extends javax.swing.JFrame {
         jSplitPane1.setRightComponent(myGraph1);
 
         jList1.setModel(new javax.swing.AbstractListModel() {
-            final String[] strings = { "Item 1", "Item 2", "Item 3", "Item 4", "Item 5" };
+            final String[] strings = {"Item 1", "Item 2", "Item 3", "Item 4", "Item 5"};
 
             public int getSize() {
                 return strings.length;

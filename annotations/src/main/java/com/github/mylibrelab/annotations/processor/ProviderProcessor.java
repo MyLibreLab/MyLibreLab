@@ -1,23 +1,3 @@
-/*
- * Copyright (C) 2020 MyLibreLab
- * Based on MyOpenLab by Carmelo Salafia www.myopenlab.de
- * Copyright (C) 2004  Carmelo Salafia cswi@gmx.de
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program.  If not, see <http://www.gnu.org/licenses/>.
- *
- */
-
 package com.github.mylibrelab.annotations.processor;
 
 import java.io.IOException;
@@ -31,7 +11,11 @@ import java.util.function.Predicate;
 import javax.annotation.processing.RoundEnvironment;
 import javax.annotation.processing.SupportedAnnotationTypes;
 import javax.lang.model.SourceVersion;
-import javax.lang.model.element.*;
+import javax.lang.model.element.AnnotationMirror;
+import javax.lang.model.element.AnnotationValue;
+import javax.lang.model.element.Element;
+import javax.lang.model.element.Modifier;
+import javax.lang.model.element.TypeElement;
 import javax.lang.model.type.DeclaredType;
 import javax.lang.model.type.MirroredTypeException;
 import javax.lang.model.type.TypeKind;
@@ -42,8 +26,14 @@ import com.github.mylibrelab.annotations.ProviderFor;
 import com.github.mylibrelab.annotations.ProviderForProvider;
 import com.github.mylibrelab.annotations.ProviderSpec;
 import com.github.mylibrelab.annotations.Service;
-import com.squareup.javapoet.*;
-
+import com.squareup.javapoet.AnnotationSpec;
+import com.squareup.javapoet.ClassName;
+import com.squareup.javapoet.FieldSpec;
+import com.squareup.javapoet.JavaFile;
+import com.squareup.javapoet.MethodSpec;
+import com.squareup.javapoet.ParameterizedTypeName;
+import com.squareup.javapoet.TypeName;
+import com.squareup.javapoet.TypeSpec;
 
 @SupportedAnnotationTypes("*")
 public class ProviderProcessor extends ProcessorBase {
@@ -60,10 +50,12 @@ public class ProviderProcessor extends ProcessorBase {
             var annotatedTypeElements = ElementFilter.typesIn(annotatedElements);
             var providerSpecMirror = getTypeMirror(ProviderSpec.class);
             for (var providerAnnotationDefinition : annotatedTypeElements) {
-                if (!verifyMetaAnnotatedElement(providerAnnotationDefinition)) return false;
+                if (!verifyMetaAnnotatedElement(providerAnnotationDefinition))
+                    return false;
                 var providerSpec = providerAnnotationDefinition.getAnnotation(ProviderSpec.class);
                 var mirror = getAnnotationMirror(providerAnnotationDefinition, providerSpecMirror);
-                if (!checkProviderSpec(providerSpec, providerAnnotationDefinition, mirror)) return false;
+                if (!checkProviderSpec(providerSpec, providerAnnotationDefinition, mirror))
+                    return false;
             }
             for (var annotation : annotations) {
                 var providerSpec = annotation.getAnnotation(ProviderSpec.class);
@@ -144,7 +136,8 @@ public class ProviderProcessor extends ProcessorBase {
 
     private boolean checkTypeBounds(final TypeMirror receiverType, final TypeMirror returnType,
             final ProviderSpec providerSpec, final TypeElement typeElement) {
-        if (providerSpec == null) return true;
+        if (providerSpec == null)
+            return true;
         var typeUtils = processingEnv.getTypeUtils();
         TypeMirror inputBoundType = getBound(providerSpec, ProviderSpec::inputBound);
         if (!typeUtils.isSameType(inputBoundType, typeUtils.getNoType(TypeKind.VOID))
@@ -168,21 +161,21 @@ public class ProviderProcessor extends ProcessorBase {
         var typeUtils = processingEnv.getTypeUtils();
         var elementUtils = processingEnv.getElementUtils();
 
-        FieldSpec providerField =
-                FieldSpec.builder(TypeName.get(typeElement.asType()), "provider", Modifier.PRIVATE).build();
+        FieldSpec providerField = FieldSpec.builder(TypeName.get(typeElement.asType()), "provider", Modifier.PRIVATE)
+                .build();
 
-        MethodSpec getProviderMethod =
-                MethodSpec.methodBuilder("getProvider").addAnnotation(Override.class).addModifiers(Modifier.PUBLIC)
-                        .returns(ParameterizedTypeName.get(ClassName.get(ProviderFor.class), TypeName.get(receiverType),
-                                TypeName.get(returnType)))
-                        .beginControlFlow("if (provider == null)").addStatement("provider = new $T()", typeElement)
-                        .endControlFlow().addStatement("return provider").build();
+        MethodSpec getProviderMethod = MethodSpec.methodBuilder("getProvider").addAnnotation(Override.class)
+                .addModifiers(Modifier.PUBLIC)
+                .returns(ParameterizedTypeName.get(ClassName.get(ProviderFor.class), TypeName.get(receiverType),
+                        TypeName.get(returnType)))
+                .beginControlFlow("if (provider == null)").addStatement("provider = new $T()", typeElement)
+                .endControlFlow().addStatement("return provider").build();
 
         MethodSpec constructor = MethodSpec.constructorBuilder().addModifiers(Modifier.PUBLIC)
                 .addStatement("super($T.class, $T.class)", receiverType, returnType).build();
 
-        AnnotationSpec service =
-                AnnotationSpec.builder(Service.class).addMember("value", "$T.class", ProviderForProvider.class).build();
+        AnnotationSpec service = AnnotationSpec.builder(Service.class)
+                .addMember("value", "$T.class", ProviderForProvider.class).build();
 
         var providerTypeName = typeElement.getQualifiedName().toString().replace(".", "_") + "Provider";
         var packageName = elementUtils.getPackageOf(typeElement).getQualifiedName().toString();

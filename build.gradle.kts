@@ -1,14 +1,13 @@
-import com.github.autostyle.generic.DefaultCopyrightStyle
+
 import com.github.autostyle.gradle.BaseFormatExtension
 import com.github.vlsi.gradle.crlf.CrLfSpec
 import com.github.vlsi.gradle.crlf.LineEndings
 import com.github.vlsi.gradle.properties.dsl.props
 import name.remal.gradle_plugins.plugins.code_quality.sonar.SonarLintExtension
-import org.jetbrains.kotlin.gradle.plugin.KaptExtension
-import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
-
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.plugin.KaptExtension
+import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
 plugins {
     id("com.github.autostyle")
@@ -30,6 +29,7 @@ val skipSonarlint by props()
 println("Building: MyLibreLab $projectVersion")
 println("     JDK: " + System.getProperty("java.home"))
 
+/*
 fun BaseFormatExtension.license() {
     licenseHeader(File("${project.rootDir}/config/LICENSE_HEADER.txt").readText()) {
         copyrightStyle("bat", DefaultCopyrightStyle.REM)
@@ -39,6 +39,7 @@ fun BaseFormatExtension.license() {
     trimTrailingWhitespace()
     endWithNewline()
 }
+    */
 
 fun BaseFormatExtension.configFilter(init: PatternFilterable.() -> Unit) {
     filter {
@@ -116,7 +117,9 @@ allprojects {
                     include("**/*.properties")
                     exclude("**/gradle.properties")
                 }
-                license()
+                // license()
+                trimTrailingWhitespace()
+                endWithNewline()
             }
             format("configs") {
                 configFilter {
@@ -125,7 +128,9 @@ allprojects {
                     exclude("**/*.yml")
                     exclude("**/*.eclipseformat.xml")
                 }
-                license()
+                // license()
+                trimTrailingWhitespace()
+                endWithNewline()
             }
             format("markdown") {
                 filter.include("**/*.md")
@@ -138,7 +143,7 @@ allprojects {
                     ktlint(version = "0.39.0") {
                         userData(mapOf("disabled_rules" to "no-wildcard-imports"))
                     }
-                    license()
+                    // license()
                 }
             }
         }
@@ -151,7 +156,7 @@ allprojects {
                     eclipse {
                         configFile("${project.rootDir}/config/style.eclipseformat.xml")
                     }
-                    license()
+                    // license()
                 }
             }
         }
@@ -228,8 +233,6 @@ allprojects {
         }
     }
 }
-
-
 
 subprojects {
     pluginManager.withPlugin("java") {

@@ -1,5 +1,5 @@
-import org.gradle.internal.os.OperatingSystem
 import java.io.File
+import org.gradle.internal.os.OperatingSystem
 
 plugins {
     `java-library`
@@ -49,17 +49,19 @@ dependencies {
     implementation("org.tinylog:tinylog-api")
     runtimeOnly("org.tinylog:tinylog-impl")
 
-    implementation("org.json:json")                   // version comes from BOM
-    compileOnly("com.google.code.findbugs:jsr305")    // version comes from BOM
+    implementation("org.json:json") // version comes from BOM
+    compileOnly("com.google.code.findbugs:jsr305") // version comes from BOM
 
     // JUnit 5 testing dependencies
     testImplementation(platform("org.junit:junit-bom:5.10.3"))
-    testImplementation("org.junit.jupiter:junit-jupiter")        // api + params
+    testImplementation("org.junit.jupiter:junit-jupiter") // api + params
     testRuntimeOnly("org.junit.platform:junit-platform-launcher") // Gradle 7.x runner
 }
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
+    // Add required Java modules for compilation
+    options.compilerArgs.addAll(listOf("--add-modules", "java.desktop,java.compiler"))
 }
 
 tasks.withType<Test>().configureEach {
