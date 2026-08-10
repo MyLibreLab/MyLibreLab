@@ -1,23 +1,3 @@
-/*
- * Copyright (C) 2020 MyLibreLab
- * Based on MyOpenLab by Carmelo Salafia www.myopenlab.de
- * Copyright (C) 2004 Carmelo Salafia cswi@gmx.de
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
- *
- */
-
 package projectfolder;
 
 import java.awt.Component;
@@ -103,39 +83,39 @@ class MyRenderer extends DefaultTreeCellRenderer {
  */
 public class ProjectPalette extends javax.swing.JPanel {
 
-    private MyNode projects =
-            new MyNode(java.util.ResourceBundle.getBundle("projectfolder/ProjectPalette").getString("Projects"));
+    private MyNode projects = new MyNode(
+            java.util.ResourceBundle.getBundle("projectfolder/ProjectPalette").getString("Projects"));
     private final ProjectPaletteIF owner;
-    private final ImageIcon iconVM =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/text-x-script.png"));
+    private final ImageIcon iconVM = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/text-x-script.png"));
 
-    private final ImageIcon iconDirCollapsed =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/folder.png"));
-    private final ImageIcon iconDirExpanded =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/folder-open.png"));
+    private final ImageIcon iconDirCollapsed = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/folder.png"));
+    private final ImageIcon iconDirExpanded = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/folder-open.png"));
 
-    private final ImageIcon iconExecCollapsed =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/execfolder.png"));
-    private final ImageIcon iconExecExpanded =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/execfolder.png"));
+    private final ImageIcon iconExecCollapsed = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/execfolder.png"));
+    private final ImageIcon iconExecExpanded = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/execfolder.png"));
 
-    private final ImageIcon rootCollapsed =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/user-home.png"));
-    private final ImageIcon rootExpanded =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/user-home.png"));
+    private final ImageIcon rootCollapsed = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/user-home.png"));
+    private final ImageIcon rootExpanded = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/user-home.png"));
 
-    private final ImageIcon iconProjectCollapsed =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/package-x-generic.png"));
-    private final ImageIcon iconProjectExpanded =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/package-x-generic.png"));
+    private final ImageIcon iconProjectCollapsed = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/package-x-generic.png"));
+    private final ImageIcon iconProjectExpanded = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/package-x-generic.png"));
 
-    private final ImageIcon iconImage =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/image-x-generic.png"));
-    private final ImageIcon iconHTML =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/text-html.png"));
+    private final ImageIcon iconImage = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/image-x-generic.png"));
+    private final ImageIcon iconHTML = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/text-html.png"));
 
-    private final ImageIcon iconOther =
-            new javax.swing.ImageIcon(getClass().getResource("/projectfolder/page_deny.gif"));
+    private final ImageIcon iconOther = new javax.swing.ImageIcon(
+            getClass().getResource("/projectfolder/page_deny.gif"));
 
     public static String getExtension(File f) {
         String ext = null;
@@ -293,7 +273,8 @@ public class ProjectPalette extends javax.swing.JPanel {
 
         MyRenderer renderer = new MyRenderer();
         /*
-         * renderer.setOpenIcon(null); renderer.setClosedIcon(null); renderer.setLeafIcon(null);
+         * renderer.setOpenIcon(null); renderer.setClosedIcon(null);
+         * renderer.setLeafIcon(null);
          */
         jTree1.setCellRenderer(renderer);
 
@@ -303,10 +284,13 @@ public class ProjectPalette extends javax.swing.JPanel {
     }
 
     /**
-     * This method is called from within the constructor to initialize the form. WARNING: Do NOT modify
-     * this code. The content of this method is always regenerated by the Form Editor.
+     * This method is called from within the constructor to initialize the form.
+     * WARNING: Do NOT modify
+     * this code. The content of this method is always regenerated by the Form
+     * Editor.
      */
-    // <editor-fold defaultstate="collapsed" desc="Generated Code">//GEN-BEGIN:initComponents
+    // <editor-fold defaultstate="collapsed" desc="Generated
+    // Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
         popupMenuProject = new javax.swing.JPopupMenu();
@@ -667,12 +651,30 @@ public class ProjectPalette extends javax.swing.JPanel {
                 org.jdesktop.layout.GroupLayout.DEFAULT_SIZE, 266, Short.MAX_VALUE));
     }// </editor-fold>//GEN-END:initComponents
 
-    private void jmniOpenFileActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniOpenFileActionPerformed
-    {// GEN-HEADEREND:event_jmniOpenFileActionPerformed
+    /*
+     * Note: The following method was modified to add debug statements
+     * to help trace the issue with opening files.
+     *
+     *
+     * private void jmniOpenFileActionPerformed(java.awt.event.ActionEvent evt)//
+     * GEN-FIRST:event_jmniOpenFileActionPerformed
+     * {// GEN-HEADEREND:event_jmniOpenFileActionPerformed
+     * if (selectedNode != null) {
+     * owner.projectPaletteAction("OPENFILE", selectedNode);
+     * }
+     * }// GEN-LAST:event_jmniOpenFileActionPerformed
+     */
+
+    private void jmniOpenFileActionPerformed(java.awt.event.ActionEvent evt) {
         if (selectedNode != null) {
+            System.out.println("DEBUG: Opening file - selectedNode: " + selectedNode);
+            System.out.println("DEBUG: Project path: " + selectedNode.projectPath);
+            System.out.println("DEBUG: Relative path: " + selectedNode.relativePath);
             owner.projectPaletteAction("OPENFILE", selectedNode);
+        } else {
+            System.out.println("DEBUG: selectedNode is null");
         }
-    }// GEN-LAST:event_jmniOpenFileActionPerformed
+    }
 
     private void jmniEditFileActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniEditFileActionPerformed
     {// GEN-HEADEREND:event_jmniEditFileActionPerformed

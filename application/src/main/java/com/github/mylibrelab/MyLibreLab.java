@@ -1,23 +1,3 @@
-/*
- * Copyright (C) 2020 MyLibreLab
- * Based on MyOpenLab by Carmelo Salafia www.myopenlab.de
- * Copyright (C) 2004 Carmelo Salafia cswi@gmx.de
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU General Public License for more details.
- *
- * You should have received a copy of the GNU General Public License
- * along with this program. If not, see <http://www.gnu.org/licenses/>.
- *
- */
-
 package com.github.mylibrelab;
 
 import java.awt.event.WindowAdapter;
@@ -28,7 +8,10 @@ import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-import javax.swing.*;
+import javax.swing.JFrame;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import javax.swing.WindowConstants;
 
 import org.tinylog.Logger;
 
@@ -54,12 +37,6 @@ public class MyLibreLab {
 
         AppLifecycleManager.INSTANCE.notifyApplicationStarted();
 
-        // if (!checkLicenceAgreement()) {
-        // Logger.error(Resources.getErrorMessage(ErrorType.LICENCE_DECLINED));
-        // stopApplication();
-        // return;
-        // }
-
         try {
             FrameMain.userURL = getApplicationDirectory().toUri().toURL();
         } catch (MalformedURLException ex) {
@@ -81,11 +58,29 @@ public class MyLibreLab {
         });
         SwingUtilities.invokeLater(() -> {
             frame = new JFrame();
+
+            // Initialize darklaf BEFORE creating any UI components
+            try {
+                com.github.weisj.darklaf.LafManager.install();
+            } catch (Exception e) {
+                Logger.error(e, "Failed to initialize darklaf theme, falling back to default");
+
+                e.printStackTrace();
+                try {
+                    UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+                } catch (Exception fallbackException) {
+                    // Use default LaF - no action needed
+                    fallbackException.printStackTrace();
+                }
+            }
+
             // Only hide for now. The application lifecycle is still bound to
             // the legacy frames lifetime. Because persistent components are weakly
             // referenced we also don't want to dispose the frame (though they will be saved
-            // none the less). Ideally a persistent component should be bound to the lifetime of
-            // it's parent frame which currently is hard to estimate whether we need to have such
+            // none the less). Ideally a persistent component should be bound to the
+            // lifetime of
+            // it's parent frame which currently is hard to estimate whether we need to have
+            // such
             // capability as this would only be beneficial for complex dialogs.
             frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
             frame.addWindowListener(new WindowAdapter() {
@@ -94,7 +89,7 @@ public class MyLibreLab {
                     AppLifecycleManager.INSTANCE.notifyAppFrameClosing();
                 }
             });
-            frame.setContentPane(new AppContentPane());
+            frame.setContentPane(new AppContentPane()); // This should now work
             frame.setJMenuBar(new ActionMenuBar());
             frame.setTitle("New GUI Frame");
             frame.pack();
@@ -105,7 +100,8 @@ public class MyLibreLab {
             AppLifecycleManager.INSTANCE.notifyAppFrameOpened();
         });
 
-        // Necessary because the legacy code uses System#exit(int) in a lot of places which makes
+        // Necessary because the legacy code uses System#exit(int) in a lot of places
+        // which makes
         // notifying the AppLifeCycleManager difficult.
         Runtime.getRuntime().addShutdownHook(new Thread(MyLibreLab::stopApplication));
     }

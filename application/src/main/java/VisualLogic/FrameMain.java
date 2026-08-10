@@ -80,6 +80,8 @@ import javax.tools.JavaCompiler;
 import javax.tools.StandardJavaFileManager;
 import javax.tools.ToolProvider;
 
+import org.tinylog.Logger;
+
 import BasisStatus.StatusGummiBandX;
 import BasisStatus.StatusGummiBandXBackIF;
 import ParserCode.Expression;
@@ -103,7 +105,6 @@ class MyButtonX extends JButton {
         super(icon);
     }
 }
-
 
 public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, projectfolder.ProjectPaletteIF,
         ElementPaletteIF, VMEditorPanelIF, StatusGummiBandXBackIF {
@@ -441,16 +442,15 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void projectPaletteAction(String command, MyNode node) {
+        System.out.println("DEBUG: projectPaletteAction called with command: " + command);
 
         if (command.equalsIgnoreCase("OPENFILE")) {
             String str = node.projectPath + node.relativePath;
-            /*
-             * if (str.endsWith("vlogic")) { projectPaletteItemSelected(node); return; }
-             */
+            System.out.println("DEBUG: Opening file: " + str);
 
             if (str.endsWith("vlogic")) {
+                System.out.println("DEBUG: Calling projectPaletteItemSelected");
                 projectPaletteItemSelected(node);
-                // Tools.editFile(this, new File(node.projectPath + node.relativePath));
                 return;
             }
 
@@ -480,7 +480,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 if (htmlEditor != null && htmlEditor.length() > 0 && new File(htmlEditor).exists()) {
                     try {
-                        Runtime.getRuntime().exec(new String[] {settings.getHTMLEditor(), " \"", str, "\""});
+                        Runtime.getRuntime().exec(new String[] { settings.getHTMLEditor(), " \"", str, "\"" });
                         return;
                     } catch (IOException ex) {
                         org.tinylog.Logger.error(ex);
@@ -492,7 +492,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 if (settings.getGraphicEditor() != null && settings.getGraphicEditor().length() > 0
                         && new File(settings.getGraphicEditor()).exists()) {
                     try {
-                        Runtime.getRuntime().exec(new String[] {settings.getGraphicEditor(), " \"", str, "\""});
+                        Runtime.getRuntime().exec(new String[] { settings.getGraphicEditor(), " \"", str, "\"" });
                         return;
                     } catch (IOException ex) {
                         org.tinylog.Logger.error(ex);
@@ -1553,6 +1553,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // Load Drivers from "Drivers" Directory"
         Tools.driverManager = new DriverManager(this);
         NewSerialDriverManager.NewDriverManager(this); // v3.12.0
+        Logger.info("elementPath={}", elementPath);
+        Logger.info("driverPath={}", driverPath);
         List<Path> drivers = Tools.listDrivers(driverPath);
         drivers.stream().forEach(driver -> Tools.driverManager.registerDriver(driver));
         // End Loading Drivers.
@@ -2612,7 +2614,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jPanelProjectExplorer.setToolTipText(bundle.getString("FrameMain.jPanelProjectExplorer.toolTipText")); // NOI18N
         jPanelProjectExplorer.setPreferredSize(new java.awt.Dimension(200, 0));
         jPanelProjectExplorer.addHierarchyBoundsListener(new java.awt.event.HierarchyBoundsListener() {
-            public void ancestorMoved(java.awt.event.HierarchyEvent evt) {}
+            public void ancestorMoved(java.awt.event.HierarchyEvent evt) {
+            }
 
             public void ancestorResized(java.awt.event.HierarchyEvent evt) {
                 jPanelProjectExplorerAncestorResized(evt);
@@ -3972,9 +3975,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
      * generate a new subVM
      *
      * @param projectPath
-     * @param pinsLeft count of input-pins
-     * @param pinsRight count of output-pins
-     * @param vmFilepath filepath for the new subVM
+     * @param pinsLeft    count of input-pins
+     * @param pinsRight   count of output-pins
+     * @param vmFilepath  filepath for the new subVM
      */
     public void generateSubVM(String projectPath, int pinsLeft, int pinsRight, String vmFilepath) {
         Basis basis = createNewVM();
@@ -4475,7 +4478,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 }
 
                 try {
-                    Runtime.getRuntime().exec(new String[] {javaeditor, " ", strFileA, " ", strFileB});
+                    Runtime.getRuntime().exec(new String[] { javaeditor, " ", strFileA, " ", strFileB });
                 } catch (IOException ex) {
                     Tools.showMessage(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
                             .getString("Javaeditor_not_found!"));
@@ -5995,7 +5998,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JMenu jmnuWindow;
     // End of variables declaration//GEN-END:variables
 }
-
 
 /**
  * This class describes a theme using "primary" colors. You can change the
