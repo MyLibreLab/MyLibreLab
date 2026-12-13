@@ -53,8 +53,15 @@ public class MyLibreLab {
 
         SwingUtilities.invokeLater(() -> {
             installLookAndFeel();
-            // Launch old application for now.
             FrameMain.frm = new FrameMain(args);
+            frame = FrameMain.frm;
+            frame.addWindowListener(new WindowAdapter() {
+                @Override
+                public void windowClosing(WindowEvent e) {
+                    AppLifecycleManager.INSTANCE.notifyAppFrameClosing();
+                }
+            });
+            AppLifecycleManager.INSTANCE.notifyAppFrameCreated();
 
             String projectPath = args.length > 1 ? args[1] : null;
 
@@ -64,36 +71,21 @@ public class MyLibreLab {
             } else {
                 FrameMain.frm.setVisible(true);
             }
-        });
-        SwingUtilities.invokeLater(() -> {
-            installLookAndFeel();
-            frame = new JFrame();
-
-            // Only hide for now. The application lifecycle is still bound to
-            // the legacy frames lifetime. Because persistent components are weakly
-            // referenced we also don't want to dispose the frame (though they will be saved
-            // none the less). Ideally a persistent component should be bound to the
-            // lifetime of
-            // it's parent frame which currently is hard to estimate whether we need to have
-            // such
-            // capability as this would only be beneficial for complex dialogs.
-            frame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            frame.addWindowListener(new WindowAdapter() {
-                @Override
-                public void windowClosing(WindowEvent e) {
-                    AppLifecycleManager.INSTANCE.notifyAppFrameClosing();
-                }
-            });
-            frame.setContentPane(new AppContentPane());
-            frame.setJMenuBar(new ActionMenuBar());
-            frame.setTitle("MyLibreLab");
-            frame.pack();
-            frame.setLocationRelativeTo(null);
-
-            AppLifecycleManager.INSTANCE.notifyAppFrameCreated();
-            frame.setVisible(true);
             AppLifecycleManager.INSTANCE.notifyAppFrameOpened();
         });
+        if (Boolean.getBoolean("mylibrelab.experimentalUi")) {
+            SwingUtilities.invokeLater(() -> {
+                installLookAndFeel();
+                JFrame experimentalFrame = new JFrame();
+                experimentalFrame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+                experimentalFrame.setContentPane(new AppContentPane());
+                experimentalFrame.setJMenuBar(new ActionMenuBar());
+                experimentalFrame.setTitle("MyLibreLab (Experimental UI)");
+                experimentalFrame.pack();
+                experimentalFrame.setLocationRelativeTo(null);
+                experimentalFrame.setVisible(true);
+            });
+        }
 
         // Necessary because the legacy code uses System#exit(int) in a lot of places
         // which makes

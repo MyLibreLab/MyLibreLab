@@ -38,7 +38,7 @@ public class DialogUserdefinedElementsHome extends javax.swing.JDialog {
 
         // jTextField1.setText(System.getProperty("user.home")+"\\MyOpenLab\\UserElements");
         jTextField1.setText(
-                System.getProperty("user.home") + File.separator + "MyOpenLab" + File.separator + "UserElements");
+                System.getProperty("user.home") + File.separator + "MyLibreLab" + File.separator + "UserElements");
     }
 
     /**

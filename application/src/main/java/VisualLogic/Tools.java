@@ -745,10 +745,10 @@ public class Tools {
             if (!dest.exists()) {
                 File parentdir = parent(dest);
                 if (!parentdir.exists()) {
-                    parentdir.mkdir();
+                    parentdir.mkdirs();
                 }
             } else if (dest.isDirectory()) {
-                dest = new File(dest + File.separator + src);
+                dest = new File(dest, src.getName());
             }
         } else if (src.isDirectory()) {
             if (dest.isFile()) {
@@ -756,7 +756,7 @@ public class Tools {
             }
 
             if (!dest.exists()) {
-                dest.mkdir();
+                dest.mkdirs();
             }
         }
 
@@ -787,6 +787,9 @@ public class Tools {
         } else if (src.isDirectory()) {
             String targetfile, target, targetdest;
             String[] files = src.list();
+            if (files == null) {
+                return;
+            }
 
             for (int i = 0; i < files.length; i++) {
                 targetfile = files[i];
@@ -797,7 +800,7 @@ public class Tools {
                     copy(new File(target), new File(targetdest));
                 } else {
 
-                    try (var source = new FileInputStream(target); var destination = new FileOutputStream(dest)) {
+                    try (var source = new FileInputStream(target); var destination = new FileOutputStream(targetdest)) {
                         buffer = new byte[1024];
 
                         while (true) {
@@ -808,7 +811,7 @@ public class Tools {
                             destination.write(buffer, 0, bytes_read);
                         }
                     } catch (IOException ex) {
-                        Logger.error(ex, "Could not copy from {} to {}", target, dest);
+                        Logger.error(ex, "Could not copy from {} to {}", target, targetdest);
                     }
                 }
             }

@@ -1223,7 +1223,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         File[] files = elFile.listFiles();
 
         if (!(new File(actualPath).exists())) {
-            new File(actualPath).mkdir();
+            new File(actualPath).mkdirs();
         }
         if (files != null) {
             for (File file : files) {
