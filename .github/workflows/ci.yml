@@ -61,6 +61,7 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version: '1.24'
+          cache: false
 
       - name: Build & verify Linux monolithic binary
         run: |
