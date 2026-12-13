@@ -1,0 +1,97 @@
+name: CI
+
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+    branches: [main, dev]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Code Quality (Autostyle + SonarLint)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure gradlew is executable
+        run: chmod +x gradlew
+      - name: Run Autostyle & SonarLint
+        run: ./gradlew autostyleCheck sonarlintMain --no-daemon
+
+  test:
+    name: Unit Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-latest, macos-14]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure gradlew is executable
+        if: runner.os != 'Windows'
+        run: chmod +x gradlew
+      - name: Run tests
+        run: ./gradlew test --no-daemon
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: "**/build/test-results/"
+
+  package-smoke:
+    name: Native App-Image Smoke (${{ matrix.platform }}-${{ matrix.arch }})
+    needs: [quality, test]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            arch: x64
+            os: ubuntu-24.04
+          - platform: windows
+            arch: x64
+            os: windows-latest
+          - platform: macos
+            arch: arm64
+            os: macos-14
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: "17"
+          distribution: temurin
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Ensure gradlew is executable
+        if: runner.os != 'Windows'
+        run: chmod +x gradlew
+      - name: Build native jpackage app-image
+        run: ./gradlew :mylibrelab-application:createAppImage --no-daemon
+      - name: Verify services, runtime, elements, and architecture
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_JAR=$(find application/build/jpackage -name 'mylibrelab-application-*.jar' | head -n 1)
+          test -n "$APP_JAR"
+          jar tf "$APP_JAR" | grep -q 'META-INF/services/com.github.mylibrelab.lifecycle.AppLifecycleListener'
+          jar tf "$APP_JAR" | grep -q 'META-INF/services/com.github.mylibrelab.action.AnAction'
+          ELEMENTS_DIR=$(find application/build/jpackage -type d -name 'elements' | head -n 1)
+          test -d "$ELEMENTS_DIR"
+          CLASS_COUNT=$(find "$ELEMENTS_DIR" -name '*.class' | wc -l)
+          echo "Compiled element .class files in app-image: $CLASS_COUNT"
+          test "$CLASS_COUNT" -gt 0

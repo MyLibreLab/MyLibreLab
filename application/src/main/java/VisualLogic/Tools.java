@@ -159,7 +159,8 @@ public class Tools {
             options.add("-d");
             options.add(destPath + "/bin");
             options.add("-cp");
-            options.add(destPath + "/src" + ";.;" + elementPath + ";" + destPath + File.separator + classpath);
+            options.add(destPath + File.separator + "src" + File.pathSeparator + "." + File.pathSeparator + elementPath
+                    + File.pathSeparator + destPath + File.separator + classpath);
 
             StringWriter out = new StringWriter();
             jc.getTask(out, sjfm, null, options, null, fileObjects).call();
@@ -512,9 +513,11 @@ public class Tools {
 
         if (!definitionFile.exists()) {
             definitionFile = new File(str + "xdefinition.def");
-
             if (!definitionFile.exists()) {
-                return new DFProperties();
+                definitionFile = new File(str + "Xdefinition.def");
+                if (!definitionFile.exists()) {
+                    return new DFProperties();
+                }
             }
         }
 
@@ -575,18 +578,8 @@ public class Tools {
                 }
             }
 
-            Locale loc = Locale.getDefault();
-            String strLocale = loc.toString();
-
-            tmp.captionInternationalized = tmp.captionDE; // Standard is German
-
-            if (strLocale.equalsIgnoreCase("en_US")) {
-                tmp.captionInternationalized = tmp.captionEN;
-            }
-
-            if (strLocale.equalsIgnoreCase("es_ES")) {
-                tmp.captionInternationalized = tmp.captionES;
-            }
+            tmp.captionInternationalized =
+                    (tmp.captionEN != null && !tmp.captionEN.isEmpty()) ? tmp.captionEN : tmp.captionDE;
 
             input.close();
         } catch (IOException ex) {
@@ -651,18 +644,8 @@ public class Tools {
             }
         }
 
-        Locale loc = Locale.getDefault();
-        String strLocale = loc.toString();
-
-        tmp.captionInternationalized = tmp.captionDE; // Standard is German
-
-        if (strLocale.equalsIgnoreCase("en_US")) {
-            tmp.captionInternationalized = tmp.captionEN;
-        }
-
-        if (strLocale.equalsIgnoreCase("es_ES")) {
-            tmp.captionInternationalized = tmp.captionES;
-        }
+        tmp.captionInternationalized =
+                (tmp.captionEN != null && !tmp.captionEN.isEmpty()) ? tmp.captionEN : tmp.captionDE;
 
         return tmp;
     }

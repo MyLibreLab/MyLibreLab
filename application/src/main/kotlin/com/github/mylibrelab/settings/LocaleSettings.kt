@@ -30,9 +30,9 @@ class LocaleSettingsProvider : SingletonSettingsContainerProvider({ LocaleSettin
 
 object LocaleSettings : DefaultSettingsContainer(identifier = "locale") {
 
-    var locale: Locale = Locale.getDefault()
-        set(l) {
-            field = l
+    var locale: Locale = Locale.ENGLISH
+        set(_) {
+            field = Locale.ENGLISH
             if (Locale.getDefault() != field) {
                 Locale.setDefault(field)
                 LafManager.install()

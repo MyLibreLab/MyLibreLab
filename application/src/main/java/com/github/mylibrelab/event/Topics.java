@@ -44,5 +44,5 @@ public class Topics {
     public static final @NotNull Topic<AppLifecycleManager.EventType, AppLifecycleListener> APP_LIFECYCLE =
             AppLifecycleManager.createTopic();
     public static final @NotNull Topic<Pair<Class<? extends AnAction>, ApplicationModule>, Void> ACTIONS =
-            ActionManager.INSTANCE.createTopic();
+            ActionManager.createTopic();
 }

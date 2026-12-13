@@ -1341,20 +1341,8 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         // b.getFrontBasis().setSize(el.getWidth(),el.getHeight());
         if (args != null && args.length >= 1) {
             String path = "/" + args[0];
-            String s = path;
-
-            String strLocale = Locale.getDefault().toString();
-
-            String docFileName = s.substring(0, s.lastIndexOf("/")) + "/doc.html";
-            this.docFileName = docFileName;
-
-            if (strLocale.equalsIgnoreCase("de_DE")) {
-                this.docFileName = docFileName;
-            } else if (strLocale.equalsIgnoreCase("en_US")) {
-                this.docFileName = s.substring(0, s.lastIndexOf("/")) + "/doc_en.html";
-            } else if (strLocale.equalsIgnoreCase("es_ES")) {
-                this.docFileName = s.substring(0, s.lastIndexOf("/")) + "/doc_es.html";
-            }
+            String baseDir = path.substring(0, path.lastIndexOf("/"));
+            this.docFileName = baseDir + "/doc_en.html";
         }
 
         return b;

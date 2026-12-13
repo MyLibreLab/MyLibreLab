@@ -33,7 +33,6 @@ import java.awt.image.BufferedImage;
 import java.io.*;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
@@ -341,23 +340,9 @@ public class ElementPalette extends javax.swing.JPanel {
                 String strx = Tools.mapFile(elementPath + ppp);
                 File fx = new File(strx);
                 DFProperties thisDirProps = Tools.getProertiesFromDefinitionFile(fx);
-                String caption = "";
-                Locale locale = Locale.getDefault();
-                String lang = locale.getLanguage();
-                switch (lang) {
-                    case "de": {
-                        caption = thisDirProps.captionDE;
-                        break;
-                    }
-                    case "en": {
-                        caption = thisDirProps.captionEN;
-                        break;
-                    }
-                    case "es": {
-                        caption = thisDirProps.captionES;
-                        break;
-                    }
-                }
+                String caption = (thisDirProps.captionEN != null && !thisDirProps.captionEN.isEmpty())
+                        ? thisDirProps.captionEN
+                        : thisDirProps.captionDE;
                 xxx.append(caption).append("/");
             }
 

@@ -7,6 +7,7 @@ import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
@@ -33,17 +34,25 @@ public class MyLibreLab {
     private static JFrame frame;
 
     public static void main(final String[] args) {
+        Locale.setDefault(Locale.ENGLISH);
         parseArguments(args);
 
         AppLifecycleManager.INSTANCE.notifyApplicationStarted();
 
+        if (!checkLicenceAgreement()) {
+            Logger.error(Resources.getErrorMessage(ErrorType.LICENCE_DECLINED));
+            stopApplication();
+            return;
+        }
+
         try {
             FrameMain.userURL = getApplicationDirectory().toUri().toURL();
         } catch (MalformedURLException ex) {
-            ex.printStackTrace();
+            Logger.error(ex);
         }
 
         SwingUtilities.invokeLater(() -> {
+            installLookAndFeel();
             // Launch old application for now.
             FrameMain.frm = new FrameMain(args);
 
@@ -57,22 +66,8 @@ public class MyLibreLab {
             }
         });
         SwingUtilities.invokeLater(() -> {
+            installLookAndFeel();
             frame = new JFrame();
-
-            // Initialize darklaf BEFORE creating any UI components
-            try {
-                com.github.weisj.darklaf.LafManager.install();
-            } catch (Exception e) {
-                Logger.error(e, "Failed to initialize darklaf theme, falling back to default");
-
-                e.printStackTrace();
-                try {
-                    UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
-                } catch (Exception fallbackException) {
-                    // Use default LaF - no action needed
-                    fallbackException.printStackTrace();
-                }
-            }
 
             // Only hide for now. The application lifecycle is still bound to
             // the legacy frames lifetime. Because persistent components are weakly
@@ -89,9 +84,9 @@ public class MyLibreLab {
                     AppLifecycleManager.INSTANCE.notifyAppFrameClosing();
                 }
             });
-            frame.setContentPane(new AppContentPane()); // This should now work
+            frame.setContentPane(new AppContentPane());
             frame.setJMenuBar(new ActionMenuBar());
-            frame.setTitle("New GUI Frame");
+            frame.setTitle("MyLibreLab");
             frame.pack();
             frame.setLocationRelativeTo(null);
 
@@ -104,6 +99,22 @@ public class MyLibreLab {
         // which makes
         // notifying the AppLifeCycleManager difficult.
         Runtime.getRuntime().addShutdownHook(new Thread(MyLibreLab::stopApplication));
+    }
+
+    private static void installLookAndFeel() {
+        if (com.github.weisj.darklaf.LafManager.isInstalled()) {
+            return;
+        }
+        try {
+            com.github.weisj.darklaf.LafManager.install();
+        } catch (Exception e) {
+            Logger.error(e, "Failed to initialize darklaf theme, falling back to cross-platform LaF");
+            try {
+                UIManager.setLookAndFeel(UIManager.getCrossPlatformLookAndFeelClassName());
+            } catch (Exception fallbackException) {
+                Logger.error(fallbackException, "Failed to install fallback LookAndFeel");
+            }
+        }
     }
 
     public static JFrame getFrame() {
@@ -138,6 +149,10 @@ public class MyLibreLab {
     }
 
     private static boolean checkLicenceAgreement() {
+        if (Boolean.getBoolean("mylibrelab.acceptLicense")) {
+            StartupSettings.INSTANCE.setLicenceAccepted(true);
+            return true;
+        }
         if (!StartupSettings.INSTANCE.getLicenceAccepted()) {
             LicenceAgreementDialog.Result result = LicenceAgreementDialog.showLicenceDialog(null);
             StartupSettings.INSTANCE.setLicenceAccepted(LicenceAgreementDialog.Result.ACCEPT == result);

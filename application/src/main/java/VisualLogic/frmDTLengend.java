@@ -23,7 +23,6 @@ package VisualLogic;
 import java.awt.Image;
 import java.io.IOException;
 import java.net.URL;
-import java.util.Locale;
 
 import org.tinylog.Logger;
 
@@ -39,16 +38,7 @@ public class frmDTLengend extends javax.swing.JFrame {
         initComponents();
         setIconImage(image);
 
-        String filename = "types_de.htm";
-        String strLocale = Locale.getDefault().toString();
-
-        if (strLocale.equalsIgnoreCase("de_DE")) {
-            filename = "types_de.htm";
-        } else if (strLocale.equalsIgnoreCase("en_US")) {
-            filename = "types_en.htm";
-        } else if (strLocale.equalsIgnoreCase("es_ES")) {
-            filename = "types_es.htm";
-        }
+        String filename = "types_en.htm";
 
         try {
             URL url = getClass().getResource("/legend/" + filename);

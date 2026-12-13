@@ -54,7 +54,7 @@ public class PanelDokumentation extends javax.swing.JPanel {
 
     JTabbedPane tabPane;
     String nope;
-    public String selectedLanguage = "de";
+    public String selectedLanguage = "en";
     private FrameMain owner;
     private Element element = null;
 
@@ -63,6 +63,8 @@ public class PanelDokumentation extends javax.swing.JPanel {
      */
     public PanelDokumentation() {
         initComponents();
+        jButtonDE.setVisible(false);
+        jButtonES.setVisible(false);
 
         jPanel3.add(doc_image, BorderLayout.CENTER);
 
@@ -306,45 +308,18 @@ public class PanelDokumentation extends javax.swing.JPanel {
 
         mainPath = element.docPath;
 
-        jButtonDE.setSelected(false);
-        jButtonEN.setSelected(false);
-        jButtonES.setSelected(false);
+        jButtonDE.setVisible(false);
+        jButtonES.setVisible(false);
+        jButtonEN.setSelected(true);
 
-        docFileName = mainPath + "doc.html";
-
-        if (selectedLanguage.equalsIgnoreCase("de")) {
+        docFileName = mainPath + "doc_en.html";
+        if (!new File(docFileName).exists()) {
+            docFileName = mainPath + "doc_en/index.html";
+        }
+        if (!new File(docFileName).exists()) {
             docFileName = mainPath + "doc.html";
-            jButtonDE.setSelected(true);
         }
-        if (selectedLanguage.equalsIgnoreCase("en")) {
-            docFileName = mainPath + "doc_en.html";
-            jButtonEN.setSelected(true);
-        }
-        if (selectedLanguage.equalsIgnoreCase("es")) {
-            docFileName = mainPath + "doc_es.html";
-            jButtonES.setSelected(true);
-        }
-
-        if (new File(docFileName).exists()) {
-
-            loadDoc(docFileName, jEditorPane1);
-        } else {
-
-            if (selectedLanguage.equalsIgnoreCase("de")) {
-                docFileName = mainPath + "doc_de/index.html";
-                jButtonDE.setSelected(true);
-            }
-            if (selectedLanguage.equalsIgnoreCase("en")) {
-                docFileName = mainPath + "doc_en/index.html";
-                jButtonEN.setSelected(true);
-            }
-            if (selectedLanguage.equalsIgnoreCase("es")) {
-                docFileName = mainPath + "doc_es/index.html";
-                jButtonES.setSelected(true);
-            }
-
-            loadDoc(docFileName, jEditorPane1);
-        }
+        loadDoc(docFileName, jEditorPane1);
 
 
 

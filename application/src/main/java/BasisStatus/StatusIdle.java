@@ -32,7 +32,6 @@ import java.io.IOException;
 
 import javax.swing.JMenu;
 import javax.swing.JMenuItem;
-import javax.swing.JOptionPane;
 import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
@@ -190,43 +189,13 @@ public class StatusIdle implements StatusBasisIF {
                             } else {
                                 // String binPath = element.elementPath + element.mainPath + "/bin/";
 
-                                String docFileName = "";
-
                                 String mainPath = element.docPath;
-
-                                // Custom button text
-                                Object[] options = {"DE", "EN", "ES"};
-                                int n = JOptionPane.showOptionDialog(null,
-                                        java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
-                                                .getString("LANGUAGE"),
-                                        java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
-                                                .getString("QUESTION"),
-                                        JOptionPane.YES_NO_CANCEL_OPTION, JOptionPane.QUESTION_MESSAGE, null, options,
-                                        options[2]);
-
-                                if (n == 0) {
-                                    docFileName = mainPath + "doc.html";
-                                }
-                                if (n == 1) {
-                                    docFileName = mainPath + "doc_en.html";
-                                }
-                                if (n == 2) {
-                                    docFileName = mainPath + "doc_es.html";
-                                }
-
+                                String docFileName = mainPath + "doc_en.html";
                                 if (!new File(docFileName).exists()) {
-                                    if (n == 0) {
-                                        docFileName = mainPath + "doc_de/index.html";
-                                    }
-                                    if (n == 1) {
-                                        docFileName = mainPath + "doc_en/index.html";
-                                    }
-                                    if (n == 2) {
-                                        docFileName = mainPath + "doc_es/index.html";
-                                    }
+                                    docFileName = mainPath + "doc_en/index.html";
                                 }
 
-                                if (n > -1) {
+                                {
                                     File f = new File(docFileName);
                                     f.getParentFile().mkdirs();
 

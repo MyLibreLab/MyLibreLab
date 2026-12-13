@@ -95,7 +95,7 @@ public class DialogDistributionAssistent extends javax.swing.JDialog {
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
         java.util.ResourceBundle bundle =
-                java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent_es_ES"); // NOI18N
+                java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent"); // NOI18N
         setTitle(bundle.getString("DISTRIBUTION ASSISTENT")); // NOI18N
         addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseReleased(java.awt.event.MouseEvent evt) {
@@ -281,7 +281,7 @@ public class DialogDistributionAssistent extends javax.swing.JDialog {
         OnlyDirectoryFilter filter = new OnlyDirectoryFilter();
         chooser.setFileFilter(filter);
 
-        chooser.setDialogTitle(java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent_es_ES")
+        chooser.setDialogTitle(java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent")
                 .getString("BROWSE..."));
         chooser.setDialogType(JFileChooser.DIRECTORIES_ONLY);
 
@@ -320,7 +320,7 @@ public class DialogDistributionAssistent extends javax.swing.JDialog {
     {// GEN-HEADEREND:event_jButton4ActionPerformed
 
         if (jComboBox1.getSelectedItem() == null || ((String) jComboBox1.getSelectedItem()).length() == 0) {
-            Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent_es_ES")
+            Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/DialogDistributionAssistent")
                     .getString("PLEASE SELECT A MAIN VM."));
             return;
         }

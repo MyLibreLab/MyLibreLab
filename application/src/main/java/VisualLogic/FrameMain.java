@@ -106,6 +106,7 @@ class MyButtonX extends JButton {
     }
 }
 
+
 public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, projectfolder.ProjectPaletteIF,
         ElementPaletteIF, VMEditorPanelIF, StatusGummiBandXBackIF {
 
@@ -442,14 +443,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void projectPaletteAction(String command, MyNode node) {
-        System.out.println("DEBUG: projectPaletteAction called with command: " + command);
-
         if (command.equalsIgnoreCase("OPENFILE")) {
             String str = node.projectPath + node.relativePath;
-            System.out.println("DEBUG: Opening file: " + str);
 
             if (str.endsWith("vlogic")) {
-                System.out.println("DEBUG: Calling projectPaletteItemSelected");
                 projectPaletteItemSelected(node);
                 return;
             }
@@ -480,7 +477,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 if (htmlEditor != null && htmlEditor.length() > 0 && new File(htmlEditor).exists()) {
                     try {
-                        Runtime.getRuntime().exec(new String[] { settings.getHTMLEditor(), " \"", str, "\"" });
+                        Runtime.getRuntime().exec(new String[] {settings.getHTMLEditor(), " \"", str, "\""});
                         return;
                     } catch (IOException ex) {
                         org.tinylog.Logger.error(ex);
@@ -492,7 +489,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 if (settings.getGraphicEditor() != null && settings.getGraphicEditor().length() > 0
                         && new File(settings.getGraphicEditor()).exists()) {
                     try {
-                        Runtime.getRuntime().exec(new String[] { settings.getGraphicEditor(), " \"", str, "\"" });
+                        Runtime.getRuntime().exec(new String[] {settings.getGraphicEditor(), " \"", str, "\""});
                         return;
                     } catch (IOException ex) {
                         org.tinylog.Logger.error(ex);
@@ -1355,16 +1352,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         Image image = this.getIconImage();
         setIconImage(image);
 
-        String filename = "types_de.htm";
-        String strLocale = Locale.getDefault().toString();
-
-        if (strLocale.equalsIgnoreCase("de_DE")) {
-            filename = "types_de.htm";
-        } else if (strLocale.equalsIgnoreCase("en_US")) {
-            filename = "types_en.htm";
-        } else if (strLocale.equalsIgnoreCase("es_ES")) {
-            filename = "types_es.htm";
-        }
+        String filename = "types_en.htm";
 
         /*
          * try { URL url = getClass().getResource("/legend/"+filename);
@@ -1401,8 +1389,16 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // Application application = Application.getApplication();
         // application.setDockIconImage(iconImage64);
 
-        // JDialog.setDefaultLookAndFeelDecorated(true);
-        // driverPath = elementPath + "/Drivers";
+        // Resolve portable elements override BEFORE deriving driverPath, projects, or user element paths
+        String elementsOverride = System.getProperty("mylibrelab.elements");
+        if (elementsOverride != null) {
+            File overrideDir = new File(elementsOverride);
+            if (overrideDir.isDirectory()) {
+                elementPath = overrideDir.getAbsolutePath();
+                Tools.elementPath = elementPath;
+            }
+        }
+
         driverPath = elementPath + File.separator + "Drivers";
 
         LoadConfigFile();
@@ -1439,16 +1435,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
 
         handleUserElementDirectory();
-
-        // Prefer a runtime override for elements (portable bundles pass this)
-        String elementsOverride = System.getProperty("mylibrelab.elements");
-        if (elementsOverride != null) {
-            File overrideDir = new File(elementsOverride);
-            if (overrideDir.isDirectory()) {
-                // Keep elementPath in sync so the rest of the app sees the portable dir
-                elementPath = overrideDir.getAbsolutePath();
-            }
-        }
 
         Tools.userElementPath = settings.getUserdefinedElementsPath();
 
@@ -1540,6 +1526,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         initDocs();
 
         jmiSaveAsModul.setVisible(false);
+        jmniChooseLanguage.setVisible(false);
 
         // jButton1.setVisible(false);
         initApp();
@@ -1577,7 +1564,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
         jButton13.updateUI();
 
-        if (args.length >= 2 && args[2].equalsIgnoreCase("runtime=true")) {
+        if (args.length >= 3 && args[2].equalsIgnoreCase("runtime=true")) {
 
         } else {
             activate_DocFrame(null);
@@ -1982,25 +1969,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 config_file_loaded = true;
             } catch (IOException ioe) {
                 org.tinylog.Logger.error(ioe);
-                choiceLanguage(this);
             }
         }
 
-        if (!config_file_loaded) {
-            choiceLanguage(this);
-        }
+        settings.setLanguage("en_US");
+        Locale.setDefault(Locale.US);
 
         this.setLocation(settings.getMainFrameLocation());
-
-        if (settings.getLanguage().equalsIgnoreCase("de_DE")) {
-            Locale.setDefault(new Locale("de", "DE"));
-        }
-        if (settings.getLanguage().equalsIgnoreCase("en_US")) {
-            Locale.setDefault(new Locale("en", "US"));
-        }
-        if (settings.getLanguage().equalsIgnoreCase("es_ES")) {
-            Locale.setDefault(new Locale("es", "ES"));
-        }
 
         errorWarnings = new FrameErrorWarnings();
 
@@ -2614,8 +2589,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jPanelProjectExplorer.setToolTipText(bundle.getString("FrameMain.jPanelProjectExplorer.toolTipText")); // NOI18N
         jPanelProjectExplorer.setPreferredSize(new java.awt.Dimension(200, 0));
         jPanelProjectExplorer.addHierarchyBoundsListener(new java.awt.event.HierarchyBoundsListener() {
-            public void ancestorMoved(java.awt.event.HierarchyEvent evt) {
-            }
+            public void ancestorMoved(java.awt.event.HierarchyEvent evt) {}
 
             public void ancestorResized(java.awt.event.HierarchyEvent evt) {
                 jPanelProjectExplorerAncestorResized(evt);
@@ -3975,9 +3949,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
      * generate a new subVM
      *
      * @param projectPath
-     * @param pinsLeft    count of input-pins
-     * @param pinsRight   count of output-pins
-     * @param vmFilepath  filepath for the new subVM
+     * @param pinsLeft count of input-pins
+     * @param pinsRight count of output-pins
+     * @param vmFilepath filepath for the new subVM
      */
     public void generateSubVM(String projectPath, int pinsLeft, int pinsRight, String vmFilepath) {
         Basis basis = createNewVM();
@@ -4478,7 +4452,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 }
 
                 try {
-                    Runtime.getRuntime().exec(new String[] { javaeditor, " ", strFileA, " ", strFileB });
+                    Runtime.getRuntime().exec(new String[] {javaeditor, " ", strFileA, " ", strFileB});
                 } catch (IOException ex) {
                     Tools.showMessage(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
                             .getString("Javaeditor_not_found!"));
@@ -4763,11 +4737,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }// GEN-LAST:event_jButtonNewProject_AActionPerformed
 
     public void choiceLanguage(JFrame frame) {
-        DialogLanguage lan = new DialogLanguage(frame, true);
-
-        lan.execute(settings.getLanguage());
-
-        settings.setLanguage(DialogLanguage.result);
+        settings.setLanguage("en_US");
+        Locale.setDefault(Locale.US);
     }
 
     private void jmniChooseLanguageActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniChooseLanguageActionPerformed
@@ -5644,16 +5615,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
             // String jarFile="E:\\ASM_Simulation\\Simulator\\dist\\Simulator.jar";
             if (new File(jarFile).exists()) {
-                ProcessBuilder builder;
-                String osName = System.getProperty("os.name");
-
-                if (osName.contains("Windows")) {
-                    builder = new ProcessBuilder("cmd", "/c", "start", "javaw", "-jar", jarFile, fileNameDest_ASM);
-                } else {
-                    // TODO check if always possible
-                    builder = new ProcessBuilder("/bin/bash", "-c", "start", "javaw", "-jar", jarFile,
-                            fileNameDest_ASM);
-                }
+                String javaBin = ProcessHandle.current().info().command()
+                        .orElse(System.getProperty("java.home") + File.separator + "bin" + File.separator + "java");
+                ProcessBuilder builder = new ProcessBuilder(javaBin, "-jar", jarFile, fileNameDest_ASM);
 
                 builder.directory(new File(jarFileDir));
                 try {
@@ -5998,6 +5962,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JMenu jmnuWindow;
     // End of variables declaration//GEN-END:variables
 }
+
 
 /**
  * This class describes a theme using "primary" colors. You can change the

@@ -1,4 +1,3 @@
-
 import com.github.autostyle.gradle.BaseFormatExtension
 import com.github.vlsi.gradle.crlf.CrLfSpec
 import com.github.vlsi.gradle.crlf.LineEndings
@@ -29,24 +28,17 @@ val skipSonarlint by props()
 println("Building: MyLibreLab $projectVersion")
 println("     JDK: " + System.getProperty("java.home"))
 
-/*
-fun BaseFormatExtension.license() {
-    licenseHeader(File("${project.rootDir}/config/LICENSE_HEADER.txt").readText()) {
-        copyrightStyle("bat", DefaultCopyrightStyle.REM)
-        copyrightStyle("cmd", DefaultCopyrightStyle.REM)
-        addBlankLineAfter.set(true)
-    }
+fun BaseFormatExtension.cleanWhitespace() {
     trimTrailingWhitespace()
     endWithNewline()
 }
-    */
 
 fun BaseFormatExtension.configFilter(init: PatternFilterable.() -> Unit) {
     filter {
         // Autostyle does not support gitignore yet https://github.com/autostyle/autostyle/issues/13
         exclude("out/**")
         if (project == rootProject) {
-            exclude("gradlew*", "gradle/**")
+            exclude("gradlew*", "gradle/**", "elements/**", "distribution/**", "packaging/**")
         } else {
             exclude("bin/**")
         }
@@ -117,9 +109,7 @@ allprojects {
                     include("**/*.properties")
                     exclude("**/gradle.properties")
                 }
-                // license()
-                trimTrailingWhitespace()
-                endWithNewline()
+                cleanWhitespace()
             }
             format("configs") {
                 configFilter {
@@ -128,9 +118,7 @@ allprojects {
                     exclude("**/*.yml")
                     exclude("**/*.eclipseformat.xml")
                 }
-                // license()
-                trimTrailingWhitespace()
-                endWithNewline()
+                cleanWhitespace()
             }
             format("markdown") {
                 filter.include("**/*.md")
@@ -143,7 +131,7 @@ allprojects {
                     ktlint(version = "0.39.0") {
                         userData(mapOf("disabled_rules" to "no-wildcard-imports"))
                     }
-                    // license()
+                    cleanWhitespace()
                 }
             }
         }
@@ -156,7 +144,7 @@ allprojects {
                     eclipse {
                         configFile("${project.rootDir}/config/style.eclipseformat.xml")
                     }
-                    // license()
+                    cleanWhitespace()
                 }
             }
         }

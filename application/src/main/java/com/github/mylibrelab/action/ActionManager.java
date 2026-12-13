@@ -47,9 +47,9 @@ public enum ActionManager {
      * @return the {@link Topic}.
      */
     @NotNull
-    public Topic<Pair<Class<? extends AnAction>, ApplicationModule>, Void> createTopic() {
+    public static Topic<Pair<Class<? extends AnAction>, ApplicationModule>, Void> createTopic() {
         return Topic.create("action_topic", Dispatchers.createVoidDispatcher(o -> {
-            var actions = actionMap.get(o.component1());
+            var actions = INSTANCE.actionMap.get(o.component1());
             if (actions != null) {
                 var appComp = o.component2();
                 var context = ActionUtil.getContext(appComp);

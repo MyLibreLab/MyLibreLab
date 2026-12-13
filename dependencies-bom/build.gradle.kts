@@ -27,10 +27,6 @@ fun DependencyConstraintHandlerScope.runtimev(
 dependencies {
     // Parenthesis are needed here: https://github.com/gradle/gradle/issues/9248
     (constraints) {
-        // Pin versions here so application modules can omit versions
-        api("org.json:json:20240303")
-        api("com.google.code.findbugs:jsr305:3.0.2")
-
         // api means "the dependency is for both compilation and runtime"
         // runtime means "the dependency is only for runtime, not for compilation"
         // In other words, marking dependency as "runtime" would avoid accidental
@@ -42,7 +38,7 @@ dependencies {
         apiv("org.pushing-pixels:trident")
         apiv("org.json:json")
         apiv("net.java.dev.jna:jna-platform", "jna")
-        apiv("org.scream3r:jssc")
+        apiv("io.github.java-native:jssc")
         apiv("org.bidib.jbidib:bidib-rxtx-binaries", "bidib-rxtx")
 
         apiv("org.netbeans.external:AbsoluteLayout")
@@ -51,6 +47,8 @@ dependencies {
         apiv("com.github.weisj:darklaf-core", "darklaf")
         apiv("com.github.weisj:darklaf-property-loader", "darklaf")
         apiv("com.github.weisj:darklaf-extensions-kotlin", "darklaf-extensions")
+        apiv("com.github.weisj:swing-extensions-visual-padding")
+        apiv("com.formdev:svgSalamander")
 
         apiv("com.pi4j:pi4j-core", "pi4j")
         apiv("com.pi4j:pi4j-device", "pi4j")

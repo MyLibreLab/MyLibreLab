@@ -23,12 +23,9 @@ package com.github.mylibrelab.resources;
 import static java.lang.StackWalker.Option.RETAIN_CLASS_REFERENCE;
 
 import java.io.IOException;
-import java.net.URISyntaxException;
-import java.net.URL;
+import java.io.InputStream;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.MissingResourceException;
 import java.util.Objects;
 
@@ -147,10 +144,10 @@ public class Resources {
     @NotNull
     public static String getFileContent(@NotNull final Class<?> callerClass, @NotNull final String fileName,
             @NotNull final Charset charset) {
-        try {
-            URL resourceUrl = Objects.requireNonNull(callerClass.getResource(fileName));
-            return Files.readString(Path.of(resourceUrl.toURI()), charset);
-        } catch (IOException | URISyntaxException e) {
+        try (InputStream stream = Objects.requireNonNull(callerClass.getResourceAsStream(fileName),
+                "Resource not found: " + fileName)) {
+            return new String(stream.readAllBytes(), charset);
+        } catch (IOException e) {
             return "";
         }
     }

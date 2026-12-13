@@ -1517,7 +1517,7 @@ public class DialogNewJavaComponentAssistent extends javax.swing.JDialog impleme
             createsetPropertyEditorItemsLocalized(out);
             out.write("    ");
             out.newLine();
-            out.write("    language=\"es_ES\";");
+            out.write("    language=\"en_US\";");
             out.newLine();
             createsetPropertyEditorItemsLocalized(out);
             out.write("  }");

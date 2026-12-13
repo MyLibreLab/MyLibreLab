@@ -30,6 +30,7 @@ import com.github.weisj.darklaf.settings.SettingsConfiguration
 import com.github.weisj.darklaf.theme.*
 import com.github.weisj.darklaf.theme.info.*
 import java.awt.Color
+import javax.swing.SwingUtilities
 
 @SettingsProvider
 class ThemeSettingsProvider : SingletonSettingsContainerProvider({ ThemeSettings })
@@ -176,9 +177,16 @@ object ThemeSettings : DefaultSettingsContainer(identifier = "theme") {
     override fun onSettingsUpdate(updatedFromDisk: Boolean) {
         if (!updatedFromDisk) {
             // We allow for different instances of the application to have different themes.
-            themeSettings.apply()
-            if (!LafManager.isInstalled()) {
-                LafManager.install()
+            val applyTheme = Runnable {
+                themeSettings.apply()
+                if (!LafManager.isInstalled()) {
+                    LafManager.install()
+                }
+            }
+            if (SwingUtilities.isEventDispatchThread()) {
+                applyTheme.run()
+            } else {
+                SwingUtilities.invokeLater(applyTheme)
             }
         }
     }

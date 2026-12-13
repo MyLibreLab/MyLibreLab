@@ -681,7 +681,7 @@ public class Dialog_create_new_group extends javax.swing.JDialog {
 
         // Datum Normieren!
         // Also Str->Date und Date->Str
-        DateFormat format = new SimpleDateFormat("dd.MM.yyyy", Locale.GERMAN);
+        DateFormat format = new SimpleDateFormat("dd.MM.yyyy", Locale.ENGLISH);
         try {
             Date datex = format.parse(date);
             // date = datex.toString();

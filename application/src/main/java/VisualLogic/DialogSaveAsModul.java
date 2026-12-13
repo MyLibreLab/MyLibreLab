@@ -141,9 +141,7 @@ public class DialogSaveAsModul extends javax.swing.JDialog implements ElementPal
 
     private void createDocDirsIfNotExist(String baseDir) {
 
-        File doc_de = new File(baseDir + "/doc_de");
         File doc_en = new File(baseDir + "/doc_en");
-        File doc_es = new File(baseDir + "/doc_es");
 
         String html = "";
         html += "<html>\n";
@@ -155,19 +153,6 @@ public class DialogSaveAsModul extends javax.swing.JDialog implements ElementPal
         html += "</body>\n";
         html += "</html>\n";
 
-        if (!doc_de.exists()) {
-            doc_de.mkdirs();
-
-            try (PrintWriter out = new PrintWriter(baseDir + "/doc_de/index.html")) {
-
-                String html_de = html;
-                html_de = html_de.replaceAll("#title#", "Hier den Titel");
-                html_de = html_de.replaceAll("#body#", "Hier den Text");
-                out.println(html_de);
-            } catch (FileNotFoundException ex) {
-                Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
         if (!doc_en.exists()) {
             doc_en.mkdirs();
 
@@ -180,45 +165,10 @@ public class DialogSaveAsModul extends javax.swing.JDialog implements ElementPal
                 Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
             }
         }
-        if (!doc_es.exists()) {
-            doc_es.mkdirs();
-            try (PrintWriter out = new PrintWriter(baseDir + "/doc_es/index.html")) {
-                String html_es = html;
-                html_es = html_es.replaceAll("#title#", "Aqu� su T�tulo");
-                html_es = html_es.replaceAll("#body#", "Aqu� el texto");
-                out.println(html_es);
-            } catch (FileNotFoundException ex) {
-                Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
-
-        File description_de = new File(baseDir + "/description_de.html");
-        if (!description_de.exists()) {
-
-            try (PrintWriter out = new PrintWriter(baseDir + "/description_de.html")) {
-
-                out.println("Text here!");
-            } catch (FileNotFoundException ex) {
-                Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
 
         File description_en = new File(baseDir + "/description_en.html");
         if (!description_en.exists()) {
-
             try (PrintWriter out = new PrintWriter(baseDir + "/description_en.html")) {
-
-                out.println("Text here!");
-            } catch (FileNotFoundException ex) {
-                Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
-            }
-        }
-
-        File description_es = new File(baseDir + "/description_es.html");
-        if (!description_es.exists()) {
-
-            try (PrintWriter out = new PrintWriter(baseDir + "/description_es.html")) {
-
                 out.println("Text here!");
             } catch (FileNotFoundException ex) {
                 Logger.getLogger(DialogSaveAsModul.class.getName()).log(Level.SEVERE, null, ex);
