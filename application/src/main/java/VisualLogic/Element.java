@@ -985,8 +985,8 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     }
 
     public void loadFromStream(FileInputStream fis, boolean fromAblage) {
-        try (DataInputStream stream = new DataInputStream(fis)) {
-
+        DataInputStream stream = new DataInputStream(fis);
+        try {
 
             circuitElementID = stream.readInt();
             panelElementID = stream.readInt();
@@ -1105,9 +1105,9 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     }
 
     public void saveToStream(FileSystemOutput fsOut) {
-
-        try (FileOutputStream fos = fsOut.addItem("Element"); DataOutputStream dos = new DataOutputStream(fos)) {
-
+        FileOutputStream fos = fsOut.addItem("Element");
+        DataOutputStream dos = new DataOutputStream(fos);
+        try {
 
             dos.writeUTF(classPath);
             dos.writeUTF(className);
@@ -1650,7 +1650,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     public void jAddPEItem(String label, Object referenz, double min, double max) {
         if (isLoading) {
             propertyList.add(new ElementProperty(label, referenz, min, max));
-        } else {
+        } else if (owner != null && owner.owner != null && owner.owner.propertyEditor != null) {
             owner.owner.propertyEditor.addItem(label, referenz, min, max, true);
         }
     }
@@ -1658,7 +1658,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     public void jAddPEItem(String label, Object referenz, double min, double max, boolean editable) {
         if (isLoading) {
             propertyList.add(new ElementProperty(label, referenz, min, max, editable));
-        } else {
+        } else if (owner != null && owner.owner != null && owner.owner.propertyEditor != null) {
             owner.owner.propertyEditor.addItem(label, referenz, min, max, editable);
         }
     }

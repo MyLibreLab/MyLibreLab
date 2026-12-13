@@ -25,7 +25,7 @@ package VisualLogic;
  */
 public class Version {
     public static String strApplicationTitle = "MyLibreLab";
-    public static String strApplicationVersion = "3.12.2.1";
+    public static String strApplicationVersion = "3.12.2.2";
     public static String strFileVersion = "3.13"; // 3.90
     public static String strStatus = "";
 }

@@ -110,7 +110,8 @@ public class VS2DDouble extends VSObject {
     }
 
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
             dos.writeInt(columns);
             dos.writeInt(rows);
@@ -126,7 +127,8 @@ public class VS2DDouble extends VSObject {
     }
 
     public void loadFromStream(java.io.FileInputStream fis) {
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
 
 
             columns = dis.readInt();

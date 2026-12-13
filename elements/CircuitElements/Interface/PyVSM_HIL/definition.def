@@ -1,0 +1,5 @@
+ISDIRECTORY = FALSE
+CAPTION     = PyVSM HIL Bridge
+CAPTION_EN  = PyVSM HIL Bridge
+ClassCircuit = PyVSMHil
+Icon = bin/icon.png

@@ -56,7 +56,8 @@ public class VSColor extends VSObject {
     }
 
     public void loadFromStream(java.io.FileInputStream fis) {
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
 
 
             int r = dis.readInt();
@@ -69,7 +70,8 @@ public class VSColor extends VSObject {
     }
 
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
             dos.writeInt(value.getRed());
             dos.writeInt(value.getGreen());

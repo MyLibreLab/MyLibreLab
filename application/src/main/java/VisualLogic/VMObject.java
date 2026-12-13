@@ -3058,10 +3058,10 @@ public class VMObject extends JPanel
     }
 
     public void saveDraehte(FileSystemOutput fsOut, boolean onlySelected) {
-        try (FileOutputStream fos =
+        FileOutputStream fos =
                 fsOut.addItem(java.util.ResourceBundle.getBundle("VisualLogic/VMObject").getString("Element"));
-                DataOutputStream dos = new DataOutputStream(fos)) {
-
+        DataOutputStream dos = new DataOutputStream(fos);
+        try {
 
             for (Draht draht : drahtLst) {
                 if (onlySelected) {
@@ -3112,8 +3112,9 @@ public class VMObject extends JPanel
     }
 
     public void saveToStream(FileSystemOutput fsOut, String filename, boolean onlySelected) {
-        try (FileOutputStream fos = fsOut.addItem(filename); DataOutputStream dos = new DataOutputStream(fos)) {
-
+        FileOutputStream fos = fsOut.addItem(filename);
+        DataOutputStream dos = new DataOutputStream(fos);
+        try {
 
             dos.writeInt(getWidth());
             dos.writeInt(getHeight());
@@ -3158,9 +3159,9 @@ public class VMObject extends JPanel
 
         for (int i = 0; i < size; i++) {
 
-            try (FileInputStream fis = fsIn.gotoItem(owner.fileCount++);
-                    DataInputStream stream = new DataInputStream(fis)) {
-
+            FileInputStream fis = fsIn.gotoItem(owner.fileCount++);
+            DataInputStream stream = new DataInputStream(fis);
+            try {
 
                 String classPfad = stream.readUTF(); // classPath
                 String className = stream.readUTF(); // className
@@ -3373,9 +3374,9 @@ public class VMObject extends JPanel
         }
 
         List<Integer> ElemetTabelle = new ArrayList<>();
-        try (FileInputStream fis = fsIn.gotoItem(owner.fileCount++);
-                DataInputStream stream = new DataInputStream(fis)) {
-
+        FileInputStream fis = fsIn.gotoItem(owner.fileCount++);
+        DataInputStream stream = new DataInputStream(fis);
+        try {
 
             int w = stream.readInt();
             int h = stream.readInt();

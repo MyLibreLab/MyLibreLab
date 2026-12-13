@@ -78,7 +78,8 @@ public class VSBoolean extends VSObject {
     }
 
     public void loadFromStream(java.io.FileInputStream fis) {
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
             value = dis.readBoolean();
         } catch (IOException ex) {
             Logger.error(ex, "Erros. Tried to read boolean");
@@ -86,7 +87,8 @@ public class VSBoolean extends VSObject {
     }
 
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
             dos.writeBoolean(value);
         } catch (IOException ex) {

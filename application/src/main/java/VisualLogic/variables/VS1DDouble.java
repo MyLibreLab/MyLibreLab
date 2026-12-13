@@ -86,7 +86,8 @@ public class VS1DDouble extends VSObject {
     }
 
     public void loadFromStream(java.io.FileInputStream fis) {
-        try (DataInputStream dis = new DataInputStream(fis)) {
+        DataInputStream dis = new DataInputStream(fis);
+        try {
 
 
             int size = dis.readInt();
@@ -102,7 +103,8 @@ public class VS1DDouble extends VSObject {
     }
 
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (DataOutputStream dos = new DataOutputStream(fos)) {
+        DataOutputStream dos = new DataOutputStream(fos);
+        try {
 
             dos.writeInt(value.length);
 

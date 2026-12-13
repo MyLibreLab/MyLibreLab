@@ -114,7 +114,8 @@ public class VSColorAdvanced extends VSObject {
     @Override
     public void loadFromStream(java.io.FileInputStream fis) {
 
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
             modus = dis.readInt();
 
             int r = dis.readInt();
@@ -145,7 +146,8 @@ public class VSColorAdvanced extends VSObject {
 
     @Override
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
 
             dos.writeInt(this.modus);

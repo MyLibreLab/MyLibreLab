@@ -37,6 +37,7 @@ dependencies {
         apiv("eu.hansolo:SteelSeries")
         apiv("org.pushing-pixels:trident")
         apiv("org.json:json")
+        apiv("org.openjdk.nashorn:nashorn-core", "nashorn")
         apiv("net.java.dev.jna:jna-platform", "jna")
         apiv("io.github.java-native:jssc")
         apiv("org.bidib.jbidib:bidib-rxtx-binaries", "bidib-rxtx")

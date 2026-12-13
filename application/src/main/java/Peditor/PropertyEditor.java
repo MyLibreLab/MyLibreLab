@@ -1206,6 +1206,9 @@ public class PropertyEditor extends javax.swing.JPanel {
     }
 
     public void addItem(String label, Object value, double min, double max, boolean editable) {
+        if (vmobject == null || vmobject.owner == null) {
+            return;
+        }
         boolean loading = vmobject.owner.isLoading();
         if (!loading && vmobject.owner.frameCircuit != null && !locked) {
             PropertyEditorItem item = new PropertyEditorItem(this.mode, vmobject, element, frame, leftPanel, rightPanel,

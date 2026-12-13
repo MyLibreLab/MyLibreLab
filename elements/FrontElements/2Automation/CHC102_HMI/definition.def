@@ -1,0 +1,6 @@
+ISDIRECTORY = FALSE
+CAPTION     = CHC-102WR HMI
+CAPTION_EN  = CHC-102WR HMI
+ClassCircuit = CHC102Hmi
+ClassFront = CHC102HmiPanel
+Icon = bin/icon.png

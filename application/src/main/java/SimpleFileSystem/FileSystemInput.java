@@ -31,7 +31,7 @@ import java.util.List;
  * @author Carmelo Salafia FileSystemInput ist f�r das einlesen der Datensaetze und ihrer IndexListe
  *         verantwortlich liest aus dem kuenstliches Dateisystem!
  */
-public class FileSystemInput {
+public class FileSystemInput implements AutoCloseable {
     private final List<SFileDescriptor> liste = new ArrayList<>();
     private FileInputStream fis = null;
 
@@ -39,9 +39,11 @@ public class FileSystemInput {
      * Liest aus der Datei die IndexListe in der alle DatensatzBeschreibungen stehen
      */
     public FileSystemInput(String filename) {
-        try (DataInputStream dis = new DataInputStream(fis)) {
+        try {
             fis = new FileInputStream(new File(filename));
-
+            // Do not close dis/fis here: fis is owned by FileSystemInput and repositioned
+            // across gotoItem() calls until close().
+            DataInputStream dis = new DataInputStream(fis);
 
             long indexPos = dis.readLong();
             fis.getChannel().position(indexPos);
@@ -117,7 +119,11 @@ public class FileSystemInput {
     /*
      * sorgt daf�r das die Streams geschlossen werden
      */
+    @Override
     public void close() {
+        if (fis == null) {
+            return;
+        }
         try {
             fis.close();
         } catch (IOException ex) {

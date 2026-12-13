@@ -45,7 +45,9 @@ public class FileSystemOutput implements AutoCloseable {
         try {
             fos = new FileOutputStream(new File(filename));
 
-            try (DataOutputStream dos = new DataOutputStream(fos)) {
+            // Do not close dos/fos here: fos is owned by FileSystemOutput until close().
+            DataOutputStream dos = new DataOutputStream(fos);
+            try {
                 dos.writeLong(123479); // platzhalter f�r die Position der IndexListe!
 
             } catch (IOException ioException) {

@@ -77,7 +77,8 @@ public class VSDouble extends VSObject {
     }
 
     public void loadFromStream(java.io.FileInputStream fis) {
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
 
             value = dis.readDouble();
         } catch (IOException ex) {
@@ -86,7 +87,8 @@ public class VSDouble extends VSObject {
     }
 
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
             dos.writeDouble(value);
         } catch (IOException ex) {

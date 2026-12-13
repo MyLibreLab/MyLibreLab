@@ -49,6 +49,7 @@ import javax.script.ScriptContext;
 import javax.script.ScriptEngine;
 import javax.script.ScriptEngineManager;
 import javax.script.ScriptException;
+import javax.script.SimpleBindings;
 import javax.swing.AbstractButton;
 import javax.swing.ButtonGroup;
 import javax.swing.JFileChooser;
@@ -509,6 +510,9 @@ public class Basis implements ElementIF, VSBasisIF {
             // System.out.println("compareExpression(" + expr + ");");
 
             bindVars();
+            if (engine == null) {
+                return false;
+            }
 
             Object o1 = engine.eval(expr, bindings);
 
@@ -1280,10 +1284,14 @@ public class Basis implements ElementIF, VSBasisIF {
         engineManager = new ScriptEngineManager();
         engine = engineManager.getEngineByName("javascript");
 
-        bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
-
-        bindings.put("basis", this);
-        engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
+        if (engine != null) {
+            bindings = engine.getBindings(ScriptContext.ENGINE_SCOPE);
+            bindings.put("basis", this);
+            engine.setBindings(bindings, ScriptContext.ENGINE_SCOPE);
+        } else {
+            bindings = new SimpleBindings();
+            bindings.put("basis", this);
+        }
 
         OpenVariable node;
         for (OpenVariable openVariable : variablenListe) {
@@ -1849,9 +1857,9 @@ public class Basis implements ElementIF, VSBasisIF {
 
             // System.out.println("Element ="+element.getCaption());
             FileInputStream fis = fsIn.gotoItem(fileCount++);
-            try (DataInputStream stream = new DataInputStream(fis)) {
+            try {
                 element.classRef.loadFromStreamAfterXOnInit(fis);
-            } catch (IOException ex) {
+            } catch (Exception ex) {
                 System.out.println(ex.toString());
             }
 
@@ -1867,7 +1875,9 @@ public class Basis implements ElementIF, VSBasisIF {
     }
 
     public void saveToStream(FileSystemOutput fsOut, boolean onlySelected) {
-        try (FileOutputStream fos = fsOut.addItem("Properties"); DataOutputStream dos = new DataOutputStream(fos)) {
+        FileOutputStream fos = fsOut.addItem("Properties");
+        DataOutputStream dos = new DataOutputStream(fos);
+        try {
             dos.writeUTF(Version.strFileVersion); // Version
 
             // System.out.println("SavetoStream_BasisVersion:"+Version.strFileVersion+"|");
@@ -1888,10 +1898,6 @@ public class Basis implements ElementIF, VSBasisIF {
             dos.writeBoolean(showToolBar);
 
             if (Double.parseDouble(Version.strFileVersion) >= 3.12) {
-                // dos.writeUTF(Version.strFileVersion); // Version
-                System.out.println("SavetoStream_BasisVersion:" + Version.strFileVersion + "|");
-
-                dos.writeBoolean(showToolBar);
                 dos.writeBoolean(unDecorated);
                 dos.writeBoolean(AlwaysOnTop);
                 WindowsPosition.saveToStream(fos);
@@ -2160,7 +2166,7 @@ public class Basis implements ElementIF, VSBasisIF {
         name = name.trim();
         ExternalIF[] elements = circuitBasis.getElementList(this, "#FLOWCHART_START#");
 
-        Bindings b = engine.createBindings();
+        Bindings b = engine != null ? engine.createBindings() : new SimpleBindings();
         b.put("basis", this);
 
         Object o;
@@ -2242,6 +2248,9 @@ public class Basis implements ElementIF, VSBasisIF {
                 vars = flowInfo.variablenListe;
             }
 
+            if (engine == null) {
+                return null;
+            }
             o1 = engine.eval(expression, b);
 
             for (OpenVariable var : vars) {

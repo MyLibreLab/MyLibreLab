@@ -51,6 +51,7 @@ dependencies {
     runtimeOnly("org.tinylog:tinylog-impl")
 
     implementation("org.json:json")
+    runtimeOnly("org.openjdk.nashorn:nashorn-core")
     compileOnly("com.google.code.findbugs:jsr305")
 
     kapt(project(":mylibrelab-annotations"))
@@ -92,6 +93,7 @@ val jlinkModules = listOf(
     "java.xml",
     "java.datatransfer",
     "java.scripting",
+    "jdk.dynalink",
     "java.sql",
     "java.compiler",
     "jdk.compiler",

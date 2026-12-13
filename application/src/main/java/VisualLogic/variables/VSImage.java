@@ -107,7 +107,8 @@ public class VSImage extends VSObject {
 
     public void loadFromStream(java.io.FileInputStream fis) {
 
-        try (java.io.DataInputStream dis = new java.io.DataInputStream(fis)) {
+        java.io.DataInputStream dis = new java.io.DataInputStream(fis);
+        try {
             int size = dis.readInt();
             if (size > 0) {
                 imageBytes = new byte[size];

@@ -202,7 +202,8 @@ public class VSserialPort extends VSObject {
 
     @Override
     public void saveToStream(java.io.FileOutputStream fos) {
-        try (java.io.DataOutputStream dos = new java.io.DataOutputStream(fos)) {
+        java.io.DataOutputStream dos = new java.io.DataOutputStream(fos);
+        try {
 
             // dos.writeUTF(serialPort.getName());
             dos.writeUTF("COM1");
