@@ -418,3 +418,80 @@ val createAppImage by tasks.registering {
         println("Native jpackage app-image created at: ${destDir.absolutePath}")
     }
 }
+
+val createMonolith by tasks.registering {
+    group = "distribution"
+    description = "Create a single-file monolithic portable native executable embedding the JRE, app JARs, and compiled elements"
+    dependsOn(createPortableApp)
+
+    doLast {
+        val os = OperatingSystem.current()
+        val archRaw = System.getProperty("os.arch") ?: ""
+        val isArm64 = archRaw.contains("aarch64", ignoreCase = true) || archRaw.contains("arm64", ignoreCase = true)
+        val (osTag, archTag, ext) = when {
+            os.isWindows -> Triple("windows", if (isArm64) "arm64" else "x64", ".exe")
+            os.isMacOsX -> Triple("macos", if (isArm64) "arm64" else "x64", "")
+            else -> Triple("linux", if (isArm64) "aarch64" else "x86_64", "")
+        }
+
+        val portableDir = layout.buildDirectory.dir("portable").get().asFile
+        val srcDir = layout.buildDirectory.dir("monolith-src").get().asFile
+        val outDir = layout.buildDirectory.dir("monolith").get().asFile
+        if (srcDir.exists()) srcDir.deleteRecursively()
+        outDir.mkdirs()
+
+        copy {
+            from(project.rootDir.resolve("packaging/monolith"))
+            into(srcDir)
+        }
+
+        val packArgs = mutableListOf(
+            "go", "run", "./cmd/pack",
+            "-src", portableDir.absolutePath,
+            "-out", File(srcDir, "payload.tar.gz").absolutePath,
+            "-sha", File(srcDir, "payload.sha256").absolutePath
+        )
+        if (os.isMacOsX) {
+            val icns = project.rootDir.resolve("packaging/macos/app.icns")
+            if (icns.exists()) {
+                packArgs.addAll(listOf("-icns", icns.absolutePath))
+            }
+        }
+        exec {
+            workingDir = srcDir
+            commandLine(packArgs)
+        }
+
+        val ver = project.version.toString()
+        val outBin = File(outDir, "MyLibreLab-$ver-$osTag-$archTag$ext")
+        val ldflags = buildString {
+            append("-s -w -X main.appVersion=$ver")
+            if (os.isWindows) {
+                append(" -H=windowsgui")
+            }
+        }
+        val (goOs, goArch) = when {
+            os.isWindows -> "windows" to if (archTag == "arm64") "arm64" else "amd64"
+            os.isMacOsX -> "darwin" to if (archTag == "arm64") "arm64" else "amd64"
+            else -> "linux" to if (archTag == "aarch64") "arm64" else "amd64"
+        }
+        exec {
+            workingDir = srcDir
+            environment("CGO_ENABLED", "0")
+            environment("GOOS", goOs)
+            environment("GOARCH", goArch)
+            commandLine("go", "build", "-trimpath", "-ldflags=$ldflags", "-o", outBin.absolutePath, ".")
+        }
+
+        if (os.isMacOsX) {
+            exec {
+                commandLine("codesign", "--force", "--sign", "-", outBin.absolutePath)
+            }
+        }
+
+        exec {
+            commandLine(outBin.absolutePath, "--verify")
+        }
+        println("Monolithic portable binary created & verified: ${outBin.absolutePath} (${outBin.length() / (1024 * 1024)} MB)")
+    }
+}

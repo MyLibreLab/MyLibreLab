@@ -1,284 +1,168 @@
-name: Release
+name: Release Monolithic Portable Binaries
 
 on:
   push:
     tags:
-      - "v*"
+      - 'v*'
   workflow_dispatch:
     inputs:
-      dry_run:
-        description: "Build and verify all artifacts without publishing a GitHub Release"
-        required: false
-        default: false
-        type: boolean
+      tag:
+        description: 'Release tag to publish (e.g. v3.12.2.0)'
+        required: true
+        type: string
 
 permissions:
   contents: write
 
 concurrency:
   group: release-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
-    name: Pre-Release Quality & Test Gate
+    name: Quality & Unit Tests Gate
     runs-on: ubuntu-24.04
-    outputs:
-      version: ${{ steps.ver.outputs.version }}
     steps:
       - uses: actions/checkout@v4
+
       - uses: actions/setup-java@v4
         with:
-          java-version: "17"
-          distribution: temurin
-      - uses: gradle/actions/setup-gradle@v4
-      - name: Extract version
-        id: ver
-        shell: bash
-        run: |
-          set -euo pipefail
-          VERSION=$(grep -E '^\s*MyLibreLab\.version\s*=' gradle.properties | sed 's/.*=\s*//; s/\s*$//')
-          test -n "$VERSION"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "Release version: $VERSION"
-      - name: Run full verification gate
-        run: |
-          chmod +x gradlew
-          ./gradlew check --no-daemon
+          java-version: '17'
+          distribution: 'temurin'
+          cache: 'gradle'
 
-  build:
-    name: Build (${{ matrix.platform }}-${{ matrix.arch }})
+      - name: Run full check (tests, autostyle, sonarlint)
+        run: ./gradlew check --no-daemon
+
+      - name: Verify META-INF/services and compiled elements
+        run: |
+          ./gradlew :mylibrelab-application:jar :mylibrelab-application:compileElements --no-daemon
+          JAR=$(ls application/build/libs/mylibrelab-application-*.jar | head -n 1)
+          for svc in \
+            META-INF/services/com.github.mylibrelab.lifecycle.AppLifecycleListener \
+            META-INF/services/com.github.mylibrelab.action.AnAction \
+            META-INF/services/com.github.mylibrelab.annotations.ProviderForProvider \
+            META-INF/services/com.github.mylibrelab.settings.api.SettingsContainerProvider \
+            META-INF/services/com.github.mylibrelab.ui.module.ApplicationModule; do
+            jar tf "$JAR" | grep -Fx "$svc"
+          done
+          test -f application/build/compiled-elements/CircuitElements/Boolean/AND/bin/AND.class
+          test -f application/build/compiled-elements/Drivers/MyOpenLab.RS232_JSSC/bin/RS232.class
+          test -f application/build/compiled-elements/Drivers/Velleman.K8055_v1.1/bin/Driver.class
+
+  build-monolith:
+    name: Build (${{ matrix.target }})
     needs: verify
     strategy:
       fail-fast: false
       matrix:
         include:
-          - platform: linux
-            arch: x86_64
+          - target: linux-x86_64
             os: ubuntu-24.04
-            appimage_arch: x86_64
-            expected_file_arch: "x86-64"
-          - platform: linux
-            arch: aarch64
+            expected_arch: 'x86-64'
+          - target: linux-aarch64
             os: ubuntu-24.04-arm
-            appimage_arch: aarch64
-            expected_file_arch: "aarch64"
-          - platform: macos
-            arch: arm64
+            expected_arch: 'ARM aarch64'
+          - target: macos-arm64
             os: macos-14
-            expected_file_arch: "arm64"
-          - platform: macos
-            arch: x64
+            expected_arch: 'arm64'
+          - target: macos-x64
             os: macos-15-intel
-            expected_file_arch: "x86_64"
-          - platform: windows
-            arch: x64
+            expected_arch: 'x86_64'
+          - target: windows-x64
             os: windows-latest
-            expected_file_arch: "x86-64"
-          - platform: windows
-            arch: arm64
+            expected_arch: 'amd64'
+            java_dist: 'temurin'
+          - target: windows-arm64
             os: windows-11-arm
-            expected_file_arch: "Aarch64"
+            expected_arch: 'arm64'
+            java_dist: 'microsoft'
 
     runs-on: ${{ matrix.os }}
-    env:
-      VERSION: ${{ needs.verify.outputs.version }}
-
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-java@v4
         with:
-          java-version: "17"
-          distribution: temurin
+          java-version: '17'
+          distribution: ${{ matrix.java_dist || 'temurin' }}
+          cache: 'gradle'
 
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.24'
 
-      - name: Ensure gradlew is executable
+      - name: Build & verify monolithic binary (Unix)
         if: runner.os != 'Windows'
-        run: chmod +x gradlew
-
-      - name: Build native jpackage app-image (with compiled elements & custom JRE)
-        run: ./gradlew :mylibrelab-application:createAppImage --no-daemon
-
-      - name: Verify app-image services, elements, and target CPU architecture
-        shell: bash
         run: |
-          set -euo pipefail
-          APP_JAR=$(find application/build/jpackage -name 'mylibrelab-application-*.jar' | head -n 1)
-          test -n "$APP_JAR"
-          jar tf "$APP_JAR" | grep -q 'META-INF/services/com.github.mylibrelab.lifecycle.AppLifecycleListener'
-          jar tf "$APP_JAR" | grep -q 'META-INF/services/com.github.mylibrelab.action.AnAction'
+          ./gradlew :mylibrelab-application:createMonolith --no-daemon
+          BIN=$(ls application/build/monolith/MyLibreLab-*-${{ matrix.target }})
+          chmod +x "$BIN"
+          file "$BIN"
+          file "$BIN" | grep -qi "${{ matrix.expected_arch }}"
+          "$BIN" --version
+          "$BIN" --verify
 
-          ELEMENTS_DIR=$(find application/build/jpackage -type d -name 'elements' | head -n 1)
-          test -d "$ELEMENTS_DIR"
-          CLASS_COUNT=$(find "$ELEMENTS_DIR" -name '*.class' | wc -l)
-          echo "Verified $CLASS_COUNT compiled element .class files"
-          test "$CLASS_COUNT" -gt 0
-
-          JAVA_BIN=$(find application/build/jpackage -type f \( -name 'java' -o -name 'java.exe' \) | head -n 1)
-          test -n "$JAVA_BIN"
-          FILE_OUT=$(file "$JAVA_BIN")
-          echo "Runtime binary: $FILE_OUT"
-          echo "$FILE_OUT" | grep -qi "${{ matrix.expected_file_arch }}"
-
-      - name: Package Linux monolithic AppImage, portable tar.gz, deb & rpm
-        if: matrix.platform == 'linux'
-        shell: bash
-        run: |
-          set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y fakeroot rpm file desktop-file-utils
-          mkdir -p release-assets
-
-          # 1. Portable tar.gz of the native jpackage app-image
-          tar -C application/build/jpackage -czf "release-assets/MyLibreLab-${VERSION}-linux-${{ matrix.arch }}.tar.gz" MyLibreLab
-
-          # 2. Monolithic single-file portable AppImage
-          APPDIR="$(pwd)/build/MyLibreLab.AppDir"
-          rm -rf "$APPDIR"
-          mkdir -p "$APPDIR/usr"
-          cp -a application/build/jpackage/MyLibreLab/* "$APPDIR/usr/"
-          cp packaging/linux/app.png "$APPDIR/mylibrelab.png"
-          cp packaging/linux/app.png "$APPDIR/.DirIcon"
-
-          cat > "$APPDIR/mylibrelab.desktop" << 'EOF'
-          [Desktop Entry]
-          Type=Application
-          Name=MyLibreLab
-          Comment=Visual programming environment for electronics and automation
-          Exec=MyLibreLab
-          Icon=mylibrelab
-          Categories=Development;Science;Electronics;
-          Terminal=false
-          EOF
-
-          cat > "$APPDIR/AppRun" << 'EOF'
-          #!/usr/bin/env bash
-          HERE="$(dirname "$(readlink -f "${0}")")"
-          exec "${HERE}/usr/bin/MyLibreLab" "$@"
-          EOF
-          chmod +x "$APPDIR/AppRun"
-
-          curl -fsSL -o appimagetool "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-${{ matrix.appimage_arch }}.AppImage"
-          chmod +x appimagetool
-          ARCH="${{ matrix.appimage_arch }}" ./appimagetool --appimage-extract-and-run "$APPDIR" "release-assets/MyLibreLab-${VERSION}-linux-${{ matrix.arch }}.AppImage"
-          chmod +x "release-assets/MyLibreLab-${VERSION}-linux-${{ matrix.arch }}.AppImage"
-
-          # 3. Native .deb and .rpm packages from the real jpackage app-image
-          jpackage \
-            --type deb \
-            --name MyLibreLab \
-            --app-version "$VERSION" \
-            --vendor "MyLibreLab" \
-            --app-image application/build/jpackage/MyLibreLab \
-            --linux-shortcut \
-            --linux-menu-group "Development;Electronics" \
-            --license-file LICENSE \
-            --dest release-assets
-
-          jpackage \
-            --type rpm \
-            --name MyLibreLab \
-            --app-version "$VERSION" \
-            --vendor "MyLibreLab" \
-            --app-image application/build/jpackage/MyLibreLab \
-            --linux-shortcut \
-            --linux-menu-group "Development;Electronics" \
-            --license-file LICENSE \
-            --dest release-assets
-
-          ls -lh release-assets/
-
-      - name: Package macOS monolithic DMG and portable tar.gz
-        if: matrix.platform == 'macos'
-        shell: bash
-        run: |
-          set -euo pipefail
-          mkdir -p release-assets
-          MAC_VER=$(echo "$VERSION" | awk -F. '{print $1"."$2"."$3}')
-
-          # Verify Mach-O architecture explicitly with lipo
-          lipo -archs application/build/jpackage/MyLibreLab.app/Contents/MacOS/MyLibreLab | grep -q "${{ matrix.arch }}"
-
-          # 1. Portable tar.gz of MyLibreLab.app
-          tar -C application/build/jpackage -czf "release-assets/MyLibreLab-${VERSION}-macos-${{ matrix.arch }}.tar.gz" MyLibreLab.app
-
-          # 2. Monolithic drag-and-drop DMG
-          jpackage \
-            --type dmg \
-            --name MyLibreLab \
-            --app-version "$MAC_VER" \
-            --vendor "MyLibreLab" \
-            --app-image application/build/jpackage/MyLibreLab.app \
-            --dest release-assets
-
-          mv "release-assets/MyLibreLab-${MAC_VER}.dmg" "release-assets/MyLibreLab-${VERSION}-macos-${{ matrix.arch }}.dmg"
-          ls -lh release-assets/
-
-      - name: Package Windows portable zip and native installer
-        if: matrix.platform == 'windows'
+      - name: Build & verify monolithic binary (Windows)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $ErrorActionPreference = 'Stop'
-          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          .\gradlew.bat :mylibrelab-application:createMonolith --no-daemon
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $bin = Get-ChildItem "application/build/monolith/MyLibreLab-*-${{ matrix.target }}.exe" | Select-Object -First 1
+          if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
+          # Verify PE machine header matches declared architecture (0x8664 = amd64, 0xAA64 = arm64)
+          $bytes = [System.IO.File]::ReadAllBytes($bin.FullName)
+          $peOff = [BitConverter]::ToInt32($bytes, 0x3C)
+          $machine = [BitConverter]::ToUInt16($bytes, $peOff + 4)
+          $expectedMachine = if ("${{ matrix.expected_arch }}" -eq "arm64") { 0xAA64 } else { 0x8664 }
+          Write-Host ("PE machine=0x{0:X4} expected=0x{1:X4} size={2:N2} MB" -f $machine, $expectedMachine, ($bin.Length / 1MB))
+          if ($machine -ne $expectedMachine) { throw "PE architecture mismatch!" }
+          $p = Start-Process -FilePath $bin.FullName -ArgumentList "--version" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "ver.txt"
+          Get-Content "ver.txt"
+          if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+          $p2 = Start-Process -FilePath $bin.FullName -ArgumentList "--verify" -NoNewWindow -Wait -PassThru -RedirectStandardOutput "verify.txt" -RedirectStandardError "verify.err"
+          Get-Content "verify.txt"
+          if ($p2.ExitCode -ne 0) { Get-Content "verify.err"; exit $p2.ExitCode }
 
-          # 1. Portable native MyLibreLab.exe app-image archive
-          Compress-Archive -Path "application/build/jpackage/MyLibreLab" -DestinationPath "release-assets/MyLibreLab-${env:VERSION}-windows-${{ matrix.arch }}-portable.zip" -Force
-
-          # 2. Native MSI installer (when WiX candle.exe is available on runner)
-          if (Get-Command candle.exe -ErrorAction SilentlyContinue) {
-            jpackage `
-              --type msi `
-              --name MyLibreLab `
-              --app-version "$env:VERSION" `
-              --vendor "MyLibreLab" `
-              --app-image "application/build/jpackage/MyLibreLab" `
-              --win-dir-chooser `
-              --win-menu `
-              --win-shortcut `
-              --win-upgrade-uuid "8f3c6a74-9c4b-4a51-b9e2-6f2d8b41c901" `
-              --dest release-assets
-            $msi = Get-ChildItem release-assets -Filter '*.msi' | Select-Object -First 1
-            if ($msi) {
-              Move-Item $msi.FullName "release-assets/MyLibreLab-${env:VERSION}-windows-${{ matrix.arch }}.msi" -Force
-            }
-          } else {
-            Write-Host "WiX candle.exe not available on ${{ matrix.os }}; shipping portable zip."
-          }
-
-          Get-ChildItem release-assets | Format-Table Name, Length -AutoSize
-
-      - name: Upload platform release assets
-        uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v4
         with:
-          name: release-${{ matrix.platform }}-${{ matrix.arch }}
-          path: release-assets/*
+          name: monolith-${{ matrix.target }}
+          path: application/build/monolith/MyLibreLab-*
+          if-no-files-found: error
 
   publish:
     name: Publish GitHub Release
-    needs: [verify, build]
-    if: startsWith(github.ref, 'refs/tags/v') && github.event.inputs.dry_run != 'true'
+    needs: build-monolith
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
+
       - uses: actions/download-artifact@v4
         with:
-          path: all-assets
+          path: release-assets
           merge-multiple: true
 
-      - name: Generate SHA256SUMS.txt
-        shell: bash
+      - name: Verify all 6 monolithic targets & generate SHA256SUMS.txt
         run: |
-          set -euo pipefail
-          cd all-assets
-          sha256sum * > SHA256SUMS.txt
+          cd release-assets
+          chmod +x MyLibreLab-*-linux-* MyLibreLab-*-macos-* || true
+          ls -lh
+          for target in windows-x64.exe windows-arm64.exe linux-x86_64 linux-aarch64 macos-arm64 macos-x64; do
+            ls MyLibreLab-*-"$target" >/dev/null
+          done
+          sha256sum MyLibreLab-* > SHA256SUMS.txt
           cat SHA256SUMS.txt
 
       - name: Publish Release
-        uses: softprops/action-gh-release@v2
-        with:
-          name: MyLibreLab ${{ needs.verify.outputs.version }}
-          generate_release_notes: true
-          files: all-assets/*
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ inputs.tag || github.ref_name }}"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/* --clobber
+          else
+            gh release create "$TAG" release-assets/* \
+              --title "MyLibreLab ${TAG#v}" \
+              --notes "Hardware/vendor-agnostic, pure-English monolithic portable single-file binaries for Windows (x64, ARM64), Linux (x86_64, ARM64), and macOS (ARM64, x64). Each single executable bundles its own Java 17 runtime, all application libraries, compiled elements, and legacy hardware drivers — zero installer, zero external Java, zero FUSE required. Verify integrity with \`SHA256SUMS.txt\` or \`<binary> --verify\`."
+          fi

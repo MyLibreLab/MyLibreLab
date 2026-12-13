@@ -3,24 +3,37 @@
 [![CI](https://github.com/MyLibreLab/MyLibreLab/actions/workflows/ci.yml/badge.svg)](https://github.com/MyLibreLab/MyLibreLab/actions/workflows/ci.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-MyLibreLab is a cross-platform, pure-English FLOSS fork of [MyOpenLab](https://myopenlab.org/) for visual electronics, control, and hardware programming. It preserves legacy MyOpenLab hardware support while modernizing the Java 17 runtime, cross-architecture serial I/O (`io.github.java-native:jssc`), and self-contained portable packaging.
+MyLibreLab is a hardware/vendor-agnostic, cross-platform, pure-English FLOSS fork of [MyOpenLab](https://myopenlab.org/) for visual electronics, control, and hardware programming. It preserves legacy MyOpenLab hardware support while modernizing the Java 17 runtime, cross-architecture serial I/O (`io.github.java-native:jssc`), and single-file monolithic portable packaging.
 
-## Releases & Supported Platforms
+## Releases & Monolithic Portable Binaries
 
-Pre-built self-contained bundles (with a bundled Java 17 runtime — no external Java installation required) are published on [GitHub Releases](https://github.com/MyLibreLab/MyLibreLab/releases):
+Every release on [GitHub Releases](https://github.com/MyLibreLab/MyLibreLab/releases) publishes **single-file monolithic portable executable binaries** (no installers, no archives, no external Java installation, no FUSE dependency). Each executable embeds its own Java 17 runtime, all application libraries, compiled elements, and legacy hardware drivers:
 
-| OS | Architecture | Portable Distribution | Native Package |
-|---|---|---|---|
-| **Linux** | `x86_64`, `aarch64` | Single-file `.AppImage`, `.tar.gz` | `.deb`, `.rpm` |
-| **macOS** | `arm64` (Apple Silicon), `x64` (Intel) | `.dmg` (`MyLibreLab.app`), `.tar.gz` | `.dmg` |
-| **Windows** | `x64`, `arm64` | `-portable.zip` (`MyLibreLab.exe`) | `.msi` |
+| OS | Architecture | Single-File Monolithic Executable |
+|---|---|---|
+| **Windows** | `x64` (`amd64`) | `MyLibreLab-<version>-windows-x64.exe` |
+| **Windows** | `arm64` | `MyLibreLab-<version>-windows-arm64.exe` |
+| **Linux** | `x86_64` | `MyLibreLab-<version>-linux-x86_64` |
+| **Linux** | `aarch64` (`arm64`) | `MyLibreLab-<version>-linux-aarch64` |
+| **macOS** | `arm64` (Apple Silicon) | `MyLibreLab-<version>-macos-arm64` |
+| **macOS** | `x64` (Intel) | `MyLibreLab-<version>-macos-x64` |
 
-All release artifacts are accompanied by `SHA256SUMS.txt`.
+All release binaries are accompanied by `SHA256SUMS.txt` and support built-in self-verification:
+
+```bash
+# On Linux / macOS:
+chmod +x MyLibreLab-*-linux-x86_64
+./MyLibreLab-*-linux-x86_64 --verify
+./MyLibreLab-*-linux-x86_64
+```
+
+Place an empty `.portable` file next to the binary (or set `MYLIBRELAB_CACHE_DIR`) to keep its extracted runtime cache strictly beside the executable (e.g., on a USB drive).
 
 ## Building from Source
 
 ### Prerequisites
-- **JDK 17** (Eclipse Temurin / OpenJDK 17)
+- **JDK 17** (Eclipse Temurin / Microsoft OpenJDK 17)
+- **Go 1.21+** (for `createMonolith` single-file packaging)
 - **Git**
 
 ### Common Gradle Commands
@@ -29,14 +42,11 @@ All release artifacts are accompanied by `SHA256SUMS.txt`.
 # Run unit tests, Autostyle checks, and SonarLint
 ./gradlew check
 
+# Build & self-verify the single-file monolithic portable binary for the host OS/arch
+./gradlew :mylibrelab-application:createMonolith
+
 # Run the application directly
 ./gradlew :mylibrelab-application:run
-
-# Build a native jpackage app-image (bundled JRE + compiled elements)
-./gradlew :mylibrelab-application:createAppImage
-
-# Build a relocatable portable directory bundle
-./gradlew :mylibrelab-application:createPortableApp
 ```
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
@@ -49,7 +59,7 @@ MyLibreLab/
 ├── application/        # Main Swing/Kotlin application and VisualLogic engine
 ├── dependencies-bom/   # Centralized dependency versions
 ├── elements/           # Circuit elements, front-panel elements, and hardware drivers
-├── packaging/          # Native icons (ICO, ICNS, PNG, SVG)
+├── packaging/          # Native icons (ICO, ICNS, PNG, SVG) and Go monolithic bundler
 ├── service-manager/    # ServiceLoader-based service & provider registry
 ├── settings-api/       # Persistent settings framework
 └── util/               # Shared utilities and i18n/text abstractions
