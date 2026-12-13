@@ -112,7 +112,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          .\gradlew.bat :mylibrelab-application:createMonolith --no-daemon -Porg.gradle.java.installations.auto-detect=false -Porg.gradle.java.installations.fromEnv=JAVA_HOME
+          .\gradlew.bat :mylibrelab-application:createMonolith --no-daemon "-Porg.gradle.java.installations.auto-detect=false" "-Porg.gradle.java.installations.auto-download=false" "-Porg.gradle.java.installations.fromEnv=JAVA_HOME"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $bin = Get-ChildItem "application/build/monolith/MyLibreLab-*-${{ matrix.target }}.exe" | Select-Object -First 1
           if (-not $bin) { throw "Monolithic binary not found for ${{ matrix.target }}" }
