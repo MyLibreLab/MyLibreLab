@@ -1,0 +1,15 @@
+ISDIRECTORY     = FALSE
+REDIRECT        =
+LOADER          =
+CAPTION         = CHA-102WR HMI Panel
+CAPTION_EN      = CHA-102WR HMI Panel
+VM              =
+VM_DIR_EDITABLE = false
+CLASSCIRCUIT    = CHA102Hmi
+CLASSFRONT      = CHA102HmiPanel
+ICON            = bin/icon.png
+CLASSPATH       =
+CLASSPATH2      =
+ELEMENTIMAGE    =
+RESIZESYNCHRON  = TRUE
+SHOWINNERBORDER = FALSE
