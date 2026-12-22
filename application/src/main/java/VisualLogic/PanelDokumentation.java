@@ -31,6 +31,7 @@ import java.io.File;
 import java.io.IOException;
 import java.net.URL;
 import java.util.Locale;
+import java.util.Objects;
 
 import javax.swing.JEditorPane;
 import javax.swing.JTabbedPane;
@@ -43,6 +44,7 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.UIStyle;
+import com.github.mylibrelab.ui.palette.PaletteEntry;
 
 /**
  * @author Homer
@@ -174,7 +176,13 @@ public class PanelDokumentation extends javax.swing.JPanel {
 
     }
 
+    /** The element whose pins are shown or null. */
+    public Element getElement() {
+        return element;
+    }
+
     public void openElementDocFile(FrameMain owner, Element element) {
+        this.element = element;
 
         // Delete Inhalt
 
@@ -196,7 +204,6 @@ public class PanelDokumentation extends javax.swing.JPanel {
         String docFileName = "";
 
         this.owner = owner;
-        this.element = element;
 
         mainPath = element.docPath;
 
@@ -232,7 +239,12 @@ public class PanelDokumentation extends javax.swing.JPanel {
             caption = element.definition_def.captionES;
         }
 
-        showElement(caption, hasDocumentation);
+        if (caption.isBlank()) {
+            // Most elements of users have a name in one language only.
+            caption = Objects.requireNonNullElse(element.getNameLocalized(), element.getInternName());
+        }
+
+        showElement(PaletteEntry.readableName(caption), hasDocumentation);
     }
 
     /**

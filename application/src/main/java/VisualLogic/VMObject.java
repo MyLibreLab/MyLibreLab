@@ -521,6 +521,7 @@ public class VMObject extends JPanel
 
     public void processPropertyEditor() {
         if (owner.frameCircuit != null && owner.propertyEditor != null) {
+            owner.frameCircuit.showPinsOf(this, null);
             owner.propertyEditor.clear();
             owner.propertyEditor.setVMObject(this);
             vsWidth.setValue(getWidth());

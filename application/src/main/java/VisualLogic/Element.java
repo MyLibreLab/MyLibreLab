@@ -1591,7 +1591,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         jLoadProperties();
 
         if (owner.owner.frameCircuit != null) {
-            // owner.owner.frameCircuit
+            owner.owner.frameCircuit.showPinsOf(owner, this);
         }
 
         if (owner.owner.propertyEditor != null) {

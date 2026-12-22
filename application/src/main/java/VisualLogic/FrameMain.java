@@ -953,7 +953,24 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         updatePalette();
 
         listeAllElements();
-        activate_DocFrame(getVMObject().getSelectedElement());
+        Element selected = basis.isRunning() || basis.vmProtected ? null : getVMObject().getSelectedElement();
+        activate_DocFrame(selected);
+        if (selected != null) {
+            selected.processPropertyEditor();
+        }
+    }
+
+    /**
+     * Shows the pins of the element whose properties are being shown.
+     *
+     * @param vmObject the panel of the element.
+     * @param element the element or null if the properties of the panel itself are shown.
+     */
+    public void showPinsOf(VMObject vmObject, Element element) {
+        Element documented = element == null || element.definition_def == null ? null : element;
+        if (vmObject.owner == getActualBasis() && documented != panelDoc.getElement()) {
+            activate_DocFrame(documented);
+        }
     }
 
     // ------- END INTERFACES Implementation ---------------------
@@ -4587,6 +4604,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         Basis basis = getActualBasis();
         if (basis == null) {
+            propertyEditor.vmobject = null;
+            propertyEditor.clear();
+            activate_DocFrame(null);
             updatePalette();
             return;
         }

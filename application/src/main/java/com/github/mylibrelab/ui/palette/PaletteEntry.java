@@ -98,8 +98,9 @@ public final class PaletteEntry {
         return readableName(caption);
     }
 
+    /** Removes underscores and the initials of an author from the name of an element. */
     @NotNull
-    static String readableName(@NotNull final String caption) {
+    public static String readableName(@NotNull final String caption) {
         String name = caption.replace('_', ' ').replaceAll("\\bJV\\b", " ").replaceAll("\\s+", " ").trim();
         return name.isEmpty() ? caption : name;
     }
