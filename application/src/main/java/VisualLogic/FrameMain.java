@@ -46,7 +46,6 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URL;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -5317,24 +5316,38 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     private void createNewProject(String projectName, boolean createMainVM, String mainVMFilename,
             ProjectType projectType) {
-        try {
-            Project project = Project.create(Path.of(projectName));
+        new SwingWorker<Path, Object>() {
 
-            if (createMainVM) {
-                String mainVM = mainVMFilename + ".vlogic";
-                Basis basis = new Basis(this, elementPath);
-                basis.saveToFile(projectName + File.separator + mainVM, false);
-                project = project.withMainVm(mainVM);
+            @Override
+            protected Path doInBackground() throws IOException {
+                Project project = Project.create(Path.of(projectName));
+
+                if (createMainVM) {
+                    String mainVM = mainVMFilename + ".vlogic";
+                    Basis basis = new Basis(FrameMain.this, elementPath);
+                    basis.saveToFile(projectName + File.separator + mainVM, false);
+                    project = project.withMainVm(mainVM);
+                }
+
+                project.withType(projectType).save();
+                return project.getDirectory();
             }
 
-            project.withType(projectType).save();
-            openProjects.open(project.getDirectory());
-            openMainVM(project.getDirectory());
-        } catch (IOException | InvalidPathException ex) {
-            org.tinylog.Logger.error(ex);
-            Tools.showMessage(java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Could not create")
-                    + " " + projectName);
-        }
+            @Override
+            protected void done() {
+                try {
+                    Path directory = get();
+                    openProjects.open(directory);
+                    openMainVM(directory);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    org.tinylog.Logger.error(ex);
+                    Tools.showMessage(FrameMain.this, java.util.ResourceBundle.getBundle("VisualLogic/Messages")
+                            .getString("Could not create") + " " + projectName);
+                }
+            }
+        }.execute();
     }
 
     private void jmiNewProjectActionPerformed(java.awt.event.ActionEvent evt) {
