@@ -1234,17 +1234,22 @@ public class VMObject extends JPanel
         owner.setChanged(true);
         String path = mainPath + "/" + binPath;
 
+        Element element;
         lockGraphics();
-        int id = getObjectID();
-        Element element = new Element(id, this, elementPath, mainPath, binPath, circuitClass, "", args);
-        reserveObjectID(id, element);
-        // System.out.println("Element.id="+id);
-        elList.add(element);
+        try {
+            int id = getObjectID();
+            element = new Element(id, this, elementPath, mainPath, binPath, circuitClass, "", args);
+            reserveObjectID(id, element);
+            // System.out.println("Element.id="+id);
+            elList.add(element);
 
-        add(element, 0);
-        // wrappElement(element);
-        // reorderWireFrames();
-        unlockGraphics();
+            add(element, 0);
+            // wrappElement(element);
+            // reorderWireFrames();
+        } finally {
+            // Otherwise the panel stays blank after an element which can not be loaded.
+            unlockGraphics();
+        }
 
         element.setLocation(500, 500);
 
