@@ -165,6 +165,8 @@ public class StartPageView extends JPanel {
     private JComponent createLinks() {
         JPanel panel = column();
         StartPageModule.Handler handler = model.getHandler();
+        panel.add(link(Resources.getString("start.documentation"), null,
+                () -> handler.openLink(ProjectLinks.USER_DOCUMENTATION)));
         panel.add(link(Resources.getString("start.homepage"), null, () -> handler.openLink(ProjectLinks.HOMEPAGE)));
         panel.add(link(Resources.getString("start.tutorials"), null, () -> handler.openLink(ProjectLinks.TUTORIALS)));
         panel.add(link(Resources.getString("start.forum"), null, () -> handler.openLink(ProjectLinks.FORUM)));

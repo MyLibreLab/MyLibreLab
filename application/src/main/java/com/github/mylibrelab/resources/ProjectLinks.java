@@ -26,6 +26,7 @@ package com.github.mylibrelab.resources;
 public final class ProjectLinks {
 
     public static final String HOMEPAGE = "https://github.com/MyLibreLab/MyLibreLab";
+    public static final String USER_DOCUMENTATION = "https://mylibrelab.github.io/user-documentation/";
     public static final String REPORT_BUG = HOMEPAGE + "/issues";
     public static final String FORUM = "http://myopenlab.org/comunidad/";
     public static final String TUTORIALS = "http://myopenlab.org/videos/";
