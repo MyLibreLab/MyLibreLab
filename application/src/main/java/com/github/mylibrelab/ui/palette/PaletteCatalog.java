@@ -39,7 +39,8 @@ import VisualLogic.DFProperties;
 import VisualLogic.Tools;
 
 /**
- * Reads the available elements from their definition files. This takes a while because there are several hundred
+ * Reads the available elements from their definition files. This takes a while because there are
+ * several hundred
  * files, hence it must not be done on the event dispatch thread.
  */
 public final class PaletteCatalog {
@@ -98,7 +99,8 @@ public final class PaletteCatalog {
             return;
         }
         // Several files at once, virus scanners delay the first access to each of them.
-        sort(category.getDirectory(), directories).parallelStream().map(file -> createChild(category, file, elementPath))
+        sort(category.getDirectory(), directories).parallelStream()
+                .map(file -> createChild(category, file, elementPath))
                 .filter(Objects::nonNull).collect(Collectors.toList()).forEach(category::add);
     }
 
@@ -113,8 +115,9 @@ public final class PaletteCatalog {
             return child;
         }
         String[] parameters = createParameters(path, properties);
-        return parameters == null ? null : new PaletteEntry(category, path, caption(properties, file), file,
-                new File(file, properties.iconFilename), category.isEditable(), parameters);
+        return parameters == null ? null
+                : new PaletteEntry(category, path, caption(properties, file), file,
+                        new File(file, properties.iconFilename), category.isEditable(), parameters);
     }
 
     private static PaletteEntry createCategory(final PaletteEntry parent, final String path, final File directory,
@@ -123,7 +126,10 @@ public final class PaletteCatalog {
                 new File(directory, properties.iconFilename), Boolean.parseBoolean(properties.vm_dir_editable), null);
     }
 
-    /** The elements of the user are in another directory, whose definition decides whether it is editable. */
+    /**
+     * The elements of the user are in another directory, whose definition decides whether it is
+     * editable.
+     */
     private static DFProperties merge(final DFProperties properties, final File directory) {
         DFProperties mapped = Tools.getProertiesFromDefinitionFile(directory);
         properties.vm_dir_editable = mapped.vm_dir_editable;

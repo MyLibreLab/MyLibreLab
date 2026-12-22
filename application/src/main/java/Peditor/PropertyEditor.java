@@ -630,7 +630,8 @@ class FontEditor extends JPanel implements PEIF {
 
 
 /**
- * A text field for a value. The value is taken over by the return key or as soon as the field looses the focus. Invalid
+ * A text field for a value. The value is taken over by the return key or as soon as the field
+ * looses the focus. Invalid
  * texts are marked and do not change the value.
  */
 abstract class ValueEditor extends JTextField implements PEIF {
@@ -694,7 +695,8 @@ abstract class ValueEditor extends JTextField implements PEIF {
 
     private void setInvalid(boolean invalid) {
         putClientProperty("JTextComponent.hasError", invalid);
-        setToolTipText(invalid ? Resources.getString("properties.invalid").replace("{0}", getText()) + " " + hint : hint);
+        setToolTipText(
+                invalid ? Resources.getString("properties.invalid").replace("{0}", getText()) + " " + hint : hint);
         repaint();
     }
 
@@ -789,6 +791,7 @@ class ByteEditor extends ValueEditor {
         value.setValue(VSByte.toUnsigned((short) Math.min(max, Math.max(min, Integer.parseInt(text)))));
     }
 }
+
 
 class ImageEditor extends JPanel implements PEIF {
 
@@ -955,6 +958,7 @@ class StringEditor extends ValueEditor {
     }
 }
 
+
 /**
  * @author Homer
  */
@@ -965,7 +969,9 @@ public class PropertyEditor extends JPanel {
 
     /** The groups in the order on the screen. */
     enum Group {
-        GENERAL("properties.general"), SETTINGS("properties.settings"), POSITION("properties.position");
+        GENERAL("properties.general"),
+        SETTINGS("properties.settings"),
+        POSITION("properties.position");
 
         private final String key;
 

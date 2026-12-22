@@ -27,7 +27,8 @@ import javax.swing.UIManager;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The colours of the program, all of them are derived from the current theme. Texts have a contrast of at least 4.5 as
+ * The colours of the program, all of them are derived from the current theme. Texts have a contrast
+ * of at least 4.5 as
  * recommended by WCAG 2.1 (AA). This is not true for all colours of the themes themselves.
  */
 public final class ThemeColors {

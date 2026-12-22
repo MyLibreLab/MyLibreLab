@@ -32,7 +32,8 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Examples about the same topic on the start page. They are chosen by hand: they need no hardware, make no sound and
+ * Examples about the same topic on the start page. They are chosen by hand: they need no hardware,
+ * make no sound and
  * show something useful within a few seconds.
  */
 public final class ExampleTopic {

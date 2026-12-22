@@ -141,7 +141,8 @@ public class ProjectPalette extends javax.swing.JPanel {
     }
 
     /**
-     * Reads the files of the projects. This takes a while, it should not be called on the event dispatch thread.
+     * Reads the files of the projects. This takes a while, it should not be called on the event
+     * dispatch thread.
      *
      * @param directories the directories of the projects.
      * @return a node for each existing project.

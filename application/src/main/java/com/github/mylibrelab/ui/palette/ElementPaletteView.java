@@ -54,7 +54,8 @@ import com.github.mylibrelab.ui.icons.Icons;
 import com.github.mylibrelab.ui.listeners.DocumentChangeListener;
 
 /**
- * The palette with a search field and below it either the open category or the results of the search.
+ * The palette with a search field and below it either the open category or the results of the
+ * search.
  */
 public class ElementPaletteView extends JPanel {
 

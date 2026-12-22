@@ -35,7 +35,8 @@ import org.jetbrains.annotations.NotNull;
 import com.github.mylibrelab.resources.Resources;
 
 /**
- * Arranges the areas of the main window: the elements and projects at the left, the VMs or the start page in the
+ * Arranges the areas of the main window: the elements and projects at the left, the VMs or the
+ * start page in the
  * center and the properties and the documentation of the selected element at the right.
  */
 public class MainWindowPanel extends JPanel {

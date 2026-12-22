@@ -46,7 +46,8 @@ import com.github.mylibrelab.ui.ThemeColors;
 import com.github.mylibrelab.ui.UIUtil;
 
 /**
- * Shows elements and categories, either as a grid of pictures with names or as rows with the name and the category.
+ * Shows elements and categories, either as a grid of pictures with names or as rows with the name
+ * and the category.
  */
 class PaletteList extends JList<PaletteEntry> {
 

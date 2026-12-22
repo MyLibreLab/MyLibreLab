@@ -33,7 +33,6 @@ import java.net.URL;
 import java.util.Locale;
 
 import javax.swing.JEditorPane;
-import javax.swing.JPanel;
 import javax.swing.JTabbedPane;
 import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.HyperlinkListener;
@@ -237,7 +236,8 @@ public class PanelDokumentation extends javax.swing.JPanel {
     }
 
     /**
-     * Shows either the picture with the pins and the documentation of an element or what to do to see them.
+     * Shows either the picture with the pins and the documentation of an element or what to do to see
+     * them.
      */
     private void showElement(String caption, boolean hasDocumentation) {
         boolean empty = caption == null || caption.isEmpty();

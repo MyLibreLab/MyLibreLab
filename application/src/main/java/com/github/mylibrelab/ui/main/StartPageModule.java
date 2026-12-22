@@ -50,7 +50,8 @@ public class StartPageModule extends DefaultApplicationModule {
     private final Handler handler;
     private final RecentFiles recentFiles;
     private final Path examples;
-    private Runnable listener = () -> {};
+    private Runnable listener = () -> {
+    };
 
     /**
      * @param handler does what the user has chosen.

@@ -32,7 +32,8 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Restores the position of a window. The screen may be smaller than the last time or may not be connected anymore.
+ * Restores the position of a window. The screen may be smaller than the last time or may not be
+ * connected anymore.
  */
 public final class WindowLayout {
 

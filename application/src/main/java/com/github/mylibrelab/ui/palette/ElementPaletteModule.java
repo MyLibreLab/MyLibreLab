@@ -39,7 +39,8 @@ import com.github.mylibrelab.ui.module.DefaultApplicationModule;
 import com.github.weisj.darklaf.util.Alignment;
 
 /**
- * The palette with all elements which can be added to the current panel. The elements are read in the background and
+ * The palette with all elements which can be added to the current panel. The elements are read in
+ * the background and
  * only once, all methods have to be called on the event dispatch thread.
  */
 public class ElementPaletteModule extends DefaultApplicationModule {
@@ -161,7 +162,8 @@ public class ElementPaletteModule extends DefaultApplicationModule {
     }
 
     /**
-     * Explains why nothing has been found. New users often search for controls while they edit the circuit.
+     * Explains why nothing has been found. New users often search for controls while they edit the
+     * circuit.
      */
     @NotNull
     String getNothingFoundText(@NotNull final String query) {

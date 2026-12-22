@@ -47,7 +47,8 @@ import org.tinylog.Logger;
 import com.github.mylibrelab.ui.ThemeColors;
 
 /**
- * The picture of an element. The files are read in the background. They are made for a white background, hence the icon
+ * The picture of an element. The files are read in the background. They are made for a white
+ * background, hence the icon
  * is always painted on a white tile.
  */
 final class ElementIcon implements Icon {

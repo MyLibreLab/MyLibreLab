@@ -90,7 +90,8 @@ public final class PaletteEntry {
     }
 
     /**
-     * Returns the readable name. The names in the definition files contain underscores and the initials of authors.
+     * Returns the readable name. The names in the definition files contain underscores and the initials
+     * of authors.
      */
     @NotNull
     public String getName() {
