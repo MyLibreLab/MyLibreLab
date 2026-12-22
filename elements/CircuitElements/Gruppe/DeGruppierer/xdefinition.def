@@ -1,5 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= DeGruppierer
+CAPTION_EN= Ungroup
 CAPTION_ES=Desagrupar
 Jar= bin/DeGruppierer.jar
 ClassCircuit =DeGruppierer

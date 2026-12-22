@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= DCT (Discrete Cosinus Transformation)
-CAPTION_EN=DCT (Discrete Cosinus Transformation)
+CAPTION_EN= DCT (Discrete Cosine Transform)
 CAPTION_ES=DCT (Transformacion discreta de Coseno)
 Jar= bin/DCT.jar
 classCircuit =DCT

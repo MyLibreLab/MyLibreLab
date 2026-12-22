@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= Left_Derivation_JV
-CAPTION_EN= Left_Derivation_JV
+CAPTION_EN= Left_Branch_JV
 CAPTION_ES= Derivacion L_JV
 Jar = bin/LED.jar
 ClassCircuit = LED

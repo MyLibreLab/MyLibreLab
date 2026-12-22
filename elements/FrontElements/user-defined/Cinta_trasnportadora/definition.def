@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Conveyor Belt
 CAPTION_ES      = Cinta Transportadora
 VM              = Cinta_trasnportadora.vlogic
 VM_DIR_EDITABLE = false

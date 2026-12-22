@@ -28,8 +28,10 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -145,6 +147,31 @@ class PaletteSearchTest {
             }
         }
         assertEquals(List.of(), useless);
+    }
+
+    @Test
+    void namesAreEnglish() {
+        List<String> foreign = List.of("addierer", "ampel", "anzeige", "barrera", "bombillo", "cilindro", "cinta",
+                "derivation", "fotocelula", "fuctions", "gatter", "gruppierer", "halbaddierer", "helligkeit", "intput",
+                "interruptor", "multiplizierer", "physik", "puerta", "registrador", "relais", "schalter", "semaforo",
+                "senkrechter", "sinus", "subtrahierer", "summ", "termometro", "ultrasonidos", "volladdierer",
+                "wurf", "zähler");
+        List<String> found = Stream.of(circuit, front).flatMap(PaletteSearchTest::all).map(PaletteEntry::getName)
+                .filter(name -> List.of(name.toLowerCase(Locale.ROOT).split("[^\\p{L}]+")).stream()
+                        .anyMatch(foreign::contains))
+                .collect(Collectors.toList());
+        assertEquals(List.of(), found);
+    }
+
+    private static Stream<PaletteEntry> all(final PaletteEntry entry) {
+        return Stream.concat(Stream.of(entry), entry.getChildren().stream().flatMap(PaletteSearchTest::all));
+    }
+
+    @Test
+    void namesOfTheFoldersStillFindElements() {
+        assertAmongFirst(circuit, "gruppierer", "Gruppierer");
+        assertAmongFirst(circuit, "group", "Gruppierer");
+        assertAmongFirst(front, "termometro", "Termometro");
     }
 
     @Test

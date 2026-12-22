@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Ultrasonic Sensor
 CAPTION_ES      = Sensor Ultrasonidos
 VM              = Ultrasonidos.vlogic
 VM_DIR_EDITABLE = false

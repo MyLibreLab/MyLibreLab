@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Barrier
 CAPTION_ES      = Barrera
 VM              = Barrera.vlogic
 VM_DIR_EDITABLE = false

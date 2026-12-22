@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = Raspberry PI GPIO
-CAPTION_EN      = Raspberry PI GPIO
+CAPTION_EN      = Raspberry Pi GPIO
 CAPTION_ES      = Raspberry PI GPIO
 VM              = 
 VM_DIR_EDITABLE = false

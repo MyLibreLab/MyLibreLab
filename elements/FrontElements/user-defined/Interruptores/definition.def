@@ -1,6 +1,6 @@
 ISDIRECTORY     = TRUE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Switches
 CAPTION_ES      = Interruptores
 VM              = 
 VM_DIR_EDITABLE = TRUE

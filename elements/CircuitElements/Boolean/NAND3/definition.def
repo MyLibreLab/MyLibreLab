@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= NAND-Gatter
-CAPTION_EN= NAND-Gatter
+CAPTION_EN= NAND-Gate
 CAPTION_ES= Operador NAND
 Jar= bin/NAND.jar
 classCircuit =NAND

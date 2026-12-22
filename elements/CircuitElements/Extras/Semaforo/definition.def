@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = Ampel
-CAPTION_EN      = stoplight 
+CAPTION_EN      = Traffic Light
 CAPTION_ES      = Semaforo
 VM              = Semaf1.vlogic
 VM_DIR_EDITABLE = false

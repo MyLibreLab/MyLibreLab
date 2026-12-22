@@ -1,5 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= Gruppierer
+CAPTION_EN= Group
 CAPTION_ES=Agrupar
 Jar= bin/Gruppierer.jar
 ClassCircuit =Gruppierer

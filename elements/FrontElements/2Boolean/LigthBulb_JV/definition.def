@@ -1,6 +1,6 @@
 ISDIRECTORY  = FALSE
 CAPTION      = Ligth_Bulb_JV
-CAPTION_EN= Ligth_Bulb_JV
+CAPTION_EN= Light Bulb
 CAPTION_ES= Foco_JV
 Jar          = bin/Compass_JV.jar
 ClassCircuit = GaugeCircuit
