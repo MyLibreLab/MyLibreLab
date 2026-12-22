@@ -39,6 +39,6 @@ public class ShowNumericGraphAction extends LegacyVMAction {
 
     @Override
     protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
-        vm.frameDoubleGraph.setVisible(true);
+        vm.getNumericGraphWindow().setVisible(true);
     }
 }

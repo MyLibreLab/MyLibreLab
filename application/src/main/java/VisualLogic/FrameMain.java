@@ -265,6 +265,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     Basis basis = get();
                     if (basis != null) {
                         jPaneVMPanels.setSelectedComponent(basis.ownerVMPanel);
+                        // Afterwards, the user already sees the VM.
+                        SwingUtilities.invokeLater(basis::createMonitors);
                     }
                 } catch (InterruptedException ex) {
                     Thread.currentThread().interrupt();
@@ -4286,7 +4288,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     private void jButtonConsoleOut_SActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
-            getActualBasis().console.setVisible(true);
+            getActualBasis().getConsoleWindow().setVisible(true);
         }
     }
 
@@ -4610,20 +4612,20 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private void jButtonAnalogWindow_PActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
-            getActualBasis().frameDoubleGraph.setVisible(true);
+            getActualBasis().getNumericGraphWindow().setVisible(true);
         }
     }
 
     private void jButtonDigitalWindow_QActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
-            getActualBasis().frameBooleanGraph.setVisible(true);
+            getActualBasis().getBooleanGraphWindow().setVisible(true);
         }
     }
 
     private void jButtonTestPointWin_RActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
-            getActualBasis().dialogTestpoint.setVisible(true);
+            getActualBasis().getTestpointWindow().setVisible(true);
         }
     }
 

@@ -325,15 +325,15 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     @Override
     public void jConsolePrintln(String value) {
         if (owner.owner.frameCircuit != null) {
-            owner.owner.console.setVisible(true);
-            owner.owner.console.addMessageToConsole(value + "\n");
+            owner.owner.getConsoleWindow().setVisible(true);
+            owner.owner.getConsoleWindow().addMessageToConsole(value + "\n");
         }
     }
 
     public void jConsolePrint(String value) {
         if (owner.owner.frameCircuit != null) {
-            owner.owner.console.setVisible(true);
-            owner.owner.console.addMessageToConsole(value);
+            owner.owner.getConsoleWindow().setVisible(true);
+            owner.owner.getConsoleWindow().addMessageToConsole(value);
         }
     }
 

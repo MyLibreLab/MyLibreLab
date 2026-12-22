@@ -2020,15 +2020,7 @@ public class VMObject extends JPanel
             return;
         }
 
-        if (owner.dialogTestpoint != null) {
-            owner.dialogTestpoint.process();
-        }
-        if (owner.frameBooleanGraph != null) {
-            owner.frameBooleanGraph.process();
-        }
-        if (owner.frameDoubleGraph != null) {
-            owner.frameDoubleGraph.process();
-        }
+        owner.processMonitors();
 
         Draht draht;
         synchronized (processList) {
