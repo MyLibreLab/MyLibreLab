@@ -1,0 +1,31 @@
+# The examples on the start page. A line without "=" is a topic.
+# name = path relative to the directory VirtualMachines
+First steps
+Hello World = English Examples/Hello World.vlogic
+Calculator = English Examples/Rechner Demo.vlogic
+Random numbers = English Examples/Random Example.vlogic
+
+Digital logic
+Logic gates = English Examples/Boolean/Gatter Demo.vlogic
+D flip-flop = English Examples/D-FlipFlop.vlogic
+4 bit counter = English Examples/Flip-Flop Demos/Counter 4 Bit.vlogic
+
+Signals and graphs
+Oscilloscope = English Examples/Simple Oscilloscope.vlogic
+Four channels = English Examples/Oscilloscope 4 Channel.vlogic
+XY graphs = English Examples/Graphs/XY_Graphs_JV.vlogic
+
+Programming
+For loop = English Examples/FlowChart/For_Next.vlogic
+Decision = English Examples/FlowChart/Decision with Double.vlogic
+JavaScript = English Examples/Javascript/SignalGenerator.vlogic
+
+Control and operation
+PID controller = English Examples/Demos_22_02_2007/PID-Regler.vlogic
+Tank = English Examples/Tanks/TankTest.vlogic
+Gauges = English Examples/Gauges/Gauges JV.vlogic
+
+Physics
+Pendulum = English Examples/Physics/Pendulum.vlogic
+Spring = English Examples/Physics/Feder.vlogic
+Projectile motion = English Examples/Physics/Schiefer Wurf.vlogic

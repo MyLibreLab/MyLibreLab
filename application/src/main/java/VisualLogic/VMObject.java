@@ -66,6 +66,7 @@ import javax.swing.SwingUtilities;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.exception.StoreImageException;
+import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.palette.PaletteCatalog;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
 import com.github.mylibrelab.ui.palette.PaletteTransferable;
@@ -1139,6 +1140,22 @@ public class VMObject extends JPanel
             frontClass = params[4].isEmpty() ? "" : "VMPanel";
         }
         processAddElement(mainPath, circuitClass, frontClass, args);
+    }
+
+    /**
+     * Explains what the user can do next.
+     */
+    public String getHint() {
+        if (status instanceof StatusAddWire) {
+            return Resources.getString("status.wire");
+        } else if (newElement != null || status instanceof StatusAddElement) {
+            return Resources.getString("status.place");
+        }
+        long selected = elList.stream().filter(Element::isSelected).count();
+        if (selected > 1) {
+            return Resources.getString("status.selected").replace("{0}", Long.toString(selected));
+        }
+        return isInsertable() ? Resources.getString("status.ready") : "";
     }
 
     /**

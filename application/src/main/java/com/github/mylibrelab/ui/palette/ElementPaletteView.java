@@ -243,7 +243,7 @@ public class ElementPaletteView extends JPanel {
         PaletteEntry root = model.getRoot();
         if (root != shownRoot) {
             shownRoot = root;
-            paletteSearch = root == null ? null : new PaletteSearch(root);
+            paletteSearch = null;
         }
         String query = search.getText().trim();
         boolean searching = !query.isEmpty() && root != null;
@@ -257,6 +257,9 @@ public class ElementPaletteView extends JPanel {
             empty = Resources.getString(model.hasPanel() ? "palette.loading" : "palette.noPanel");
             name = model.hasPanel() ? name : " ";
         } else if (searching) {
+            if (paletteSearch == null) {
+                paletteSearch = new PaletteSearch(root);
+            }
             entries = paletteSearch.find(query);
             empty = entries.isEmpty() ? model.getNothingFoundText(query) : "";
             name = Resources.getString("palette.results").replace("{0}", Integer.toString(entries.size()));

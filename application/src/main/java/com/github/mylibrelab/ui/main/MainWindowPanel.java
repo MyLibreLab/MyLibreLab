@@ -54,6 +54,7 @@ public class MainWindowPanel extends JPanel {
     private final JSplitPane leftAndRest;
     private final JComponent palette;
     private final JComponent projects;
+    private final StatusBar statusBar = new StatusBar();
     private int inspectorWidth;
     private boolean vmsVisible;
 
@@ -85,7 +86,8 @@ public class MainWindowPanel extends JPanel {
         centerAndInspector = split(JSplitPane.HORIZONTAL_SPLIT, center, inspector, 1);
         leftAndRest = split(JSplitPane.HORIZONTAL_SPLIT, left, centerAndInspector, 0);
         add(leftAndRest, BorderLayout.CENTER);
-        inspector.setVisible(false);
+        add(statusBar, BorderLayout.SOUTH);
+        showInspector(false);
         left.setSelectedComponent(projects);
     }
 
@@ -111,12 +113,22 @@ public class MainWindowPanel extends JPanel {
         }
         vmsVisible = visible;
         cards.show(center, visible ? VMS : START);
-        inspector.setVisible(visible);
+        showInspector(visible);
         left.setSelectedComponent(visible ? palette : projects);
         if (visible) {
             setInspectorWidth(inspectorWidth);
         }
         revalidate();
+    }
+
+    @NotNull
+    public StatusBar getStatusBar() {
+        return statusBar;
+    }
+
+    private void showInspector(final boolean visible) {
+        inspector.setVisible(visible);
+        centerAndInspector.setDividerSize(visible ? leftAndRest.getDividerSize() : 0);
     }
 
     /** Shows the tab with the elements. */
