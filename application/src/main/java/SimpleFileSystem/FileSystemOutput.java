@@ -56,7 +56,7 @@ public class FileSystemOutput implements AutoCloseable {
 
         } catch (FileNotFoundException ex) {
             org.tinylog.Logger.error(ex);
-            System.out.println("Error in Methode createFile()" + ex.toString());
+            Logger.error(ex, "Error in createFile()");
         }
     }
 
@@ -75,7 +75,7 @@ public class FileSystemOutput implements AutoCloseable {
             oldItem = dt;
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
-            System.out.println("Error in Methode addItem()" + ex.toString());
+            Logger.error(ex, "Error in addItem()");
         }
         return fos;
     }
@@ -118,7 +118,7 @@ public class FileSystemOutput implements AutoCloseable {
             dos.writeLong(pos);
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
-            System.out.println("Error in Methode addIndexList()" + ex.toString());
+            Logger.error(ex, "Error in addIndexList()");
         }
     }
 
@@ -134,7 +134,7 @@ public class FileSystemOutput implements AutoCloseable {
             fos.close();
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
-            System.out.println("Error in Methode close()" + ex.toString());
+            Logger.error(ex, "Error in close()");
         }
     }
 }

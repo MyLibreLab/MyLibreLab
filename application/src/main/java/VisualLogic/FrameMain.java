@@ -82,6 +82,12 @@ import javax.tools.ToolProvider;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.resources.ProjectLinks;
+import com.github.mylibrelab.ui.UIUtil;
+import com.github.mylibrelab.ui.icons.AllIcons;
+import com.github.mylibrelab.ui.icons.Icons;
+import com.github.mylibrelab.util.ExternalPrograms;
+
 import BasisStatus.StatusGummiBandX;
 import BasisStatus.StatusGummiBandXBackIF;
 import ParserCode.Expression;
@@ -307,7 +313,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         Tools.copy(new File(modePath), new File(dest));
                         reloadProjectPanel();
                     } catch (IOException ex) {
-                        ex.printStackTrace();
+                        org.tinylog.Logger.error(ex);
                     }
                 }
             } else if (mode == MODE_CUT_DIR) {
@@ -321,7 +327,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         Tools.deleteDirectory(new File(modePath));
                         reloadProjectPanel();
                     } catch (IOException ex) {
-                        ex.printStackTrace();
+                        org.tinylog.Logger.error(ex);
                     }
                 }
             } else if (mode == MODE_COPY_FILE) {
@@ -338,7 +344,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         Tools.copy(new File(modePath), new File(destFileName));
                         reloadProjectPanel();
                     } catch (IOException ex) {
-                        ex.printStackTrace();
+                        org.tinylog.Logger.error(ex);
                     }
                 }
             } else if (mode == MODE_CUT_FILE) {
@@ -356,7 +362,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         new File(modePath).delete();
                         reloadProjectPanel();
                     } catch (IOException ex) {
-                        ex.printStackTrace();
+                        org.tinylog.Logger.error(ex);
                     }
                 }
             }
@@ -475,25 +481,20 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 String htmlEditor = settings.getHTMLEditor();
 
-                if (htmlEditor != null && htmlEditor.length() > 0 && new File(htmlEditor).exists()) {
-                    try {
-                        Runtime.getRuntime().exec(new String[] {settings.getHTMLEditor(), " \"", str, "\""});
-                        return;
-                    } catch (IOException ex) {
-                        org.tinylog.Logger.error(ex);
-                    }
+                try {
+                    ExternalPrograms.edit(htmlEditor, new File(str));
+                    return;
+                } catch (IOException ex) {
+                    org.tinylog.Logger.error(ex);
                 }
             }
 
             if (ext.equalsIgnoreCase("gif") || ext.equalsIgnoreCase("jpg") || ext.equalsIgnoreCase("png")) {
-                if (settings.getGraphicEditor() != null && settings.getGraphicEditor().length() > 0
-                        && new File(settings.getGraphicEditor()).exists()) {
-                    try {
-                        Runtime.getRuntime().exec(new String[] {settings.getGraphicEditor(), " \"", str, "\""});
-                        return;
-                    } catch (IOException ex) {
-                        org.tinylog.Logger.error(ex);
-                    }
+                try {
+                    ExternalPrograms.edit(settings.getGraphicEditor(), new File(str));
+                    return;
+                } catch (IOException ex) {
+                    org.tinylog.Logger.error(ex);
                 }
             }
 
@@ -591,7 +592,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         // +
                         // File.separator + frm.vmName + ".gif"));
                     } catch (IOException ex) {
-                        ex.printStackTrace();
+                        org.tinylog.Logger.error(ex);
                     }
                     // File file = new File(dir + File.separator+"subvm.vlogic");
                     File file = new File(dir + "/" + "subvm.vlogic");
@@ -794,7 +795,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         saveConfiFile();
 
         // String fileName = getUserURL().getFile() + "/projects.file";
-        String fileName = getUserURL().getFile() + File.separator + "projects.file";
+        String fileName = getUserDirectory() + File.separator + "projects.file";
         Tools.saveProjectsFile(new File(fileName), projects);
 
         if (closeAllVms()) {
@@ -832,7 +833,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // oos.flush();
         // oos.close();
 
-        String fileName_xml = getUserURL().getFile() + System.getProperty("file.separator") + "config.xml";
+        String fileName_xml = getUserDirectory() + File.separator + "config.xml";
 
         XMLSerializer.write(settings, fileName_xml);
 
@@ -889,7 +890,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         basis.panelLabel = tabLabel;
 
-        javax.swing.ImageIcon closeXIcon = new javax.swing.ImageIcon(getClass().getResource("/Bilder/Cross9x9.png"));
+        javax.swing.Icon closeXIcon = Icons.resize(AllIcons.Legacy.CLOSE_TAB, 12);
         Dimension closeButtonSize;
 
         closeButtonSize = new Dimension(closeXIcon.getIconWidth() + 3, closeXIcon.getIconHeight() + 3);
@@ -900,8 +901,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         tabCloseButton.setPreferredSize(closeButtonSize);
         tabCloseButton.panel = pnl;
 
-        ImageIcon icon = new ImageIcon(getClass().getResource("/Bilder/16x16/text-x-script.png"));
-        tabLabel.setIcon(icon);
+        tabLabel.setIcon(AllIcons.Legacy.VM);
         tabLabel.setBorder(null);
         tab.setBorder(null);
         tabCloseButton.setBorder(null);
@@ -1000,6 +1000,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
          */
     }
 
+    /**
+     * Opens a VM file.
+     *
+     * @return the opened VM or null if the file can not be read.
+     */
     public Basis addBasisToVMPanel(String path, String projectPath, boolean basisPanelVisible) {
         Basis Obasis = isBasisInDesktop(path);
         if (Obasis == null) {
@@ -1015,7 +1020,16 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
             double time1 = System.currentTimeMillis();
 
-            basis.loadFromFile(path, false);
+            try {
+                basis.loadFromFile(path, false);
+            } catch (java.io.UncheckedIOException e) {
+                org.tinylog.Logger.error(e);
+                desktop.remove(basis);
+                propertyEditor.locked = false;
+                timer.start();
+                Tools.showMessage(this, e.getMessage());
+                return null;
+            }
 
             double time2 = System.currentTimeMillis() - time1;
 
@@ -1079,8 +1093,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         // Loesche alle tmp Dateien implements User Verzeichniss //Borrar los archivos
         // temporales
-        // File verzeichniss = new File(getUserURL().getFile() + "/");
-        File verzeichniss = new File(getUserURL().getFile() + File.separator);
+        // File verzeichniss = new File(getUserDirectory() + File.separator);
+        File verzeichniss = new File(getUserDirectory() + File.separator);
 
         if (verzeichniss.exists()) {
             File[] files = verzeichniss.listFiles();
@@ -1164,7 +1178,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             try {
                 Tools.copyFile(new File(src), new File(dst));
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
         if (!new File(path + File.separator + "CircuitElements" + File.separator + "icon.png").exists()) {
@@ -1174,7 +1188,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             try {
                 Tools.copyFile(new File(src), new File(dst));
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
 
@@ -1185,7 +1199,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             try {
                 Tools.copyFile(new File(src), new File(dst));
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
         if (!new File(path + File.separator + "FrontElements" + File.separator + "icon.png").exists()) {
@@ -1195,17 +1209,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             try {
                 Tools.copyFile(new File(src), new File(dst));
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
 
-        String fileName = getUserURL().getFile() + File.separator + "userdefinedElements.path";
+        String fileName = getUserDirectory() + File.separator + "userdefinedElements.path";
         Tools.saveText(new File(fileName), path);
         settings.setUserdefinedElementsPath(path);
     }
 
     public void handleUserElementDirectory() {
-        String fileName = getUserURL().getFile() + File.separator + "userdefinedElements.path";
+        String fileName = getUserDirectory() + File.separator + "userdefinedElements.path";
 
         if (!new File(fileName).exists()) {
             String path = DialogUserdefinedElementsHome.execute(this);
@@ -1213,7 +1227,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             createUserElementSubDirs(path);
         }
 
-        String fn = getUserURL().getFile() + File.separator + "userdefinedElements.path";
+        String fn = getUserDirectory() + File.separator + "userdefinedElements.path";
         String path = Tools.loadTextFile(new File(fn));
         settings.setUserdefinedElementsPath(path);
     }
@@ -1311,7 +1325,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     menu.setText(caption);
                     jmnuDocs.add(menu);
 
-                    menu.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/book.png"))); // NOI18N
+                    Icons.install(menu, AllIcons.Legacy.HELP, 16); // NOI18N
                     List<String> files2 = listDirectory(file.getAbsolutePath());
 
                     for (String file2 : files2) {
@@ -1321,7 +1335,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                             item.setText(file2);
 
                             menu.add(item);
-                            item.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/book.png"))); // NOI18N
+                            Icons.install(item, AllIcons.Legacy.HELP, 16); // NOI18N
 
                             // item.path = file.getAbsolutePath() + "/" + file2;
                             item.path = file.getAbsolutePath() + File.separator + file2;
@@ -1373,7 +1387,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public FrameMain(String[] args) {
 
         // iconImage =
-        // Toolkit.getDefaultToolkit().getImage(getClass().getResource("/Bilder/16x16/icon.png"));
         // setIconImage(iconImage); ?
         iconImage = Toolkit.getDefaultToolkit().getImage(getClass().getResource("/Bilder/icon_16.png"));
         Image iconImage32 = Toolkit.getDefaultToolkit().getImage(getClass().getResource("/Bilder/icon_32.png"));
@@ -1406,13 +1419,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         Tools.settings = settings;
 
         // String fileName = getUserURL().getFile() + "/projects.file";
-        String fileName = getUserURL().getFile() + File.separator + "projects.file";
+        String fileName = getUserDirectory() + File.separator + "projects.file";
 
         if (!new File(fileName).exists()) {
             try {
                 new File(fileName).createNewFile();
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
 
@@ -1441,13 +1454,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // myopenlab.path speichert immer das verzeichniss wo
         // sich MyOpenLab befindet!
         // fileName = getUserURL().getFile() + "/myopenlab.path";
-        fileName = getUserURL().getFile() + File.separator + "myopenlab.path";
+        fileName = getUserDirectory() + File.separator + "myopenlab.path";
 
         if (!new File(fileName).exists()) {
             try {
                 new File(fileName).createNewFile();
             } catch (IOException ex) {
-                ex.printStackTrace();
+                org.tinylog.Logger.error(ex);
             }
         }
 
@@ -1468,7 +1481,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         String OS_arch = System.getProperty("os.arch"); // arm Raspberry PI
         String OS_name = System.getProperty("os.name"); // Linux Raspberry PI
-        System.out.println("OS_Name=" + OS_name + "_OS_Arch=" + OS_arch);
+        org.tinylog.Logger.info("OS_Name={} OS_Arch={}", OS_name, OS_arch);
 
         if (OS_arch.equalsIgnoreCase("arm") || OS_name.contains("Linux") || OS_name.contains("linux")
                 || OS_name.contains("LINUX") || OS_name.contains("mac") || OS_name.contains("MAC")
@@ -1519,6 +1532,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jButtonConsoleOut_S.setMnemonic(KeyEvent.VK_S);
         jButtonRepository_T.setMnemonic(KeyEvent.VK_T);
         jButtonAbout_U.setMnemonic(KeyEvent.VK_U);
+        installShortcuts();
 
         panelDoc = new PanelDokumentation();
         jPanel9.add(panelDoc, BorderLayout.CENTER);
@@ -1558,9 +1572,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         int xx = settings.getRightSplitterPos();
 
         if (xx < 20) {
-            jButton13.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/arrow_black_left.png"))); // NOI18N
+            Icons.install(jButton13, AllIcons.Legacy.ARROW_LEFT, 16); // NOI18N
         } else {
-            jButton13.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/arrow_black_right.png"))); // NOI18N
+            Icons.install(jButton13, AllIcons.Legacy.ARROW_RIGHT, 16); // NOI18N
         }
         jButton13.updateUI();
 
@@ -1945,8 +1959,37 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         desktop.remove(panel.basis);
     }
 
-    public URL getUserURL() {
-        return userURL;
+    /**
+     * Menu accelerators in addition to the ones of the edit menu. The mnemonics of the tool bar (Alt +
+     * letter) do not
+     * exist on macOS, so everything important has to be reachable using an accelerator.
+     */
+    private void installShortcuts() {
+        int shift = java.awt.event.InputEvent.SHIFT_DOWN_MASK;
+        jmiNewProject.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_N));
+        jmiOpenProject.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_O));
+        jmnuOpenSingleVM.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_O, shift));
+        jmiSave.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_S));
+        jmniSaveAsSingleVM.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_S, shift));
+        jmniPrintVM.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_P));
+        jmiStart.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F5, 0));
+        jmiStop.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F5, shift));
+        jmiPause.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
+        jmiStep.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F7, 0));
+        jmiResume.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F8, 0));
+    }
+
+    /**
+     * The directory for the settings and temporary files of the user.
+     */
+    public File getUserDirectory() {
+        try {
+            // Not URL#getFile(), which leaves special characters such as spaces encoded.
+            return new File(userURL.toURI());
+        } catch (java.net.URISyntaxException | IllegalArgumentException e) {
+            org.tinylog.Logger.error(e);
+            return new File(userURL.getFile());
+        }
     }
 
     public void LoadConfigFile() {
@@ -1954,11 +1997,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         boolean config_file_loaded = false;
 
         // Alte Config.xml l�schen!
-        String fileName = getUserURL().getFile() + System.getProperty("file.separator") + "Config.conf";
+        String fileName = getUserDirectory() + File.separator + "Config.conf";
         File fconf = new File(fileName);
         fconf.delete();
 
-        String fileNameXML = getUserURL().getFile() + System.getProperty("file.separator") + "config.xml";
+        String fileNameXML = getUserDirectory() + File.separator + "config.xml";
         File fxml = new File(fileNameXML);
         if (fxml.exists()) {
             try (XMLDecoder d = new XMLDecoder(new BufferedInputStream(new FileInputStream(fxml.getAbsolutePath())))) {
@@ -1995,6 +2038,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 frontMode = true;
                 Basis basis = addBasisToVMPanel(globalPath, globalProjectPath, true);
+                if (basis == null) {
+                    frontMode = false;
+                    FrameMain.this.setVisible(true);
+                    return null;
+                }
 
                 basis.startInFrontMode = true;
                 basis.panelMode = true;
@@ -2029,8 +2077,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // basis.loading=false;
     }
 
-    // <editor-fold defaultstate="collapsed" desc="Generated
-    // Code">//GEN-BEGIN:initComponents
     private void initComponents() {
 
         jPopupMenu1 = new javax.swing.JPopupMenu();
@@ -2211,7 +2257,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jToolBar_MainToolbar.setOpaque(false);
         jToolBar_MainToolbar.setPreferredSize(new java.awt.Dimension(70, 35));
 
-        jButtonNewProject_A.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/document-new.png"))); // NOI18N
+        Icons.install(jButtonNewProject_A, AllIcons.Legacy.NEW_DOCUMENT, 24); // NOI18N
         jButtonNewProject_A.setToolTipText(bundle.getString("NewProject")); // NOI18N
         jButtonNewProject_A.setBorderPainted(false);
         jButtonNewProject_A.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2222,7 +2268,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonNewProject_A);
 
-        jButtonOpenProject_B.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/open24Project.gif"))); // NOI18N
+        Icons.install(jButtonOpenProject_B, AllIcons.Legacy.OPEN, 24); // NOI18N
         jButtonOpenProject_B.setToolTipText(bundle.getString("openProject")); // NOI18N
         jButtonOpenProject_B.setBorderPainted(false);
         jButtonOpenProject_B.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2233,7 +2279,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonOpenProject_B);
 
-        jButtonSave_C.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/save.png"))); // NOI18N
+        Icons.install(jButtonSave_C, AllIcons.Legacy.SAVE, 24); // NOI18N
         jButtonSave_C.setToolTipText(bundle.getString("VM_Speichern")); // NOI18N
         jButtonSave_C.setBorderPainted(false);
         jButtonSave_C.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2244,7 +2290,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonSave_C);
 
-        jButtonUndo_D.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/edit-undo.png"))); // NOI18N
+        Icons.install(jButtonUndo_D, AllIcons.Legacy.UNDO, 24); // NOI18N
         jButtonUndo_D.setToolTipText(bundle.getString("Rueckgaengig")); // NOI18N
         jButtonUndo_D.setBorderPainted(false);
         jButtonUndo_D.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2255,7 +2301,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonUndo_D);
 
-        jButtonRedo_E.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/edit-redo.png"))); // NOI18N
+        Icons.install(jButtonRedo_E, AllIcons.Legacy.REDO, 24); // NOI18N
         jButtonRedo_E.setToolTipText(bundle.getString("Wiederholen")); // NOI18N
         jButtonRedo_E.setBorderPainted(false);
         jButtonRedo_E.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2266,7 +2312,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonRedo_E);
 
-        jButtonRefreshVM_F.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/view-refresh.png"))); // NOI18N
+        Icons.install(jButtonRefreshVM_F, AllIcons.Legacy.REFRESH, 24); // NOI18N
         jButtonRefreshVM_F.setToolTipText(bundle.getString("Reload VM")); // NOI18N
         jButtonRefreshVM_F.setBorderPainted(false);
         jButtonRefreshVM_F.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2277,7 +2323,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonRefreshVM_F);
 
-        jButtonOptions_G.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/preferences-desktop.png"))); // NOI18N
+        Icons.install(jButtonOptions_G, AllIcons.Legacy.PREFERENCES, 24); // NOI18N
         jButtonOptions_G.setToolTipText(bundle.getString("Options")); // NOI18N
         jButtonOptions_G.setBorderPainted(false);
         jButtonOptions_G.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2288,7 +2334,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonOptions_G);
 
-        jButtonVariables_H.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/variables.png"))); // NOI18N
+        Icons.install(jButtonVariables_H, AllIcons.Legacy.VARIABLES, 24); // NOI18N
         jButtonVariables_H.setToolTipText(bundle.getString("variable_definition")); // NOI18N
         jButtonVariables_H.setBorderPainted(false);
         jButtonVariables_H.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2299,7 +2345,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonVariables_H);
 
-        jButtonWireLegends_I.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Legende.GIF"))); // NOI18N
+        Icons.install(jButtonWireLegends_I, AllIcons.Legacy.LEGEND, 24); // NOI18N
         jButtonWireLegends_I.setToolTipText(bundle.getString("Datentyp-Legende")); // NOI18N
         jButtonWireLegends_I.setBorderPainted(false);
         jButtonWireLegends_I.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2310,7 +2356,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonWireLegends_I);
 
-        jButtonStart_J.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/play24.gif"))); // NOI18N
+        Icons.install(jButtonStart_J, AllIcons.Legacy.PLAY, 24); // NOI18N
         jButtonStart_J.setToolTipText(bundle.getString("Start_VM")); // NOI18N
         jButtonStart_J.setBorderPainted(false);
         jButtonStart_J.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2321,7 +2367,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonStart_J);
 
-        jButtonDebug_K.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/startX.png"))); // NOI18N
+        Icons.install(jButtonDebug_K, AllIcons.Legacy.DEBUG, 24); // NOI18N
         jButtonDebug_K.setToolTipText(bundle.getString("Start_VM_(Debug_Modus)")); // NOI18N
         jButtonDebug_K.setBorderPainted(false);
         jButtonDebug_K.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2332,7 +2378,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonDebug_K);
 
-        jButtonStop_L.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/stop24.gif"))); // NOI18N
+        Icons.install(jButtonStop_L, AllIcons.Legacy.STOP, 24); // NOI18N
         jButtonStop_L.setToolTipText(bundle.getString("Stop_VM")); // NOI18N
         jButtonStop_L.setBorderPainted(false);
         jButtonStop_L.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2343,7 +2389,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonStop_L);
 
-        jButtonPause_M.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/pause24.gif"))); // NOI18N
+        Icons.install(jButtonPause_M, AllIcons.Legacy.PAUSE, 24); // NOI18N
         jButtonPause_M.setToolTipText(bundle.getString("Pause_VM")); // NOI18N
         jButtonPause_M.setBorderPainted(false);
         jButtonPause_M.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2354,7 +2400,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonPause_M);
 
-        jButtonResume_N.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Resume.GIF"))); // NOI18N
+        Icons.install(jButtonResume_N, AllIcons.Legacy.RESUME, 24); // NOI18N
         jButtonResume_N.setToolTipText(bundle.getString("Weiter_VM")); // NOI18N
         jButtonResume_N.setBorderPainted(false);
         jButtonResume_N.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2365,7 +2411,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonResume_N);
 
-        jButtonStep_O.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Step24.PNG"))); // NOI18N
+        Icons.install(jButtonStep_O, AllIcons.Legacy.STEP, 24); // NOI18N
         jButtonStep_O.setToolTipText(bundle.getString("Schritt_VM")); // NOI18N
         jButtonStep_O.setBorderPainted(false);
         jButtonStep_O.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2376,7 +2422,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonStep_O);
 
-        jButtonAnalogWindow_P.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/graphDouble.gif"))); // NOI18N
+        Icons.install(jButtonAnalogWindow_P, AllIcons.Legacy.GRAPH_NUMERIC, 24); // NOI18N
         jButtonAnalogWindow_P.setToolTipText(bundle.getString("NumerikGraphWindow")); // NOI18N
         jButtonAnalogWindow_P.setBorderPainted(false);
         jButtonAnalogWindow_P.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2387,7 +2433,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonAnalogWindow_P);
 
-        jButtonDigitalWindow_Q.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/graphBoolean.gif"))); // NOI18N
+        Icons.install(jButtonDigitalWindow_Q, AllIcons.Legacy.GRAPH_DIGITAL, 24); // NOI18N
         jButtonDigitalWindow_Q.setToolTipText(bundle.getString("DigitalGraphWindow")); // NOI18N
         jButtonDigitalWindow_Q.setBorderPainted(false);
         jButtonDigitalWindow_Q.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2398,7 +2444,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonDigitalWindow_Q);
 
-        jButtonTestPointWin_R.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/testpoint.PNG"))); // NOI18N
+        Icons.install(jButtonTestPointWin_R, AllIcons.Legacy.TESTPOINT, 24); // NOI18N
         jButtonTestPointWin_R.setToolTipText(bundle.getString("TestpointWindow")); // NOI18N
         jButtonTestPointWin_R.setBorderPainted(false);
         jButtonTestPointWin_R.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2409,8 +2455,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonTestPointWin_R);
 
-        jButtonConsoleOut_S
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/utilities-terminal.png"))); // NOI18N
+        Icons.install(jButtonConsoleOut_S, AllIcons.Legacy.TERMINAL, 24); // NOI18N
         jButtonConsoleOut_S.setToolTipText(bundle.getString("FrameMain.jButtonConsoleOut_S.toolTipText")); // NOI18N
         jButtonConsoleOut_S.setBorderPainted(false);
         jButtonConsoleOut_S.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2421,7 +2466,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonConsoleOut_S);
 
-        jButtonRepository_T.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/storage24x24.png"))); // NOI18N
+        Icons.install(jButtonRepository_T, AllIcons.Legacy.PACKAGE, 24); // NOI18N
         jButtonRepository_T.setText(bundle.getString("FrameMain.jButtonRepository_T.text")); // NOI18N
         jButtonRepository_T.setToolTipText(bundle.getString("FrameMain.jButtonRepository_T.toolTipText")); // NOI18N
         jButtonRepository_T.setBorderPainted(false);
@@ -2436,7 +2481,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jToolBar_MainToolbar.add(jButtonRepository_T);
 
-        jButtonAbout_U.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Information24.gif"))); // NOI18N
+        Icons.install(jButtonAbout_U, AllIcons.Legacy.INFORMATION, 24); // NOI18N
         jButtonAbout_U.setToolTipText(bundle.getString("Info")); // NOI18N
         jButtonAbout_U.setBorderPainted(false);
         jButtonAbout_U.setPreferredSize(new java.awt.Dimension(28, 25));
@@ -2713,7 +2758,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
 
-        jmiNewProject.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/document-new.png"))); // NOI18N
+        Icons.install(jmiNewProject, AllIcons.Legacy.NEW_DOCUMENT, 16); // NOI18N
         jmiNewProject.setText(bundle.getString("NewProject")); // NOI18N
         jmiNewProject.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2722,7 +2767,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmiNewProject);
 
-        jmiOpenProject.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/open24Project.gif"))); // NOI18N
+        Icons.install(jmiOpenProject, AllIcons.Legacy.OPEN, 16); // NOI18N
         jmiOpenProject.setText(bundle.getString("openProject")); // NOI18N
         jmiOpenProject.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2731,7 +2776,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmiOpenProject);
 
-        jmnuOpenSingleVM.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/open24VM.gif"))); // NOI18N
+        Icons.install(jmnuOpenSingleVM, AllIcons.Legacy.OPEN, 16); // NOI18N
         jmnuOpenSingleVM.setText(bundle.getString("VM_Oeffnen")); // NOI18N
         jmnuOpenSingleVM.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2740,7 +2785,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmnuOpenSingleVM);
 
-        jmiSave.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/save16.png"))); // NOI18N
+        Icons.install(jmiSave, AllIcons.Legacy.SAVE, 16); // NOI18N
         jmiSave.setText(bundle.getString("Speichern")); // NOI18N
         jmiSave.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2749,7 +2794,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmiSave);
 
-        jmniSaveAsSingleVM.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/save16.png"))); // NOI18N
+        Icons.install(jmniSaveAsSingleVM, AllIcons.Legacy.SAVE, 16); // NOI18N
         jmniSaveAsSingleVM.setText(bundle.getString("Speichern_als...")); // NOI18N
         jmniSaveAsSingleVM.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2758,7 +2803,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmniSaveAsSingleVM);
 
-        jmiSaveAsModul.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/save16.png"))); // NOI18N
+        Icons.install(jmiSaveAsModul, AllIcons.Legacy.SAVE, 16); // NOI18N
         jmiSaveAsModul.setText(bundle.getString("Als_Modul_speichern")); // NOI18N
         jmiSaveAsModul.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2767,7 +2812,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmiSaveAsModul);
 
-        jmniPrintVM.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/document-print.png"))); // NOI18N
+        Icons.install(jmniPrintVM, AllIcons.Legacy.PRINT, 16); // NOI18N
         jmniPrintVM.setText(bundle.getString("Print VM")); // NOI18N
         jmniPrintVM.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2776,7 +2821,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmniPrintVM);
 
-        jmiSaveAsJPG.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/export16.gif"))); // NOI18N
+        Icons.install(jmiSaveAsJPG, AllIcons.Legacy.EXPORT, 16); // NOI18N
         jmiSaveAsJPG.setText(bundle.getString("Exportieren_als_JPG")); // NOI18N
         jmiSaveAsJPG.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2786,7 +2831,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmnuDatei.add(jmiSaveAsJPG);
         jmnuDatei.add(jSeparator1);
 
-        jmiCloseWindow.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/system-log-out.png"))); // NOI18N
+        Icons.install(jmiCloseWindow, AllIcons.Legacy.EXIT, 16); // NOI18N
         jmiCloseWindow.setText(bundle.getString("Schliessen")); // NOI18N
         jmiCloseWindow.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2799,9 +2844,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         jmnuEdit.setText(bundle.getString("Bearbeiten")); // NOI18N
 
-        jmiUndo.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Z, java.awt.event.InputEvent.CTRL_MASK));
-        jmiUndo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/edit-undo.png"))); // NOI18N
+        jmiUndo.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_Z));
+        Icons.install(jmiUndo, AllIcons.Legacy.UNDO, 16); // NOI18N
         jmiUndo.setText(bundle.getString("Rueckgaengig")); // NOI18N
         jmiUndo.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2810,9 +2854,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuEdit.add(jmiUndo);
 
-        jmiRedo.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_Y, java.awt.event.InputEvent.CTRL_MASK));
-        jmiRedo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/edit-redo.png"))); // NOI18N
+        jmiRedo.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_Y));
+        Icons.install(jmiRedo, AllIcons.Legacy.REDO, 16); // NOI18N
         jmiRedo.setText(bundle.getString("Wiederholen")); // NOI18N
         jmiRedo.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2822,9 +2865,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmnuEdit.add(jmiRedo);
         jmnuEdit.add(jSeparator2);
 
-        jmiCut.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_X, java.awt.event.InputEvent.CTRL_MASK));
-        jmiCut.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/edit-cut.png"))); // NOI18N
+        jmiCut.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_X));
+        Icons.install(jmiCut, AllIcons.Legacy.CUT, 16); // NOI18N
         jmiCut.setText(bundle.getString("Ausschneiden")); // NOI18N
         jmiCut.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2833,9 +2875,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuEdit.add(jmiCut);
 
-        jmiCopy.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_C, java.awt.event.InputEvent.CTRL_MASK));
-        jmiCopy.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/edit-copy.png"))); // NOI18N
+        jmiCopy.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_C));
+        Icons.install(jmiCopy, AllIcons.Legacy.COPY, 16); // NOI18N
         jmiCopy.setText(bundle.getString("Kopieren")); // NOI18N
         jmiCopy.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2844,9 +2885,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuEdit.add(jmiCopy);
 
-        jmiPaste.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_V, java.awt.event.InputEvent.CTRL_MASK));
-        jmiPaste.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/edit-paste.png"))); // NOI18N
+        jmiPaste.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_V));
+        Icons.install(jmiPaste, AllIcons.Legacy.PASTE, 16); // NOI18N
         jmiPaste.setText(bundle.getString("Einfuegen")); // NOI18N
         jmiPaste.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2855,8 +2895,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuEdit.add(jmiPaste);
 
-        jmiSelectAny.setAccelerator(
-                javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_A, java.awt.event.InputEvent.CTRL_MASK));
+        jmiSelectAny.setAccelerator(com.github.mylibrelab.ui.UIUtil.menuShortcut(java.awt.event.KeyEvent.VK_A));
         jmiSelectAny.setText(bundle.getString("Alles_markieren")); // NOI18N
         jmiSelectAny.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2874,7 +2913,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
 
-        jmiStart.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/play16.gif"))); // NOI18N
+        Icons.install(jmiStart, AllIcons.Legacy.PLAY, 16); // NOI18N
         jmiStart.setText(bundle.getString("Start")); // NOI18N
         jmiStart.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2883,7 +2922,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmiStart);
 
-        jmiStop.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/stop16.gif"))); // NOI18N
+        Icons.install(jmiStop, AllIcons.Legacy.STOP, 16); // NOI18N
         jmiStop.setText(bundle.getString("Stop")); // NOI18N
         jmiStop.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2892,7 +2931,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmiStop);
 
-        jmiPause.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/pause16.gif"))); // NOI18N
+        Icons.install(jmiPause, AllIcons.Legacy.PAUSE, 16); // NOI18N
         jmiPause.setText(bundle.getString("Pause")); // NOI18N
         jmiPause.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2901,7 +2940,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmiPause);
 
-        jmiResume.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Resume16.GIF"))); // NOI18N
+        Icons.install(jmiResume, AllIcons.Legacy.RESUME, 16); // NOI18N
         jmiResume.setMnemonic('F');
         jmiResume.setText(bundle.getString("Weiter")); // NOI18N
         jmiResume.addActionListener(new java.awt.event.ActionListener() {
@@ -2911,7 +2950,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmiResume);
 
-        jmiStep.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Step16.PNG"))); // NOI18N
+        Icons.install(jmiStep, AllIcons.Legacy.STEP, 16); // NOI18N
         jmiStep.setText(bundle.getString("Schritt")); // NOI18N
         jmiStep.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2928,7 +2967,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmiEigenschaten);
 
-        jmniDefineVariables.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/variables16.png"))); // NOI18N
+        Icons.install(jmniDefineVariables, AllIcons.Legacy.VARIABLES, 16); // NOI18N
         jmniDefineVariables.setText(bundle.getString("variable_definition")); // NOI18N
         jmniDefineVariables.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2937,7 +2976,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmniDefineVariables);
 
-        jmniPasswordProtection.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/save.png"))); // NOI18N
+        Icons.install(jmniPasswordProtection, AllIcons.Legacy.LOCK, 16); // NOI18N
         jmniPasswordProtection.setText(bundle.getString("Passwort Protection")); // NOI18N
         jmniPasswordProtection.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2946,8 +2985,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuVM.add(jmniPasswordProtection);
 
-        jmniDeletePasswordProtection
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/unlock.png"))); // NOI18N
+        Icons.install(jmniDeletePasswordProtection, AllIcons.Legacy.UNLOCK, 16); // NOI18N
         jmniDeletePasswordProtection.setText(bundle.getString("Delete Password protection")); // NOI18N
         jmniDeletePasswordProtection.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2965,7 +3003,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
 
-        jmniOptions.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/preferences-desktop.png"))); // NOI18N
+        Icons.install(jmniOptions, AllIcons.Legacy.PREFERENCES, 16); // NOI18N
         jmniOptions.setText(bundle.getString("Options")); // NOI18N
         jmniOptions.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2974,8 +3012,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuExtras.add(jmniOptions);
 
-        jmniChooseLanguage.setIcon(
-                new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/preferences-desktop-locale.png"))); // NOI18N
+        Icons.install(jmniChooseLanguage, AllIcons.Legacy.LANGUAGE, 16); // NOI18N
         jmniChooseLanguage.setText(bundle.getString("language")); // NOI18N
         jmniChooseLanguage.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -2992,8 +3029,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuExtras.add(jmniCreateSubVM);
 
-        jmniCreateNewJavaComponent.setIcon(
-                new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/document-new_Java_Element.png"))); // NOI18N
+        Icons.install(jmniCreateNewJavaComponent, AllIcons.Legacy.ADD_ELEMENT, 16); // NOI18N
         jmniCreateNewJavaComponent.setText(bundle.getString("Create Java Component")); // NOI18N
         jmniCreateNewJavaComponent.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3002,7 +3038,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuExtras.add(jmniCreateNewJavaComponent);
 
-        jmniUpdater.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/storage.png"))); // NOI18N
+        Icons.install(jmniUpdater, AllIcons.Legacy.PACKAGE, 16); // NOI18N
         jmniUpdater.setText(bundle.getString("FrameMain.jmniUpdater.text")); // NOI18N
         jmniUpdater.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3015,7 +3051,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         jmnuWindow.setText(bundle.getString("Fenster")); // NOI18N
 
-        jmiLegend.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/legenge16.png"))); // NOI18N
+        Icons.install(jmiLegend, AllIcons.Legacy.LEGEND, 16); // NOI18N
         jmiLegend.setText(bundle.getString("Datentyp-Legende")); // NOI18N
         jmiLegend.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3024,7 +3060,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuWindow.add(jmiLegend);
 
-        jmiVariableWatcher.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/auge.png"))); // NOI18N
+        Icons.install(jmiVariableWatcher, AllIcons.Legacy.WATCH, 16); // NOI18N
         jmiVariableWatcher.setText(bundle.getString("Variable Watcher")); // NOI18N
         jmiVariableWatcher.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3033,7 +3069,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuWindow.add(jmiVariableWatcher);
 
-        jmiShowAnalogWindow.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/graphDouble16x16.gif"))); // NOI18N
+        Icons.install(jmiShowAnalogWindow, AllIcons.Legacy.GRAPH_NUMERIC, 16); // NOI18N
         jmiShowAnalogWindow.setText(bundle.getString("NumerikGraphWindow")); // NOI18N
         jmiShowAnalogWindow.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3042,8 +3078,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuWindow.add(jmiShowAnalogWindow);
 
-        jmiShowDigitalWindow
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/graphBoolean16x16.gif"))); // NOI18N
+        Icons.install(jmiShowDigitalWindow, AllIcons.Legacy.GRAPH_DIGITAL, 16); // NOI18N
         jmiShowDigitalWindow.setText(bundle.getString("DigitalGraphWindow")); // NOI18N
         jmiShowDigitalWindow.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3052,7 +3087,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuWindow.add(jmiShowDigitalWindow);
 
-        jmiShowTestpointWindow.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/testpoint.PNG"))); // NOI18N
+        Icons.install(jmiShowTestpointWindow, AllIcons.Legacy.TESTPOINT, 16); // NOI18N
         jmiShowTestpointWindow.setText(bundle.getString("TestpointWindow")); // NOI18N
         jmiShowTestpointWindow.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3061,8 +3096,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuWindow.add(jmiShowTestpointWindow);
 
-        jmniShowErrorsAndWarnings
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/process-stop.png"))); // NOI18N
+        Icons.install(jmniShowErrorsAndWarnings, AllIcons.Legacy.ERROR_LOG, 16); // NOI18N
         jmniShowErrorsAndWarnings.setText(bundle.getString("Show Errors and Warnings")); // NOI18N
         jmniShowErrorsAndWarnings.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3083,12 +3117,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         jmnuHelp.setText(bundle.getString("Hilfe")); // NOI18N
 
-        jmnuDocs.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/book.png"))); // NOI18N
+        Icons.install(jmnuDocs, AllIcons.Legacy.HELP, 16); // NOI18N
         jmnuDocs.setText(bundle.getString("FrameMain.jmnuDocs.text")); // NOI18N
         jmnuHelp.add(jmnuDocs);
 
-        jmiHomepage
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/applications-internet.png"))); // NOI18N
+        Icons.install(jmiHomepage, AllIcons.Legacy.INTERNET, 16); // NOI18N
         jmiHomepage.setText(bundle.getString("FrameMain.jmiHomepage")); // NOI18N
         jmiHomepage.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3097,7 +3130,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiHomepage);
 
-        jmiForum.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/applications-internet.png"))); // NOI18N
+        Icons.install(jmiForum, AllIcons.Legacy.INTERNET, 16); // NOI18N
         jmiForum.setText(bundle.getString("FrameMain.jmiForum")); // NOI18N
         jmiForum.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3106,8 +3139,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiForum);
 
-        jmiTutorials
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/applications-internet.png"))); // NOI18N
+        Icons.install(jmiTutorials, AllIcons.Legacy.INTERNET, 16); // NOI18N
         jmiTutorials.setText(bundle.getString("FrameMain.jmiTutorials")); // NOI18N
         jmiTutorials.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3116,7 +3148,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiTutorials);
 
-        jmiMantis.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/applications-internet.png"))); // NOI18N
+        Icons.install(jmiMantis, AllIcons.Legacy.INTERNET, 16); // NOI18N
         jmiMantis.setText(bundle.getString("FrameMain.jmiMantis")); // NOI18N
         jmiMantis.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3125,8 +3157,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiMantis);
 
-        jmniUpdate
-                .setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/system-software-update.png"))); // NOI18N
+        Icons.install(jmniUpdate, AllIcons.Legacy.UPDATE, 16); // NOI18N
         jmniUpdate.setText(bundle.getString("Update")); // NOI18N
         jmniUpdate.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3135,7 +3166,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmniUpdate);
 
-        jmiInfo.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/Information16.gif"))); // NOI18N
+        Icons.install(jmiInfo, AllIcons.Legacy.INFORMATION, 16); // NOI18N
         jmiInfo.setText(bundle.getString("Info")); // NOI18N
         jmiInfo.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
@@ -3147,7 +3178,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jMenuBar_MainMenuBar.add(jmnuHelp);
 
         setJMenuBar(jMenuBar_MainMenuBar);
-    }// </editor-fold>//GEN-END:initComponents
+    }
 
     private boolean unusedPinsExist() {
         Basis basis = getActualBasis();
@@ -3776,17 +3807,15 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         return code;
     }
 
-    private void jmniSaveAsSingleVMActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniSaveAsSingleVMActionPerformed
-    {// GEN-HEADEREND:event_jmniSaveAsSingleVMActionPerformed
+    private void jmniSaveAsSingleVMActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
 
         if (basis != null) {
             basis.saveAs();
         }
-    }// GEN-LAST:event_jmniSaveAsSingleVMActionPerformed
+    }
 
-    private void jmniUpdateActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniUpdateActionPerformed
-    {// GEN-HEADEREND:event_jmniUpdateActionPerformed
+    private void jmniUpdateActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (Tools.appResult != 10) {
             DialogUpdate frm = new DialogUpdate(this, true);
@@ -3795,7 +3824,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/DialogUpdate")
                     .getString("Please_restart_the_Application!"), JOptionPane.INFORMATION_MESSAGE);
         }
-    }// GEN-LAST:event_jmniUpdateActionPerformed
+    }
 
     private boolean isInJDKMode() {
         JavaCompiler jc = null;
@@ -3811,8 +3840,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         return true;
     }
 
-    private void jmniCreateNewJavaComponentActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniCreateNewJavaComponentActionPerformed
-    {// GEN-HEADEREND:event_jmniCreateNewJavaComponentActionPerformed
+    private void jmniCreateNewJavaComponentActionPerformed(java.awt.event.ActionEvent evt) {
+        createJavaComponent();
+    }
+
+    /**
+     * Starts the assistent for a new Java element.
+     */
+    public void createJavaComponent() {
 
         if (isInJDKMode()) {
             DialogNewJavaComponentAssistent frm = new DialogNewJavaComponentAssistent(this, true);
@@ -3901,7 +3936,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     // frmCode.execute(elementPath, strGrp+frm.compName, frm.compName);
                     // copyFiles(elementPath+"/compTemplate/src",srcDir,false);
                 } catch (IOException ex) {
-                    ex.printStackTrace();
+                    org.tinylog.Logger.error(ex);
                 }
 
                 elementPaletteCircuit.loadFolder(elementPaletteCircuit.aktuellesVerzeichniss);
@@ -3916,7 +3951,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     .getString("TO_COMPILE_YOU_NEED_JDK");
             Tools.showMessage(this, message);
         }
-    }// GEN-LAST:event_jmniCreateNewJavaComponentActionPerformed
+    }
 
     public void editModule(String filePath) {
         DialogSaveAsModul frmSave = new DialogSaveAsModul(this, this, true);
@@ -3924,8 +3959,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         frmSave.executeEdit(filePath);
     }
 
-    private void jmniPrintVMActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniPrintVMActionPerformed
-    {// GEN-HEADEREND:event_jmniPrintVMActionPerformed
+    private void jmniPrintVMActionPerformed(java.awt.event.ActionEvent evt) {
+        printVM();
+    }
+
+    /**
+     * Prints the current VM.
+     */
+    public void printVM() {
 
         if (getActualBasis() != null) {
             PrinterJob printJob = PrinterJob.getPrinterJob();
@@ -3934,16 +3975,15 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 try {
                     printJob.print();
                 } catch (PrinterException pe) {
-                    System.out.println("Error printing: " + pe);
+                    org.tinylog.Logger.error(pe, "Error printing");
                 }
             }
         }
-    }// GEN-LAST:event_jmniPrintVMActionPerformed
+    }
 
-    private void jComboBoxElementListMouseDragged(java.awt.event.MouseEvent evt)// GEN-FIRST:event_jComboBoxElementListMouseDragged
-    {// GEN-HEADEREND:event_jComboBoxElementListMouseDragged
+    private void jComboBoxElementListMouseDragged(java.awt.event.MouseEvent evt) {
 
-    }// GEN-LAST:event_jComboBoxElementListMouseDragged
+    }
 
     /**
      * generate a new subVM
@@ -3990,20 +4030,25 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmnuExtrasActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmnuExtrasActionPerformed
-    {// GEN-HEADEREND:event_jmnuExtrasActionPerformed
-     // TODO add your handling code here:
-    }// GEN-LAST:event_jmnuExtrasActionPerformed
+    private void jmnuExtrasActionPerformed(java.awt.event.ActionEvent evt) {
+        // TODO add your handling code here:
+    }
 
-    private void jmniCreateSubVMActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniCreateSubVMActionPerformed
-    {// GEN-HEADEREND:event_jmniCreateSubVMActionPerformed
+    private void jmniCreateSubVMActionPerformed(java.awt.event.ActionEvent evt) {
+        createSubVM();
+    }
+
+    /**
+     * Lets the user select the part of the current VM which becomes a sub VM.
+     */
+    public void createSubVM() {
         if (getActualBasis() != null) {
             VMObject vm = getActualBasis().getCircuitBasis();
             vm.status = new StatusGummiBandX(vm, this);
 
             // ruft dann binFertig() auf!!
         }
-    }// GEN-LAST:event_jmniCreateSubVMActionPerformed
+    }
 
     class BackupDrahtInput {
 
@@ -4195,7 +4240,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public void createSubElementFromVM(VMObject vm, Rectangle rect, String vmFilename) {
         timer.stop();
 
-        System.out.println("binFertig!");
 
         int x1 = rect.x;
         int y1 = rect.y;
@@ -4363,24 +4407,28 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmniShowErrorsAndWarningsActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniShowErrorsAndWarningsActionPerformed
-    {// GEN-HEADEREND:event_jmniShowErrorsAndWarningsActionPerformed
+    private void jmniShowErrorsAndWarningsActionPerformed(java.awt.event.ActionEvent evt) {
+        showErrorLog();
+    }
+
+    /**
+     * Shows the errors and warnings.
+     */
+    public void showErrorLog() {
         if (errorWarnings != null) {
             errorWarnings.setVisible(true);
         }
-    }// GEN-LAST:event_jmniShowErrorsAndWarningsActionPerformed
+    }
 
-    private void jButtonConsoleOut_SActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonConsoleOut_SActionPerformed
-    {// GEN-HEADEREND:event_jButtonConsoleOut_SActionPerformed
+    private void jButtonConsoleOut_SActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
             getActualBasis().console.setVisible(true);
         }
-    }// GEN-LAST:event_jButtonConsoleOut_SActionPerformed
+    }
 
-    private void jButtonAbout_UActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonAbout_UActionPerformed
-    {// GEN-HEADEREND:event_jButtonAbout_UActionPerformed
+    private void jButtonAbout_UActionPerformed(java.awt.event.ActionEvent evt) {
         showInfo(this);
-    }// GEN-LAST:event_jButtonAbout_UActionPerformed
+    }
 
     public static void copyFile(String src, String dst) throws IOException {
         Tools.copyHighSpeed(new File(src), new File(dst));
@@ -4441,18 +4489,18 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 String srcPath = elementPath + path + File.separator + "src" + File.separator;
                 // String srcPath = elementPath + path + "/src/";
 
-                String strFileA = "";
-                String strFileB = "";
+                List<String> cmd = new ArrayList<>();
+                cmd.add(javaeditor);
                 if (definition_def.classcircuit.length() > 0) {
-                    strFileA = "\"" + srcPath + definition_def.classcircuit + ".java\"";
+                    cmd.add(srcPath + definition_def.classcircuit + ".java");
                 }
 
                 if (definition_def.classfront.length() > 0) {
-                    strFileB = "\"" + srcPath + definition_def.classfront + ".java\"";
+                    cmd.add(srcPath + definition_def.classfront + ".java");
                 }
 
                 try {
-                    Runtime.getRuntime().exec(new String[] {javaeditor, " ", strFileA, " ", strFileB});
+                    new ProcessBuilder(cmd).start();
                 } catch (IOException ex) {
                     Tools.showMessage(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
                             .getString("Javaeditor_not_found!"));
@@ -4486,8 +4534,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         openEditor(str);
     }
 
-    private void jmniDeletePasswordProtectionActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniDeletePasswordProtectionActionPerformed
-    {// GEN-HEADEREND:event_jmniDeletePasswordProtectionActionPerformed
+    private void jmniDeletePasswordProtectionActionPerformed(java.awt.event.ActionEvent evt) {
+        unprotectVM();
+    }
+
+    /**
+     * Removes the password protection of the current VM.
+     */
+    public void unprotectVM() {
 
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -4504,10 +4558,16 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Password removed"));
             }
         }
-    }// GEN-LAST:event_jmniDeletePasswordProtectionActionPerformed
+    }
 
-    private void jmniPasswordProtectionActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniPasswordProtectionActionPerformed
-    {// GEN-HEADEREND:event_jmniPasswordProtectionActionPerformed
+    private void jmniPasswordProtectionActionPerformed(java.awt.event.ActionEvent evt) {
+        protectVM();
+    }
+
+    /**
+     * Asks for a password and protects the current VM with it.
+     */
+    public void protectVM() {
         Basis basis = getActualBasis();
         if (basis != null) {
             if (basis.vmProtected) {
@@ -4521,7 +4581,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 basis.setChanged(true);
             }
         }
-    }// GEN-LAST:event_jmniPasswordProtectionActionPerformed
+    }
 
     public String generateUntiledFileName(String path) {
         String fn;
@@ -4545,7 +4605,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         Basis basis = new Basis(this, elementPath);
 
         // basis.fileName="Untilted";
-        String path = getUserURL().getFile() + System.getProperty("file.separator");
+        String path = getUserDirectory() + File.separator;
         basis.fileName = generateUntiledFileName(path);
         if (basis.fileName != null) {
 
@@ -4583,8 +4643,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public String globalPath = "";
     public String globalProjectPath = "";
 
-    private void jmnuOpenSingleVMActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmnuOpenSingleVMActionPerformed
-    {// GEN-HEADEREND:event_jmnuOpenSingleVMActionPerformed
+    private void jmnuOpenSingleVMActionPerformed(java.awt.event.ActionEvent evt) {
+        openSingleVM();
+    }
+
+    /**
+     * Asks for a VM file and opens it.
+     */
+    public void openSingleVM() {
 
         JFileChooser chooser = new JFileChooser();
         chooser.setCurrentDirectory(new File(settings.getOldProjectPath()));
@@ -4639,27 +4705,23 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
             worker.execute();
         }
-    }// GEN-LAST:event_jmnuOpenSingleVMActionPerformed
+    }
 
-    private void jmiShowDigitalWindowActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiShowDigitalWindowActionPerformed
-    {// GEN-HEADEREND:event_jmiShowDigitalWindowActionPerformed
+    private void jmiShowDigitalWindowActionPerformed(java.awt.event.ActionEvent evt) {
         jButtonDigitalWindow_QActionPerformed(evt);
-    }// GEN-LAST:event_jmiShowDigitalWindowActionPerformed
+    }
 
-    private void jmiShowAnalogWindowActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiShowAnalogWindowActionPerformed
-    {// GEN-HEADEREND:event_jmiShowAnalogWindowActionPerformed
+    private void jmiShowAnalogWindowActionPerformed(java.awt.event.ActionEvent evt) {
         jButtonAnalogWindow_PActionPerformed(evt);
-    }// GEN-LAST:event_jmiShowAnalogWindowActionPerformed
+    }
 
-    private void jmniCloseAllVmsActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniCloseAllVmsActionPerformed
-    {// GEN-HEADEREND:event_jmniCloseAllVmsActionPerformed
+    private void jmniCloseAllVmsActionPerformed(java.awt.event.ActionEvent evt) {
         closeAllVms();
-    }// GEN-LAST:event_jmniCloseAllVmsActionPerformed
+    }
 
-    private void jPanelProjectExplorerAncestorResized(java.awt.event.HierarchyEvent evt)// GEN-FIRST:event_jPanelProjectExplorerAncestorResized
-    {// GEN-HEADEREND:event_jPanelProjectExplorerAncestorResized
+    private void jPanelProjectExplorerAncestorResized(java.awt.event.HierarchyEvent evt) {
 
-    }// GEN-LAST:event_jPanelProjectExplorerAncestorResized
+    }
 
     public boolean closeAllVms() {
         while (jPaneVMPanels.getTabCount() > 0) {
@@ -4677,13 +4739,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         return true;
     }
 
-    private void jmniCloseAllVMsActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniCloseAllVMsActionPerformed
-    {// GEN-HEADEREND:event_jmniCloseAllVMsActionPerformed
+    private void jmniCloseAllVMsActionPerformed(java.awt.event.ActionEvent evt) {
         closeAllVms();
-    }// GEN-LAST:event_jmniCloseAllVMsActionPerformed
+    }
 
-    private void jPaneVMPanelsStateChanged(javax.swing.event.ChangeEvent evt)// GEN-FIRST:event_jPaneVMPanelsStateChanged
-    {// GEN-HEADEREND:event_jPaneVMPanelsStateChanged
+    private void jPaneVMPanelsStateChanged(javax.swing.event.ChangeEvent evt) {
 
         Basis basis = getActualBasis();
         if (basis == null) {
@@ -4706,43 +4766,38 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
          * elementPalette.loadFolder(elementPalette.aktuellesVerzeichniss); }
          */
 
-    }// GEN-LAST:event_jPaneVMPanelsStateChanged
+    }
 
-    private void jButtonAnalogWindow_PActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonAnalogWindow_PActionPerformed
-    {// GEN-HEADEREND:event_jButtonAnalogWindow_PActionPerformed
+    private void jButtonAnalogWindow_PActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
             getActualBasis().frameDoubleGraph.setVisible(true);
         }
-    }// GEN-LAST:event_jButtonAnalogWindow_PActionPerformed
+    }
 
-    private void jButtonDigitalWindow_QActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonDigitalWindow_QActionPerformed
-    {// GEN-HEADEREND:event_jButtonDigitalWindow_QActionPerformed
+    private void jButtonDigitalWindow_QActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
             getActualBasis().frameBooleanGraph.setVisible(true);
         }
-    }// GEN-LAST:event_jButtonDigitalWindow_QActionPerformed
+    }
 
-    private void jButtonTestPointWin_RActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonTestPointWin_RActionPerformed
-    {// GEN-HEADEREND:event_jButtonTestPointWin_RActionPerformed
+    private void jButtonTestPointWin_RActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
             getActualBasis().dialogTestpoint.setVisible(true);
         }
-    }// GEN-LAST:event_jButtonTestPointWin_RActionPerformed
+    }
 
-    private void jButtonNewProject_AActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonNewProject_AActionPerformed
-    {// GEN-HEADEREND:event_jButtonNewProject_AActionPerformed
+    private void jButtonNewProject_AActionPerformed(java.awt.event.ActionEvent evt) {
         jmiNewProjectActionPerformed(evt);
-    }// GEN-LAST:event_jButtonNewProject_AActionPerformed
+    }
 
     public void choiceLanguage(JFrame frame) {
         settings.setLanguage("en_US");
         Locale.setDefault(Locale.US);
     }
 
-    private void jmniChooseLanguageActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniChooseLanguageActionPerformed
-    {// GEN-HEADEREND:event_jmniChooseLanguageActionPerformed
+    private void jmniChooseLanguageActionPerformed(java.awt.event.ActionEvent evt) {
 
         String lan = settings.getLanguage();
         String old = lan;
@@ -4753,43 +4808,45 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             Tools.showMessage(java.util.ResourceBundle.getBundle("VisualLogic/Messages")
                     .getString("Please restart the Application!"));
         }
-    }// GEN-LAST:event_jmniChooseLanguageActionPerformed
+    }
 
-    private void jmiShowTestpointWindowActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiShowTestpointWindowActionPerformed
-    {// GEN-HEADEREND:event_jmiShowTestpointWindowActionPerformed
+    private void jmiShowTestpointWindowActionPerformed(java.awt.event.ActionEvent evt) {
         jButtonTestPointWin_RActionPerformed(evt);
-    }// GEN-LAST:event_jmiShowTestpointWindowActionPerformed
+    }
 
-    private void jSpinnerDebugDelayTimePropertyChange(java.beans.PropertyChangeEvent evt)// GEN-FIRST:event_jSpinnerDebugDelayTimePropertyChange
-    {// GEN-HEADEREND:event_jSpinnerDebugDelayTimePropertyChange
+    private void jSpinnerDebugDelayTimePropertyChange(java.beans.PropertyChangeEvent evt) {
 
-    }// GEN-LAST:event_jSpinnerDebugDelayTimePropertyChange
+    }
 
-    private void jSpinnerDebugDelayTimeStateChanged(javax.swing.event.ChangeEvent evt)// GEN-FIRST:event_jSpinnerDebugDelayTimeStateChanged
-    {// GEN-HEADEREND:event_jSpinnerDebugDelayTimeStateChanged
+    private void jSpinnerDebugDelayTimeStateChanged(javax.swing.event.ChangeEvent evt) {
         int value = (((Integer) jSpinnerDebugDelayTime.getValue()).intValue());
 
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.setDebugDelay(value);
         }
-    }// GEN-LAST:event_jSpinnerDebugDelayTimeStateChanged
+    }
 
-    private void jmiCopyToClipActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiCopyToClipActionPerformed
-    {// GEN-HEADEREND:event_jmiCopyToClipActionPerformed
-     // txtMessages.selectAll();
-     // txtMessages.copy();
-    }// GEN-LAST:event_jmiCopyToClipActionPerformed
+    private void jmiCopyToClipActionPerformed(java.awt.event.ActionEvent evt) {
+        // txtMessages.selectAll();
+        // txtMessages.copy();
+    }
 
-    private void jmiVariableWatcherActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiVariableWatcherActionPerformed
-    {// GEN-HEADEREND:event_jmiVariableWatcherActionPerformed
+    private void jmiVariableWatcherActionPerformed(java.awt.event.ActionEvent evt) {
+        showVariableWatcher();
+    }
+
+    /**
+     * Shows the values of the variables of the current VM.
+     */
+    public void showVariableWatcher() {
         Basis basis = getActualBasis();
         if (basis != null) {
             watcher = new DialogVariableWatcher(this, false);
             watcher.execute(basis.variablenListe);
             watcher.setVisible(true);
         }
-    }// GEN-LAST:event_jmiVariableWatcherActionPerformed
+    }
 
     public void reloadBasis() {
         Basis basis = getActualBasis();
@@ -4807,7 +4864,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jButtonRefreshVM_FActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonRefreshVM_FActionPerformed
+    private void jButtonRefreshVM_FActionPerformed(java.awt.event.ActionEvent evt) {
 
         timer.stop();
         propertyEditor.locked = true;
@@ -4828,27 +4885,30 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
          * Tools.dialogWait.dispose(); } }; worker.execute();
          */
 
-    }// GEN-LAST:event_jButtonRefreshVM_FActionPerformed
+    }
 
-    private void jmiForumActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiForumActionPerformed
-    {// GEN-HEADEREND:event_jmiForumActionPerformed
+    private void jmiForumActionPerformed(java.awt.event.ActionEvent evt) {
 
-        Tools.openUrl(this, "http://myopenlab.org/comunidad/");
-    }// GEN-LAST:event_jmiForumActionPerformed
+        Tools.openUrl(this, ProjectLinks.FORUM);
+    }
 
-    private void jmiTutorialsActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiTutorialsActionPerformed
-    {// GEN-HEADEREND:event_jmiTutorialsActionPerformed
+    private void jmiTutorialsActionPerformed(java.awt.event.ActionEvent evt) {
 
-        Tools.openUrl(this, "http://myopenlab.org/videos/");
-    }// GEN-LAST:event_jmiTutorialsActionPerformed
+        Tools.openUrl(this, ProjectLinks.TUTORIALS);
+    }
 
-    private void jmniDefineVariablesActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniDefineVariablesActionPerformed
-    {// GEN-HEADEREND:event_jmniDefineVariablesActionPerformed
+    private void jmniDefineVariablesActionPerformed(java.awt.event.ActionEvent evt) {
         jButtonVariables_HActionPerformed(evt);
-    }// GEN-LAST:event_jmniDefineVariablesActionPerformed
+    }
 
-    private void jButtonVariables_HActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonVariables_HActionPerformed
-    {// GEN-HEADEREND:event_jButtonVariables_HActionPerformed
+    private void jButtonVariables_HActionPerformed(java.awt.event.ActionEvent evt) {
+        defineVariables();
+    }
+
+    /**
+     * Edits the variables of the current VM.
+     */
+    public void defineVariables() {
 
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -4859,7 +4919,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             dialogVariables.setVisible(true);
             basis.generateAllVariabled();
         }
-    }// GEN-LAST:event_jButtonVariables_HActionPerformed
+    }
 
     public ArrayList<String> listAllVMsFromProject(String projectPath) {
         ArrayList<String> result = new ArrayList<String>();
@@ -4917,7 +4977,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     "#!/bin/sh \njava -jar DistributionStarter.jar .");
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(rootPane, "Distribution Could not be Created!");
-            ex.printStackTrace();
+            org.tinylog.Logger.error(ex);
             Error = true;
         }
 
@@ -4935,7 +4995,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             execFile.createNewFile();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(rootPane, "Distribution Could not be Created!");
-            ex.printStackTrace();
+            org.tinylog.Logger.error(ex);
             Error = true;
         }
 
@@ -4949,39 +5009,34 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmiSaveAsJPGActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiSaveAsJPGActionPerformed
+    private void jmiSaveAsJPGActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
 
         if (basis != null) {
             basis.ownerVMPanel.saveJpg();
         }
-    }// GEN-LAST:event_jmiSaveAsJPGActionPerformed
+    }
 
-    private void jButtonOptions_GActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonOptions_GActionPerformed
-    {// GEN-HEADEREND:event_jButtonOptions_GActionPerformed
+    private void jButtonOptions_GActionPerformed(java.awt.event.ActionEvent evt) {
         jmniOptionsActionPerformed(evt);
-    }// GEN-LAST:event_jButtonOptions_GActionPerformed
+    }
 
-    private void jmiHomepageActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiHomepageActionPerformed
-    {// GEN-HEADEREND:event_jmiHomepageActionPerformed
+    private void jmiHomepageActionPerformed(java.awt.event.ActionEvent evt) {
 
         // Tools.openUrl(this, "http://myopenlab.de");
-        Tools.openUrl(this, "http://myopenlab.org");
-    }// GEN-LAST:event_jmiHomepageActionPerformed
+        Tools.openUrl(this, ProjectLinks.HOMEPAGE);
+    }
 
-    private void jComboBoxElementListItemStateChanged(java.awt.event.ItemEvent evt)// GEN-FIRST:event_jComboBoxElementListItemStateChanged
-    {// GEN-HEADEREND:event_jComboBoxElementListItemStateChanged
+    private void jComboBoxElementListItemStateChanged(java.awt.event.ItemEvent evt) {
 
-    }// GEN-LAST:event_jComboBoxElementListItemStateChanged
+    }
 
-    private void jComboBoxElementListPropertyChange(java.beans.PropertyChangeEvent evt)// GEN-FIRST:event_jComboBoxElementListPropertyChange
-    {// GEN-HEADEREND:event_jComboBoxElementListPropertyChange
+    private void jComboBoxElementListPropertyChange(java.beans.PropertyChangeEvent evt) {
 
-    }// GEN-LAST:event_jComboBoxElementListPropertyChange
+    }
 
-    private void jComboBoxElementListActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jComboBoxElementListActionPerformed
-    {// GEN-HEADEREND:event_jComboBoxElementListActionPerformed
+    private void jComboBoxElementListActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
 
@@ -5004,12 +5059,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 }
             }
         }
-    }// GEN-LAST:event_jComboBoxElementListActionPerformed
+    }
 
-    private void jmiLegendActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiLegendActionPerformed
-    {// GEN-HEADEREND:event_jmiLegendActionPerformed
+    private void jmiLegendActionPerformed(java.awt.event.ActionEvent evt) {
         jButtonWireLegends_IActionPerformed(evt);
-    }// GEN-LAST:event_jmiLegendActionPerformed
+    }
 
     private void refreshAllBasis() {
         for (int i = 0; i < jPaneVMPanels.getTabCount(); i++) {
@@ -5030,15 +5084,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmniOptionsActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmniOptionsActionPerformed
-    {// GEN-HEADEREND:event_jmniOptionsActionPerformed
+    private void jmniOptionsActionPerformed(java.awt.event.ActionEvent evt) {
         DialogOptions frm = new DialogOptions(settings, this, true);
 
         frm.execute(settings);
         if (DialogOptions.result) {
             refreshAllBasis();
         }
-    }// GEN-LAST:event_jmniOptionsActionPerformed
+    }
 
     public void showInfo(JFrame frame) {
         FrameInfo info = new FrameInfo(frame, true, elementPath);
@@ -5055,45 +5108,44 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     }
 
-    private void jPanelElementPaletteComponentResized(java.awt.event.ComponentEvent evt) {// GEN-FIRST:event_jPanelElementPaletteComponentResized
+    private void jPanelElementPaletteComponentResized(java.awt.event.ComponentEvent evt) {
 
-    }// GEN-LAST:event_jPanelElementPaletteComponentResized
+    }
 
-    private void jPanelElementPaletteMousePressed(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_jPanelElementPaletteMousePressed
+    private void jPanelElementPaletteMousePressed(java.awt.event.MouseEvent evt) {
         // TODO add your handling code here:
-    }// GEN-LAST:event_jPanelElementPaletteMousePressed
+    }
 
-    private void jPanelElementPaletteMouseMoved(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_jPanelElementPaletteMouseMoved
+    private void jPanelElementPaletteMouseMoved(java.awt.event.MouseEvent evt) {
         // TODO add your handling code here:
-    }// GEN-LAST:event_jPanelElementPaletteMouseMoved
+    }
 
-    private void formComponentShown(java.awt.event.ComponentEvent evt) {// GEN-FIRST:event_formComponentShown
+    private void formComponentShown(java.awt.event.ComponentEvent evt) {
         // TODO add your handling code here:
-    }// GEN-LAST:event_formComponentShown
+    }
 
-    private void jmiClearWindowActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiClearWindowActionPerformed
-    {// GEN-HEADEREND:event_jmiClearWindowActionPerformed
+    private void jmiClearWindowActionPerformed(java.awt.event.ActionEvent evt) {
 
-    }// GEN-LAST:event_jmiClearWindowActionPerformed
+    }
 
-    private void jSplitPane1PropertyChange(java.beans.PropertyChangeEvent evt) {// GEN-FIRST:event_jSplitPane1PropertyChange
+    private void jSplitPane1PropertyChange(java.beans.PropertyChangeEvent evt) {
 
-    }// GEN-LAST:event_jSplitPane1PropertyChange
+    }
 
-    private void jButtonRedo_EActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonRedo_EActionPerformed
+    private void jButtonRedo_EActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
             getActualBasis().redo();
         }
-    }// GEN-LAST:event_jButtonRedo_EActionPerformed
+    }
 
-    private void jButtonUndo_DActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonUndo_DActionPerformed
+    private void jButtonUndo_DActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
             getActualBasis().undo();
         }
-    }// GEN-LAST:event_jButtonUndo_DActionPerformed
+    }
 
-    private void formWindowStateChanged(java.awt.event.WindowEvent evt) {// GEN-FIRST:event_formWindowStateChanged
+    private void formWindowStateChanged(java.awt.event.WindowEvent evt) {
 
         if (getExtendedState() == MAXIMIZED_BOTH) {
             org.tinylog.Logger.info("MAX");
@@ -5121,35 +5173,41 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             // setSize(500,500);
             // System.out.println("");
         }
-    }// GEN-LAST:event_formWindowStateChanged
+    }
 
-    private void jmiRedoActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiRedoActionPerformed
+    private void jmiRedoActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
             getActualBasis().redo();
         }
-    }// GEN-LAST:event_jmiRedoActionPerformed
+    }
 
-    private void jButtonWireLegends_IActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonWireLegends_IActionPerformed
+    private void jButtonWireLegends_IActionPerformed(java.awt.event.ActionEvent evt) {
+        showDatatypeLegend();
+    }
+
+    /**
+     * Shows the colors of the data types.
+     */
+    public void showDatatypeLegend() {
         frmDTLengend frm = new frmDTLengend(this.getIconImage());
         frm.setVisible(true);
-    }// GEN-LAST:event_jButtonWireLegends_IActionPerformed
+    }
 
-    private void formComponentMoved(java.awt.event.ComponentEvent evt) {// GEN-FIRST:event_formComponentMoved
+    private void formComponentMoved(java.awt.event.ComponentEvent evt) {
         // basis.circuitPanelLeft=getLocation().x;
         // basis.circuitPanelTop=getLocation().y;
-    }// GEN-LAST:event_formComponentMoved
+    }
 
-    private void jButtonSave_CActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jButtonSave_CActionPerformed
-    {// GEN-HEADEREND:event_jButtonSave_CActionPerformed
+    private void jButtonSave_CActionPerformed(java.awt.event.ActionEvent evt) {
         jmiSaveActionPerformed(evt);
-    }// GEN-LAST:event_jButtonSave_CActionPerformed
+    }
 
-    private void jButtonOpenProject_BActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonOpenProject_BActionPerformed
+    private void jButtonOpenProject_BActionPerformed(java.awt.event.ActionEvent evt) {
 
         jmiOpenProjectActionPerformed(evt);
-    }// GEN-LAST:event_jButtonOpenProject_BActionPerformed
+    }
 
-    private void jButtonDebug_KActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonDebug_KActionPerformed
+    private void jButtonDebug_KActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -5158,13 +5216,20 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 basis.start(true);
             }
         }
-    }// GEN-LAST:event_jButtonDebug_KActionPerformed
+    }
 
-    private void formWindowActivated(java.awt.event.WindowEvent evt) {// GEN-FIRST:event_formWindowActivated
+    private void formWindowActivated(java.awt.event.WindowEvent evt) {
 
-    }// GEN-LAST:event_formWindowActivated
+    }
 
-    private void jmiEigenschatenActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiEigenschatenActionPerformed
+    private void jmiEigenschatenActionPerformed(java.awt.event.ActionEvent evt) {
+        showVMProperties();
+    }
+
+    /**
+     * Edits the properties of the current VM.
+     */
+    public void showVMProperties() {
 
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -5193,13 +5258,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 basis.setChanged(true);
             }
         }
-    }// GEN-LAST:event_jmiEigenschatenActionPerformed
+    }
 
-    private void jmnuVMActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmnuVMActionPerformed
+    private void jmnuVMActionPerformed(java.awt.event.ActionEvent evt) {
         // TODO add your handling code here:
-    }// GEN-LAST:event_jmnuVMActionPerformed
+    }
 
-    private void formComponentResized(java.awt.event.ComponentEvent evt) {// GEN-FIRST:event_formComponentResized
+    private void formComponentResized(java.awt.event.ComponentEvent evt) {
 
         if (timer != null) {
             timer.stop();
@@ -5208,82 +5273,79 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         if (timer != null) {
             timer.start();
         }
-    }// GEN-LAST:event_formComponentResized
+    }
 
-    private void jmiCloseWindowActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiCloseWindowActionPerformed
+    private void jmiCloseWindowActionPerformed(java.awt.event.ActionEvent evt) {
 
         closeApplication();
-    }// GEN-LAST:event_jmiCloseWindowActionPerformed
+    }
 
-    private void jmiStepActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiStepActionPerformed
+    private void jmiStepActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.step();
         }
-    }// GEN-LAST:event_jmiStepActionPerformed
+    }
 
-    private void jmiResumeActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiResumeActionPerformed
+    private void jmiResumeActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.resume();
         }
-    }// GEN-LAST:event_jmiResumeActionPerformed
+    }
 
-    private void jmiPauseActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiPauseActionPerformed
+    private void jmiPauseActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.pause();
         }
-    }// GEN-LAST:event_jmiPauseActionPerformed
+    }
 
-    private void jmiStopActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiStopActionPerformed
+    private void jmiStopActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.stop();
         }
-    }// GEN-LAST:event_jmiStopActionPerformed
+    }
 
-    private void jmiStartActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiStartActionPerformed
-        Basis basis = getActualBasis();
-        if (basis != null) {
-            basis.start(false);
-        }
-    }// GEN-LAST:event_jmiStartActionPerformed
+    private void jmiStartActionPerformed(java.awt.event.ActionEvent evt) {
+        startVM();
+    }
 
-    private void jmiSelectAnyActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiSelectAnyActionPerformed
+    private void jmiSelectAnyActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getVMObject() != null) {
             getVMObject().selectAny(true);
         }
-    }// GEN-LAST:event_jmiSelectAnyActionPerformed
+    }
 
-    private void jmiPasteActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiPasteActionPerformed
+    private void jmiPasteActionPerformed(java.awt.event.ActionEvent evt) {
         if (getVMObject() != null) {
             getVMObject().owner.paste();
         }
-    }// GEN-LAST:event_jmiPasteActionPerformed
+    }
 
-    private void jmiCopyActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiCopyActionPerformed
+    private void jmiCopyActionPerformed(java.awt.event.ActionEvent evt) {
         if (getVMObject() != null) {
             getVMObject().owner.copy();
         }
-    }// GEN-LAST:event_jmiCopyActionPerformed
+    }
 
-    private void jmiCutActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiCutActionPerformed
+    private void jmiCutActionPerformed(java.awt.event.ActionEvent evt) {
         if (getVMObject() != null) {
             getVMObject().owner.cut();
         }
-    }// GEN-LAST:event_jmiCutActionPerformed
+    }
 
-    private void jmiUndoActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiUndoActionPerformed
+    private void jmiUndoActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.undo();
         }
-    }// GEN-LAST:event_jmiUndoActionPerformed
+    }
 
-    private void jmiSaveAsModulActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiSaveAsModulActionPerformed
+    private void jmiSaveAsModulActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -5297,13 +5359,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
 
         // elementPalette.loadFolder(elementPalette.aktuellesVerzeichniss);
-    }// GEN-LAST:event_jmiSaveAsModulActionPerformed
+    }
 
-    private void jmnuDateiActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmnuDateiActionPerformed
+    private void jmnuDateiActionPerformed(java.awt.event.ActionEvent evt) {
         // TODO add your handling code here:
-    }// GEN-LAST:event_jmnuDateiActionPerformed
+    }
 
-    private void jmiSaveActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiSaveActionPerformed
+    private void jmiSaveActionPerformed(java.awt.event.ActionEvent evt) {
         // if (isEnabled)
         {
             Basis basis = getActualBasis();
@@ -5311,12 +5373,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 basis.save();
             }
         }
-    }// GEN-LAST:event_jmiSaveActionPerformed
+    }
 
-    private void jmiInfoActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiInfoActionPerformed
-    {// GEN-HEADEREND:event_jmiInfoActionPerformed
+    private void jmiInfoActionPerformed(java.awt.event.ActionEvent evt) {
         showInfo(this);
-    }// GEN-LAST:event_jmiInfoActionPerformed
+    }
 
     public void executeMainVM(String projectPath, String mainVM) {
         // globalPath = projectPath + "/" + mainVM;
@@ -5335,6 +5396,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 frontMode = true;
                 Basis basis = addBasisToVMPanel(globalPath, globalProjectPath, false);
+                if (basis == null) {
+                    frontMode = false;
+                    FrameMain.this.setVisible(true);
+                    return null;
+                }
 
                 // basis.startInFrontMode=true;
                 // basis.panelMode=true;
@@ -5439,8 +5505,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmiOpenProjectActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiOpenProjectActionPerformed
-    {// GEN-HEADEREND:event_jmiOpenProjectActionPerformed
+    private void jmiOpenProjectActionPerformed(java.awt.event.ActionEvent evt) {
+        chooseProject();
+    }
+
+    /**
+     * Asks for a project and opens it.
+     */
+    public void chooseProject() {
 
         JFileChooser chooser = new JFileChooser();
         chooser.setCurrentDirectory(new File(settings.getOldProjectPath()));
@@ -5464,7 +5536,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         /*
          * if (isEnabled) { basis.stop(); basis.getFrameMain().openFile(); }
          */
-    }// GEN-LAST:event_jmiOpenProjectActionPerformed
+    }
 
     private void createNewProject(String projectName, boolean createMainVM, String mainVMFilename, String projectType) {
         if (!new File(projectName).exists()) {
@@ -5509,8 +5581,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmiNewProjectActionPerformed(java.awt.event.ActionEvent evt)// GEN-FIRST:event_jmiNewProjectActionPerformed
-    {// GEN-HEADEREND:event_jmiNewProjectActionPerformed
+    private void jmiNewProjectActionPerformed(java.awt.event.ActionEvent evt) {
+        createProject();
+    }
+
+    /**
+     * Asks for the properties of a new project and creates it.
+     */
+    public void createProject() {
 
         DialogNewProject frm = new DialogNewProject(this, true);
         frm.setVisible(true);
@@ -5535,55 +5613,55 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
         // basis.stop();
         // basis.getFrameMain().createNewVM();
-    }// GEN-LAST:event_jmiNewProjectActionPerformed
+    }
 
-    private void formWindowClosing(java.awt.event.WindowEvent evt) {// GEN-FIRST:event_formWindowClosing
+    private void formWindowClosing(java.awt.event.WindowEvent evt) {
         // if (isEnabled)
         {
             SwingUtilities.invokeLater(this::closeApplication);
         }
-    }// GEN-LAST:event_formWindowClosing
+    }
 
-    private void formWindowLostFocus(java.awt.event.WindowEvent evt) {// GEN-FIRST:event_formWindowLostFocus
+    private void formWindowLostFocus(java.awt.event.WindowEvent evt) {
 
-    }// GEN-LAST:event_formWindowLostFocus
+    }
 
-    private void formWindowGainedFocus(java.awt.event.WindowEvent evt) {// GEN-FIRST:event_formWindowGainedFocus
+    private void formWindowGainedFocus(java.awt.event.WindowEvent evt) {
 
-    }// GEN-LAST:event_formWindowGainedFocus
+    }
 
-    private void formFocusGained(java.awt.event.FocusEvent evt) {// GEN-FIRST:event_formFocusGained
+    private void formFocusGained(java.awt.event.FocusEvent evt) {
 
-    }// GEN-LAST:event_formFocusGained
+    }
 
-    private void jButtonStep_OActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonStep_OActionPerformed
+    private void jButtonStep_OActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.step();
         }
-    }// GEN-LAST:event_jButtonStep_OActionPerformed
+    }
 
-    private void jButtonResume_NActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonResume_NActionPerformed
+    private void jButtonResume_NActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.resume();
         }
-    }// GEN-LAST:event_jButtonResume_NActionPerformed
+    }
 
-    private void jButtonPause_MActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonPause_MActionPerformed
+    private void jButtonPause_MActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.pause();
         }
-    }// GEN-LAST:event_jButtonPause_MActionPerformed
+    }
 
-    private void jButtonStop_LActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonStop_LActionPerformed
+    private void jButtonStop_LActionPerformed(java.awt.event.ActionEvent evt) {
         Basis basis = getActualBasis();
         if (basis != null) {
             basis.stop();
         }
-    }// GEN-LAST:event_jButtonStop_LActionPerformed
+    }
 
     // MyOpenLabIF
     public void ownerMessage(String message) {
@@ -5605,7 +5683,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             // server.start();
 
             // ASM Datei ins MyOpenLab User Dir speichern
-            String fileNameDest_ASM = getUserURL().getFile() + File.separator + "mcu_code.asm";
+            String fileNameDest_ASM = getUserDirectory() + File.separator + "mcu_code.asm";
             Tools.saveText(new File(fileNameDest_ASM), code);
 
             // String fileName = elementPath+"..\simulator";
@@ -5623,7 +5701,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 try {
                     Process simulatorProcess = builder.start();
                 } catch (IOException ex) {
-                    ex.printStackTrace();
+                    org.tinylog.Logger.error(ex);
                 }
             } else {
                 Tools.showMessage(this,
@@ -5659,7 +5737,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jButtonStart_JActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonStart_JActionPerformed
+    private void jButtonStart_JActionPerformed(java.awt.event.ActionEvent evt) {
+        startVM();
+    }
+
+    /**
+     * Starts the current VM.
+     */
+    public void startVM() {
         // startBasis();
         Basis basis = getActualBasis();
         if (basis != null) {
@@ -5677,32 +5762,32 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 basis.start(false);
             } // Start Single VM
         }
-    }// GEN-LAST:event_jButtonStart_JActionPerformed
+    }
 
-    private void jmiMantisActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmiMantisActionPerformed
+    private void jmiMantisActionPerformed(java.awt.event.ActionEvent evt) {
         // Tools.openUrl(this, "http://mantis.myopenlab.de");
-        Tools.openUrl(this, "http://myopenlab.org/soporte/");
-    }// GEN-LAST:event_jmiMantisActionPerformed
+        Tools.openUrl(this, ProjectLinks.REPORT_BUG);
+    }
 
     public void reinitPackage() {
         reloadElementPalettes();
         initDocs();
     }
 
-    private void jmniUpdaterActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jmniUpdaterActionPerformed
+    private void jmniUpdaterActionPerformed(java.awt.event.ActionEvent evt) {
 
         showRepository();
-    }// GEN-LAST:event_jmniUpdaterActionPerformed
+    }
 
-    private void jButtonRepository_TActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButtonRepository_TActionPerformed
+    private void jButtonRepository_TActionPerformed(java.awt.event.ActionEvent evt) {
         showRepository();
-    }// GEN-LAST:event_jButtonRepository_TActionPerformed
+    }
 
-    private void jPaneVMPanelsMousePressed(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_jPaneVMPanelsMousePressed
+    private void jPaneVMPanelsMousePressed(java.awt.event.MouseEvent evt) {
 
-    }// GEN-LAST:event_jPaneVMPanelsMousePressed
+    }
 
-    private void jPanel8MouseDragged(java.awt.event.MouseEvent evt) {// GEN-FIRST:event_jPanel8MouseDragged
+    private void jPanel8MouseDragged(java.awt.event.MouseEvent evt) {
         Rectangle rect = getBounds();
         int w = getWidth() + rect.x - evt.getXOnScreen() - 7;
 
@@ -5711,26 +5796,26 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
         jPanelHelpWindow.setPreferredSize(new Dimension(w, 100));
         jPanelHelpWindow.updateUI();
-    }// GEN-LAST:event_jPanel8MouseDragged
+    }
 
-    private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {// GEN-FIRST:event_jButton13ActionPerformed
+    private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {
 
         int xx = jPanelHelpWindow.getWidth();
 
         if (xx < 20) {
 
             jPanelHelpWindow.setPreferredSize(new Dimension(settings.getOldRightSplitterPos(), 100));
-            jButton13.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/arrow_black_right.png"))); // NOI18N
+            Icons.install(jButton13, AllIcons.Legacy.ARROW_RIGHT, 16); // NOI18N
         } else {
             settings.setOldRightSplitterPos(xx);
             jPanelHelpWindow.setPreferredSize(new Dimension(10, 100));
-            jButton13.setIcon(new javax.swing.ImageIcon(getClass().getResource("/Bilder/arrow_black_left.png"))); // NOI18N
+            Icons.install(jButton13, AllIcons.Legacy.ARROW_LEFT, 16); // NOI18N
         }
 
         jPanelHelpWindow.updateUI();
-    }// GEN-LAST:event_jButton13ActionPerformed
+    }
 
-    private void showRepository() {
+    public void showRepository() {
         String tmp = new File(elementPath).getAbsolutePath();
 
         String distributiondir = tmp.substring(0, tmp.length() - "Elements".length());
@@ -5860,7 +5945,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     }
 
-    // Variables declaration - do not modify//GEN-BEGIN:variables
+    // Variables declaration - do not modify
     private javax.swing.JButton jButton13;
     private javax.swing.JButton jButtonAbout_U;
     private javax.swing.JButton jButtonAnalogWindow_P;
@@ -5960,7 +6045,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JMenuItem jmnuOpenSingleVM;
     private javax.swing.JMenu jmnuVM;
     private javax.swing.JMenu jmnuWindow;
-    // End of variables declaration//GEN-END:variables
+    // End of variables declaration
 }
 
 

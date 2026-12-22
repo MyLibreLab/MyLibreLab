@@ -24,17 +24,20 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.VIEW_MENU)
-public class ShowDatatypeLegendAction extends BasicAction {
+public class ShowDatatypeLegendAction extends LegacyAction {
 
     public ShowDatatypeLegendAction() {
         super(Resources.getResourceText("actions.showDatatypeLegend.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.showDatatypeLegend();
     }
 }

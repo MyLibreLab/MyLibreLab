@@ -49,6 +49,8 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
+import com.github.mylibrelab.util.ExternalPrograms;
+
 /**
  * @author Homer
  */
@@ -82,7 +84,8 @@ public class Tools {
     }
 
     public static String mapFile(String fileName) {
-        fileName = new File(fileName).getAbsolutePath();
+        // Projects and element definitions may have been created on another operating system.
+        fileName = new File(fileName.replace('\\', '/')).getAbsolutePath();
 
         int index1 = fileName.indexOf("CircuitElements" + File.separator + "2user-defined");
         if (index1 > 0) {
@@ -200,14 +203,11 @@ public class Tools {
     }
 
     public static void openPaint(File file) {
-        String cmd = "";
-        cmd = "cmd /c start " + Tools.settings.getGraphicEditor() + " \"" + file.getAbsolutePath() + "\"";
-
         try {
-            Runtime.getRuntime().exec(cmd);
+            ExternalPrograms.edit(Tools.settings.getGraphicEditor(), file);
         } catch (IOException bx) {
-            Tools.showMessage(bx.toString());
-            Logger.error(bx, "Error. The following cmd throw an error {}", cmd);
+            Tools.showMessage(bx.getMessage());
+            Logger.error(bx, "Could not open {}", file);
         }
     }
 
@@ -325,13 +325,6 @@ public class Tools {
         return "";
     }
 
-    public static void runApplication(String app, String param) throws IOException {
-
-        String cmd = "cmd /c start " + app + " " + param;
-
-        Runtime.getRuntime().exec(cmd);
-    }
-
     public static void copyFile(File source, File dest) throws IOException {
 
         try (FileChannel in = new FileInputStream(source).getChannel();
@@ -345,11 +338,21 @@ public class Tools {
         }
     }
 
+    /**
+     * Reads the properties of a project.
+     *
+     * @param file the directory of the project.
+     * @return the properties. They are empty if there is no project file, i.e. for a VM which is not
+     *         part of a project.
+     */
     public static ProjectProperties openProjectFile(File file) {
         ProjectProperties tmp = new ProjectProperties();
+        File projectFile = new File(file.getAbsolutePath(), "project.myopenlab");
+        if (!projectFile.exists()) {
+            return tmp;
+        }
 
-        try (BufferedReader input =
-                new BufferedReader(new FileReader(file.getAbsolutePath() + File.separator + "project.myopenlab"))) {
+        try (BufferedReader input = new BufferedReader(new FileReader(projectFile))) {
 
             String inputString;
             while ((inputString = input.readLine()) != null) {

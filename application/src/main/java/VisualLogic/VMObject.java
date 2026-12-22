@@ -97,6 +97,8 @@ import VisualLogic.variables.VSString;
 public class VMObject extends JPanel
         implements MouseListener, MouseMotionListener, VMObjectIF, ElementIF, Runnable, Printable {
 
+    private static final Object ANY_PROPERTY = new Object();
+
     private ExternalIF element;
     private final int maxElements = 2000;
     public List<BasisProperty> propertyList = new ArrayList<>();
@@ -489,17 +491,22 @@ public class VMObject extends JPanel
         repaint();
     }
 
+    /**
+     * Notifies all elements about a changed property.
+     *
+     * @param o the changed property or {@code null} if any property may have changed.
+     */
     public void processpropertyChangedToAllElements(Object o) {
-
-        int c = 0;
+        // Elements compare the argument with their properties using o.equals(...), hence it must never be
+        // null.
+        Object property = o != null ? o : ANY_PROPERTY;
         for (int i = 0; i < getComponentCount(); i++) {
             Component comp = getComponent(i);
             if (comp instanceof Element) {
                 Element element = (Element) comp;
-
-
-                element.classRef.propertyChanged(o);
-
+                if (element.classRef != null) {
+                    element.classRef.propertyChanged(property);
+                }
             }
         }
 
@@ -588,13 +595,11 @@ public class VMObject extends JPanel
     }
 
     public void processElementChanged() {
-        Element element = null;
         for (int i = 0; i < getElementCount(); i++) {
-            element = getElement(i);
-
-
-            element.classRef.xonChangeElement();
-
+            Element element = getElement(i);
+            if (element.classRef != null) {
+                element.classRef.xonChangeElement();
+            }
         }
     }
 
@@ -659,7 +664,7 @@ public class VMObject extends JPanel
                         String s;
                         s = (String) t.getTransferData(DataFlavor.stringFlavor);
 
-                        System.out.println("Drop : " + s);
+                        Logger.debug("Drop: {}", s);
 
                         dragged(s);
 
@@ -1984,7 +1989,7 @@ public class VMObject extends JPanel
                 try {
                     elementDest.classRef.elementActionPerformed(new ElementActionEvent(draht.destPin, element));
                 } catch (AbstractMethodError | Exception ex) {
-                    System.out.println("elementActionPerformed : " + ex);
+                    Logger.error(ex, "elementActionPerformed");
                 }
 
                 try {
@@ -1999,7 +2004,7 @@ public class VMObject extends JPanel
                         }
                     }
                 } catch (AbstractMethodError | Exception ex) {
-                    System.out.println("destElementCalled : " + ex);
+                    Logger.error(ex, "destElementCalled");
                 }
             }
         }
@@ -3241,13 +3246,26 @@ public class VMObject extends JPanel
     public void verknuepfeDraehte() {
         for (int i = 0; i < getDrahtCount(); i++) {
             Draht draht = getDraht(i);
+            JPin source = findPin(draht.sourceElementID, draht.sourcePin);
+            JPin dest = findPin(draht.destElementID, draht.destPin);
 
-            Element element = (Element) getObjectWithID(draht.sourceElementID);
-            element.getPin(draht.sourcePin).draht = draht;
-
-            element = (Element) getObjectWithID(draht.destElementID);
-            element.getPin(draht.destPin).draht = draht;
+            if (source == null || dest == null) {
+                // Happens if an element could not be loaded or has fewer pins than when the file was saved.
+                Logger.warn("Wire {} is not connected: pin {} of element {} or pin {} of element {} is missing",
+                        draht.getID(), draht.sourcePin, draht.sourceElementID, draht.destPin, draht.destElementID);
+                continue;
+            }
+            source.draht = draht;
+            dest.draht = draht;
         }
+    }
+
+    private JPin findPin(int elementID, int pin) {
+        Object element = getObjectWithID(elementID);
+        if (!(element instanceof Element) || pin < 0 || pin >= ((Element) element).getPinCount()) {
+            return null;
+        }
+        return ((Element) element).getPin(pin);
     }
 
     public boolean pinExist(int destElementID, int destPin) {

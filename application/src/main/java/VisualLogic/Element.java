@@ -792,14 +792,17 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
                         url4 = new File(classPaths).toURI().toURL();
                     }
 
-                    classRef = (ElementIF) loader.ladeClasseDriver(new URL[] {url1, url2, url3, url4}, this.className);
+                    classRef = (ElementIF) loader.loadFromUrls(new URL[] {url1, url2, url3, url4}, this.className);
                 } else {
                     String pfad = Tools.mapFile(elementPath + myClassPath + "/bin");
                     // File file = new File(pfad);
-                    classRef = (ElementIF) loader.ladeClasse(elementPath, pfad, this.className);
+                    classRef = (ElementIF) loader.loadFromDirectory(elementPath, pfad, this.className);
                 }
 
-                if (classRef != null) {
+                if (classRef == null) {
+                    owner.owner.showErrorMessage("Element \"" + this.className + "\" could not be loaded from "
+                            + elementPath + myClassPath + ". See the log for details.");
+                } else {
                     classRef.beforeInit(args);
                 }
                 if (classRef != null) {
@@ -917,7 +920,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
             repaint();
         } catch (IllegalArgumentException e) {
             org.tinylog.Logger.error(e);
-            System.out.println("Error VisualLogic.Element.inDenVordergrund(Element.java:906) " + e.getMessage());
+            Logger.error(e);
         }
     }
 
@@ -1062,12 +1065,16 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
                         }
                     }
 
-                    if (circuitElement != null) {
+                    // The circuit counterpart is only a placeholder if its class couldn't be loaded.
+                    boolean circuitElementAvailable =
+                            circuitElement != null && ((Element) circuitElement).classRef != null;
+
+                    if (circuitElementAvailable) {
                         ((Element) circuitElement).classRef.xOnInit();
                     }
                     classRef.xOnInit();
 
-                    if (circuitElement != null) {
+                    if (circuitElementAvailable) {
                         ((Element) circuitElement).classRef.loadFromStreamAfterXOnInit(fis);
                     }
                     classRef.loadFromStreamAfterXOnInit(fis);
@@ -1664,19 +1671,13 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     }
 
     public void jSetPEItemLocale(int index, String language, String translation) {
-
-        ElementProperty prop = propertyList.get(index - 6);
-        // Peditor.PropertyEditorItem item =owner.owner.propertyEditor.getItem(index);
-
-        if (prop != null) {
-            String strLocale = Locale.getDefault().toString();
-
-            if (strLocale.equalsIgnoreCase(language)) {
-                // ElementProperty prop = (ElementProperty)propertyList.get(0);
-                prop.label = translation;
-                // System.out.println("label="+item.label.getText());
-                // item.label.setText(translation);
-            }
+        int propertyIndex = index - 6;
+        if (propertyIndex < 0 || propertyIndex >= propertyList.size()) {
+            // Some elements provide translations for properties they only add in certain configurations.
+            return;
+        }
+        if (Locale.getDefault().toString().equalsIgnoreCase(language)) {
+            propertyList.get(propertyIndex).label = translation;
         }
     }
 

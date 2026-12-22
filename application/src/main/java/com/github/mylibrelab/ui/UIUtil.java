@@ -40,6 +40,46 @@ public class UIUtil {
     private UIUtil() {}
 
     /**
+     * Creates a key stroke with the menu modifier of the current platform (Command on macOS, Ctrl
+     * elsewhere).
+     *
+     * @param keyCode the key code, one of the KeyEvent.VK_ constants.
+     * @return the key stroke.
+     */
+    @NotNull
+    public static KeyStroke menuShortcut(final int keyCode) {
+        return menuShortcut(keyCode, 0);
+    }
+
+    /**
+     * Creates a key stroke with the menu modifier of the current platform (Command on macOS, Ctrl
+     * elsewhere).
+     *
+     * @param keyCode the key code, one of the KeyEvent.VK_ constants.
+     * @param additionalModifiers further modifiers, e.g. InputEvent.SHIFT_DOWN_MASK.
+     * @return the key stroke.
+     */
+    @NotNull
+    public static KeyStroke menuShortcut(final int keyCode, final int additionalModifiers) {
+        return KeyStroke.getKeyStroke(keyCode, menuShortcutMask() | additionalModifiers);
+    }
+
+    /**
+     * Checks whether the menu modifier of the current platform is pressed.
+     *
+     * @param event the input event.
+     * @return true if Command (macOS) or Ctrl (other platforms) is pressed.
+     */
+    public static boolean isMenuShortcutDown(@NotNull final InputEvent event) {
+        return (event.getModifiersEx() & menuShortcutMask()) != 0;
+    }
+
+    private static int menuShortcutMask() {
+        return GraphicsEnvironment.isHeadless() ? InputEvent.CTRL_DOWN_MASK
+                : Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx();
+    }
+
+    /**
      * Binds a given action to the component.
      *
      * @param component The component.

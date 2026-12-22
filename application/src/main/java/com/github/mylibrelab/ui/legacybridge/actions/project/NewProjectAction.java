@@ -24,18 +24,21 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
 import com.github.mylibrelab.ui.legacybridge.actions.CreateNewGroup;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = CreateNewGroup.class)
-public class NewProjectAction extends BasicAction {
+public class NewProjectAction extends LegacyAction {
 
     public NewProjectAction() {
         super(Resources.getResourceText("actions.newProject.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.createProject();
     }
 }

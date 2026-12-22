@@ -25,6 +25,8 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Locale;
+import java.util.Map;
 
 import org.tinylog.Logger;
 
@@ -45,10 +47,14 @@ class MyOpenLabDriver {
             Loader loader = new Loader();
             try {
                 URL url1 = new File(driverPath + info.classpath).toURI().toURL();
-                URL url2 = new File(driverPath + info.Jar).toURI().toURL();
+                URL url2 = info.Jar == null ? null : new File(driverPath + info.Jar).toURI().toURL();
 
-                driver = (MyOpenLabDriverIF) loader.ladeClasseDriver(new URL[] {url1, url2}, info.Classe);
-                Logger.info("Driver loaded: {}", driverName);
+                driver = (MyOpenLabDriverIF) loader.loadFromUrls(new URL[] {url1, url2}, info.Classe);
+                if (driver != null) {
+                    Logger.info("Driver loaded: {}", driverName);
+                } else {
+                    Logger.error("Driver could not be loaded: {}", driverName);
+                }
             } catch (MalformedURLException ex) {
                 org.tinylog.Logger.error(ex);
             }
@@ -59,7 +65,12 @@ class MyOpenLabDriver {
 
 public class DriverManager {
 
-    // Haelt alle Treiber in der Liste driver
+    /**
+     * Former names of drivers which may still be requested by user defined elements.
+     */
+    private static final Map<String, String> DRIVER_ALIASES = Map.of("myopenlab.rs232_jssc", "MyOpenLab.RS232");
+
+    // Holds all registered drivers.
     private final ArrayList<MyOpenLabDriver> drivers = new ArrayList<MyOpenLabDriver>();
     private final FrameMain frameCircuit;
 
@@ -67,7 +78,8 @@ public class DriverManager {
         this.frameCircuit = frameCircuit;
     }
 
-    private MyOpenLabDriver findDriver(String driverName) {
+    private MyOpenLabDriver findDriver(String name) {
+        String driverName = DRIVER_ALIASES.getOrDefault(name.toLowerCase(Locale.ROOT), name);
         MyOpenLabDriver d;
         for (int i = 0; i < drivers.size(); i++) {
             d = drivers.get(i);
@@ -85,18 +97,15 @@ public class DriverManager {
     public MyOpenLabDriverIF openDriver(Element element, String driverName, ArrayList args) {
 
         MyOpenLabDriver driver = findDriver(driverName);
-        // if (driver!=null && driver.owner==null)
-        {
-            if (driver.owner != element) {
-                driver.owner = element;
-                driver.driver.driverStart(args);
-                return driver.driver;
-            }
-            /*
-             * else { return null; }
-             */
+        if (driver == null || driver.driver == null) {
+            Logger.error("Driver '{}' is not available", driverName);
+            return null;
         }
-
+        if (driver.owner != element) {
+            driver.owner = element;
+            driver.driver.driverStart(args);
+            return driver.driver;
+        }
         return null;
     }
 

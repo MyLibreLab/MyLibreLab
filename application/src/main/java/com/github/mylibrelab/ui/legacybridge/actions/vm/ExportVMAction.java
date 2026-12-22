@@ -24,17 +24,21 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = VMActionGroup.class)
-public class ExportVMAction extends BasicAction {
+public class ExportVMAction extends LegacyVMAction {
 
     public ExportVMAction() {
         super(Resources.getResourceText("actions.exportVM.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        vm.ownerVMPanel.saveJpg();
     }
 }

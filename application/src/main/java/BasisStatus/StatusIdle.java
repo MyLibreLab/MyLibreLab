@@ -24,7 +24,6 @@ import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Point;
 import java.awt.Toolkit;
-import java.awt.event.InputEvent;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -36,6 +35,8 @@ import javax.swing.JPopupMenu;
 import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
+
+import com.github.mylibrelab.util.ExternalPrograms;
 
 import VisualLogic.DFProperties;
 import VisualLogic.Draht;
@@ -66,10 +67,6 @@ public class StatusIdle implements StatusBasisIF {
 
     public VMObject getBasis() {
         return this.vmObject;
-    }
-
-    private String rightePath(String str) {
-        return str.replaceAll("/", "\\\\");
     }
 
     public StatusIdle(VMObject basis) {
@@ -182,11 +179,7 @@ public class StatusIdle implements StatusBasisIF {
                         if (element.isSelected()) {
                             String htmlEditor = getBasis().owner.getFrameMain().settings.getHTMLEditor();
 
-                            if (htmlEditor == null || htmlEditor.equalsIgnoreCase("")
-                                    || !new File(htmlEditor).exists()) {
-                                Tools.showMessage(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
-                                        .getString("HTML-Editor_not_found!"));
-                            } else {
+                            {
                                 // String binPath = element.elementPath + element.mainPath + "/bin/";
 
                                 String mainPath = element.docPath;
@@ -211,9 +204,11 @@ public class StatusIdle implements StatusBasisIF {
                                         }
                                     }
                                     try {
-                                        Runtime.getRuntime().exec(htmlEditor + " " + docFileName);
+                                        ExternalPrograms.edit(htmlEditor, f);
                                     } catch (IOException ex) {
-                                        Tools.showMessage("can not open: " + htmlEditor);
+                                        org.tinylog.Logger.error(ex);
+                                        Tools.showMessage(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle")
+                                                .getString("HTML-Editor_not_found!"));
                                     }
                                 }
                             }
@@ -794,7 +789,7 @@ public class StatusIdle implements StatusBasisIF {
             vmObject.reorderWireFrames();
 
             // basis.getCommandProcessor().submit(cmdWire);
-            if (e.getModifiers() == InputEvent.CTRL_MASK + InputEvent.BUTTON1_MASK) {
+            if (SwingUtilities.isLeftMouseButton(e) && com.github.mylibrelab.ui.UIUtil.isMenuShortcutDown(e)) {
                 // ermittle die zwei PolyPoints der Linie implements Draht
                 Point p1 = line.getStartPoint();
                 Point p2 = line.getEndPoint();

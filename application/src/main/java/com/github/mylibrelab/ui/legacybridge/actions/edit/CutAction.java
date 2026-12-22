@@ -25,10 +25,14 @@ import org.jetbrains.annotations.NotNull;
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.icons.AllIcons;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.EDIT_MENU)
-public class CutAction extends BasicAction {
+public class CutAction extends LegacyVMAction {
 
 
     public CutAction() {
@@ -37,7 +41,12 @@ public class CutAction extends BasicAction {
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        vm.cut();
+    }
+
+    @Override
+    protected boolean isAvailable(@NotNull final Basis vm) {
+        return !vm.isRunning() && !vm.vmProtected;
     }
 }

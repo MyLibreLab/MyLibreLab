@@ -25,17 +25,20 @@ import org.jetbrains.annotations.NotNull;
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.action.Action;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.FILE_MENU)
-public class ExitAction extends BasicAction {
+public class ExitAction extends LegacyAction {
 
     public ExitAction() {
         super(Resources.getResourceText("actions.exit.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.closeApplication();
     }
 }

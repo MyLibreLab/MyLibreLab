@@ -24,17 +24,20 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = VMActionGroup.class)
-public class OpenVMAction extends BasicAction {
+public class OpenVMAction extends LegacyAction {
 
     public OpenVMAction() {
         super(Resources.getResourceText("actions.openVM.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.openSingleVM();
     }
 }

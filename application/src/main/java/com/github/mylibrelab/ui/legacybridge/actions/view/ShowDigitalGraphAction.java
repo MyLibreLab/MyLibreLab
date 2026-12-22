@@ -24,17 +24,21 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.VIEW_MENU)
-public class ShowDigitalGraphAction extends BasicAction {
+public class ShowDigitalGraphAction extends LegacyVMAction {
 
     public ShowDigitalGraphAction() {
         super(Resources.getResourceText("actions.showDigitalGraph.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        vm.frameBooleanGraph.setVisible(true);
     }
 }
