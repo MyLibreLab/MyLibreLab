@@ -2707,7 +2707,8 @@ public class VMObject extends JPanel
     }
 
     /**
-     * Lets the wires follow the elements while the user moves them. In contrast to {@link #reorderWireFrames()} only
+     * Lets the wires follow the elements while the user moves them. In contrast to
+     * {@link #reorderWireFrames()} only
      * the wires which have changed are painted again.
      */
     public void followWireFrames() {
@@ -4007,7 +4008,8 @@ public class VMObject extends JPanel
     private Point pointer;
 
     /**
-     * Returns the last known position of the mouse in this panel. In contrast to {@link #getMousePosition()} it is
+     * Returns the last known position of the mouse in this panel. In contrast to
+     * {@link #getMousePosition()} it is
      * also available while the mouse is dragged outside of the panel or if the panel is zoomed.
      *
      * @return the position or null if the mouse has never been over the panel.

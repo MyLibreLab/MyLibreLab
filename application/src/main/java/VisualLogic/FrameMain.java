@@ -21,7 +21,6 @@
 package VisualLogic;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -244,7 +243,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
      * @param project the directory of its project or null if it does not belong to a project.
      */
     private void openVM(Path file, Path project) {
-        mainPanel.getStatusBar().setTask(Resources.getString("status.opening").replace("{0}", file.getFileName().toString()));
+        mainPanel.getStatusBar()
+                .setTask(Resources.getString("status.opening").replace("{0}", file.getFileName().toString()));
         setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
         new SwingWorker<Basis, Object>() {
 
@@ -281,7 +281,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
      */
     private void openMainVM(Path project) {
         try {
-            Project.load(project).getMainVm().map(vm -> project.resolve(vm.getName())).filter(java.nio.file.Files::exists)
+            Project.load(project).getMainVm().map(vm -> project.resolve(vm.getName()))
+                    .filter(java.nio.file.Files::exists)
                     .ifPresentOrElse(vm -> openVM(vm, project), mainPanel::showProjects);
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
@@ -1412,10 +1413,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     public void copyUserdefElements() {
         // Only ask if there is something which would be overwritten.
-        int result = !hasUserElements() ? JOptionPane.OK_OPTION : JOptionPane.showConfirmDialog(this,
-                java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("CopyElements"),
-                java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Important"),
-                JOptionPane.YES_NO_OPTION);
+        int result = !hasUserElements() ? JOptionPane.OK_OPTION
+                : JOptionPane.showConfirmDialog(this,
+                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("CopyElements"),
+                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Important"),
+                        JOptionPane.YES_NO_OPTION);
 
         if (result == JOptionPane.OK_OPTION) {
             // Check if there are in the actual Userdef-Element-Path
@@ -2026,6 +2028,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 element = vmObject.getElement(i);
                 jComboBoxElementList.addItem(element);
             }
+            jComboBoxElementList.setSelectedItem(vmObject.getSelectedElement());
             comboIsEditing = false;
         }
     }

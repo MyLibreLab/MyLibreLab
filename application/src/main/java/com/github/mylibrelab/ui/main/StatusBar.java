@@ -41,7 +41,8 @@ import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.ThemeColors;
 
 /**
- * Shows the state of the current virtual machine, what the user can do next and tasks in the background.
+ * Shows the state of the current virtual machine, what the user can do next and tasks in the
+ * background.
  */
 public class StatusBar extends JPanel {
 
@@ -68,7 +69,12 @@ public class StatusBar extends JPanel {
         }
     }
 
-    private final JLabel stateLabel = new JLabel();
+    private final JLabel stateLabel = new JLabel() {
+        @Override
+        public Dimension getPreferredSize() {
+            return new Dimension(STATE_WIDTH, super.getPreferredSize().height);
+        }
+    };
     private final JLabel hint = new JLabel();
     private final JProgressBar progress = new JProgressBar();
     private State state = State.NO_VM;
@@ -82,7 +88,6 @@ public class StatusBar extends JPanel {
         super(new BorderLayout(2 * GAP, 0));
         stateLabel.setIcon(new StateIcon());
         stateLabel.setIconTextGap(GAP);
-        stateLabel.setPreferredSize(new Dimension(STATE_WIDTH, stateLabel.getPreferredSize().height));
         progress.setIndeterminate(true);
         progress.setPreferredSize(new Dimension(PROGRESS_WIDTH, progress.getPreferredSize().height));
         progress.setVisible(false);

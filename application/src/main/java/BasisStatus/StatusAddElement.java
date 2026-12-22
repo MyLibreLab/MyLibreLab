@@ -63,6 +63,9 @@ public class StatusAddElement implements StatusBasisIF {
         dummyHeight = dummyElement.getHeight();
         vmobject.setCursor(Cursor.getPredefinedCursor(Cursor.CROSSHAIR_CURSOR));
         dummyElement.processPropertyEditor();
+        if (vmobject.owner.frameCircuit != null) {
+            vmobject.owner.frameCircuit.activate_DocFrame(dummyElement);
+        }
 
         first = true;
     }
