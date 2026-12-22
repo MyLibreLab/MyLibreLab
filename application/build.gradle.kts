@@ -227,7 +227,9 @@ val compileElements by tasks.registering {
         }
 
         val compiler = ToolProvider.getSystemJavaCompiler()
-            ?: error("No system JavaCompiler available; run Gradle with a full JDK 17.")
+            ?: error("No system JavaCompiler available; run Gradle with a full JDK 17 or newer.")
+        // Gradle may run with a newer JDK than the Java 17 runtime which loads the elements.
+        val javaRelease = java.toolchain.languageVersion.get().toString()
         val baseCp = (elementsClasspath.files + outElements).joinToString(File.pathSeparator)
 
         // A file manager isn't thread safe but expensive to create, because it indexes all jars.
@@ -240,6 +242,7 @@ val compileElements by tasks.registering {
             val diagnostics = StringWriter()
             val options = listOf(
                 "-proc:none", "-nowarn", "-encoding", "ISO-8859-1",
+                "--release", javaRelease,
                 "-cp", (listOf(baseCp) + extraCp).joinToString(File.pathSeparator),
                 "-d", outDir.absolutePath
             )

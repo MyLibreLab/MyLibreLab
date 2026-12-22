@@ -13,6 +13,11 @@ pluginManagement {
     }
 }
 
+plugins {
+    // Downloads the JDK 17 used by the toolchain if it isn't installed.
+    id("org.gradle.toolchains.foojay-resolver-convention") version "1.0.0"
+}
+
 rootProject.name = "MyLibreLab"
 
 include(
@@ -28,7 +33,7 @@ for (p in rootProject.children) {
     if (p.children.isEmpty()) {
         // Rename leaf projects only
         // E.g. we don't expect to publish examples as a Maven module
-        p.name = rootProject.name.toLowerCase() + "-" + p.name
+        p.name = rootProject.name.lowercase() + "-" + p.name
     }
 }
 
