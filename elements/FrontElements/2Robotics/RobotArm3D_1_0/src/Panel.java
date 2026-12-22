@@ -28,7 +28,6 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.*;
 import java.util.*;
 import java.awt.image.MemoryImageSource;
-import java3drobot.*;
 
 public class Panel extends JVSMain implements PanelIF
 {
@@ -61,8 +60,12 @@ public class Panel extends JVSMain implements PanelIF
 
   public void onDispose()
   {
-    JPanel panel=element.getFrontPanel();
-    panel.remove(panelX);
+    if (panelX!=null)
+    {
+      element.getFrontPanel().remove(panelX);
+      panelX.dispose();
+      panelX=null;
+    }
   }
 
   public void processPanel(int pinIndex, double value, Object obj)
@@ -325,10 +328,8 @@ public class Panel extends JVSMain implements PanelIF
      {
           g.setColor(Color.BLACK);
           g.setFont(font);
-          g.drawString("Please install Java 3D", 7,30);
-          g.drawString("from https://java3d.dev.java.net/binary-builds.html", 7,45);
-          g.drawString("!* Attention: if you have updated your Java Version ", 7,60);
-          g.drawString("!* you have to reinstall java 3d.", 7,75);
+          g.drawString("The 3D view could not be created.", 7,30);
+          g.drawString("See the log for details.", 7,45);
      }
 
    }
@@ -417,9 +418,9 @@ public class Panel extends JVSMain implements PanelIF
     try
     {
       panelX=new CanvasRobot3D();
-    } catch(Exception ex)
+    } catch (Exception | LinkageError ex)
     {
-
+      org.tinylog.Logger.error(ex);
     }
 
     

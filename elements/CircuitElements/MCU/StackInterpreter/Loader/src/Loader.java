@@ -49,6 +49,7 @@ public class Loader extends JVSMain
 
   
   private FileConfigParser parser;
+  private ScriptEngine engine;
 
   public void paint(java.awt.Graphics g)
   {
@@ -56,8 +57,12 @@ public class Loader extends JVSMain
      {
        try
        {
-         ScriptEngineManager manager = new ScriptEngineManager();
-         ScriptEngine engine = manager.getEngineByName("js");
+         if (engine==null)
+         {
+           engine = new ScriptEngineManager().getEngineByName("js");
+           // The scripts were written for Rhino and use importPackage.
+           engine.eval("load('nashorn:mozilla_compat.js')");
+         }
 
          engine.put("g", g);
          engine.put("element", element);

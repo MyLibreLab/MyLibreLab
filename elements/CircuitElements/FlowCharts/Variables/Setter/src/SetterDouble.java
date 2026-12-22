@@ -176,7 +176,6 @@ public class SetterDouble extends MainFlow
         {
           element.jShowMessage("Types unkompatible or variable unknown");
         }
-        element.notifyPin(0);
     }
     
   }

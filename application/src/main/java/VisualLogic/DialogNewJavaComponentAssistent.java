@@ -1347,7 +1347,7 @@ public class DialogNewJavaComponentAssistent extends javax.swing.JDialog impleme
 
     public void generateDefinitionDef(String destPath, int type) {
         String filename = destPath + "/" + "definition.def";
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(new File(filename)))) {
+        try (BufferedWriter out = java.nio.file.Files.newBufferedWriter(java.nio.file.Path.of(filename))) {
 
 
             String elementName = txtName.getText();

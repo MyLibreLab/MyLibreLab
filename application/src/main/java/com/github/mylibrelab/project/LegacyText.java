@@ -28,15 +28,16 @@ import java.nio.charset.StandardCharsets;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * The project files do not declare their encoding. They have always been written using the default
+ * The files of projects and elements do not declare their encoding. They have always been written
+ * using the default
  * charset, which depends on the operating system and on the version of Java.
  */
-final class LegacyText {
+public final class LegacyText {
 
     private LegacyText() {}
 
     @NotNull
-    static String decode(final byte @NotNull [] bytes) {
+    public static String decode(final byte @NotNull [] bytes) {
         try {
             return StandardCharsets.UTF_8.newDecoder().decode(ByteBuffer.wrap(bytes)).toString();
         } catch (final CharacterCodingException e) {

@@ -159,7 +159,8 @@ public class VMObject extends JPanel
         borderVisible = value;
     }
 
-    public List<Draht> processList = new ArrayList<>();
+    /** The user interface adds wires while the thread of the VM removes them. */
+    public final List<Draht> processList = Collections.synchronizedList(new ArrayList<>());
 
     // public ArrayList processList = new ArrayList();
     public List<Element> getElementList() {
@@ -1233,17 +1234,22 @@ public class VMObject extends JPanel
         owner.setChanged(true);
         String path = mainPath + "/" + binPath;
 
+        Element element;
         lockGraphics();
-        int id = getObjectID();
-        Element element = new Element(id, this, elementPath, mainPath, binPath, circuitClass, "", args);
-        reserveObjectID(id, element);
-        // System.out.println("Element.id="+id);
-        elList.add(element);
+        try {
+            int id = getObjectID();
+            element = new Element(id, this, elementPath, mainPath, binPath, circuitClass, "", args);
+            reserveObjectID(id, element);
+            // System.out.println("Element.id="+id);
+            elList.add(element);
 
-        add(element, 0);
-        // wrappElement(element);
-        // reorderWireFrames();
-        unlockGraphics();
+            add(element, 0);
+            // wrappElement(element);
+            // reorderWireFrames();
+        } finally {
+            // Otherwise the panel stays blank after an element which can not be loaded.
+            unlockGraphics();
+        }
 
         element.setLocation(500, 500);
 
@@ -1936,7 +1942,11 @@ public class VMObject extends JPanel
             owner.frameDoubleGraph.process();
         }
 
-        Draht draht = processList.get(0);
+        Draht draht;
+        synchronized (processList) {
+            // stop() can have cleared the list since the check above.
+            draht = processList.isEmpty() ? null : processList.get(0);
+        }
 
         if (draht != null) {
             VMObject b = draht.getVMObject();
@@ -2009,8 +2019,10 @@ public class VMObject extends JPanel
             }
         }
 
-        if (processList.size() > 0) {
-            processList.remove(0);
+        synchronized (processList) {
+            if (!processList.isEmpty()) {
+                processList.remove(0);
+            }
         }
     }
 

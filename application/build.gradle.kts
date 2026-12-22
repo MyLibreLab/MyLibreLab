@@ -25,6 +25,12 @@ java {
 
 application {
     mainClass.set("com.github.mylibrelab.MyLibreLab")
+    // The same options as in the launchers of the distributions below.
+    applicationDefaultJvmArgs = listOf(
+        "--add-exports=java.desktop/com.sun.java.swing=ALL-UNNAMED",
+        "--add-opens=java.desktop/javax.swing=ALL-UNNAMED",
+        "--add-opens=java.desktop/sun.awt=ALL-UNNAMED"
+    )
 }
 
 dependencies {
@@ -59,6 +65,18 @@ dependencies {
     runtimeOnly("org.openjdk.nashorn:nashorn-core")
     // Used by the Raspberry Pi elements.
     runtimeOnly("com.pi4j:pi4j-core")
+
+    // Used by elements only: 3D robots, webcam and fuzzy control.
+    runtimeOnly("org.jogamp.java3d:java3d-core")
+    runtimeOnly("org.jogamp.java3d:java3d-utils")
+    for (platform in listOf("windows-amd64", "linux-amd64", "linux-aarch64", "macosx-universal")) {
+        runtimeOnly("org.jogamp.gluegen:gluegen-rt::natives-$platform")
+        runtimeOnly("org.jogamp.jogl:jogl-all::natives-$platform")
+    }
+    runtimeOnly("com.github.sarxos:webcam-capture")
+    runtimeOnly("org.tinylog:slf4j-tinylog")
+    runtimeOnly("antlr:antlr")
+    runtimeOnly("org.jfree:jfreechart")
     compileOnly("com.google.code.findbugs:jsr305")
 
     kapt(project(":mylibrelab-annotations"))

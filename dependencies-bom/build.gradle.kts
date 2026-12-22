@@ -56,12 +56,21 @@ dependencies {
         apiv("com.pi4j:pi4j-gpio-extension", "pi4j")
         apiv("com.pi4j:pi4j-service", "pi4j")
 
+        apiv("org.jogamp.java3d:java3d-core", "java3d")
+        apiv("org.jogamp.java3d:java3d-utils", "java3d")
+        apiv("org.jogamp.gluegen:gluegen-rt", "jogamp")
+        apiv("org.jogamp.jogl:jogl-all", "jogamp")
+        apiv("com.github.sarxos:webcam-capture")
+        apiv("antlr:antlr")
+        apiv("org.jfree:jfreechart")
+
         apiv("javax.xml.bind:jaxb-api", "jaxb")
         apiv("com.sun.xml.bind:jaxb-core", "jaxb")
         apiv("com.sun.xml.bind:jaxb-impl", "jaxb")
 
         apiv("org.tinylog:tinylog-api", "tinylog")
         apiv("org.tinylog:tinylog-impl", "tinylog")
+        apiv("org.tinylog:slf4j-tinylog", "tinylog")
 
         apiv("com.google.code.findbugs:jsr305", "findbugs")
         apiv("org.junit.jupiter:junit-jupiter-api", "junit")
