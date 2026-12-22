@@ -36,6 +36,7 @@ import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.ui.canvas.CanvasColors;
 import com.github.mylibrelab.ui.canvas.PinConnection;
 
 import VisualLogic.Draht;
@@ -107,6 +108,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
             JPin pinA = sourceElement.getPin(sourcePin);
 
             VSDataType.setColorStrokeFromDataType((Graphics2D) g, pinA.dataType);
+            g.setColor(CanvasColors.wire(g.getColor(), vmobject, vmobject));
             // g.setColor(Color.BLACK);
             g.drawPolyline(xx, yy, drahtPoints.size());
 

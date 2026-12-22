@@ -39,6 +39,8 @@ import java.util.List;
 
 import org.w3c.dom.NodeList;
 
+import com.github.mylibrelab.ui.canvas.CanvasColors;
+
 /**
  * @author Homer
  */
@@ -643,6 +645,7 @@ public class Draht implements Serializable {
 
                 VSDataType.setColorStrokeFromDataType(g2, dataType);
                 if (resursive) g.setColor(Color.lightGray);
+                g.setColor(CanvasColors.wire(g.getColor(), vmobject, vmobject));
 
                 if (highlighted) {
                     // g2.setColor(Color.red);

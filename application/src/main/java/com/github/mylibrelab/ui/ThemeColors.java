@@ -47,6 +47,11 @@ public final class ThemeColors {
         return color == null ? fallback : color;
     }
 
+    /** Whether the theme has light texts on dark panels. */
+    public static boolean isDark() {
+        return contrast(background(), Color.WHITE) > contrast(background(), Color.BLACK);
+    }
+
     /** The background of windows, toolbars and panels. */
     @NotNull
     public static Color background() {
@@ -106,9 +111,22 @@ public final class ThemeColors {
      */
     @NotNull
     public static Color readable(@NotNull final Color color, @NotNull final Color background) {
+        return readable(color, background, TEXT_CONTRAST);
+    }
+
+    /**
+     * Makes a colour darker or lighter until it stands out.
+     *
+     * @param color the colour.
+     * @param background the colour behind it.
+     * @param contrast the least contrast.
+     * @return the nearest colour with enough contrast.
+     */
+    @NotNull
+    public static Color readable(@NotNull final Color color, @NotNull final Color background, final double contrast) {
         Color end = contrast(Color.BLACK, background) > contrast(Color.WHITE, background) ? Color.BLACK : Color.WHITE;
         Color result = color;
-        for (float part = STEP; contrast(result, background) < TEXT_CONTRAST && part <= 1; part += STEP) {
+        for (float part = STEP; contrast(result, background) < contrast && part <= 1; part += STEP) {
             result = mix(color, end, part);
         }
         return result;

@@ -34,6 +34,7 @@ import java.util.List;
 
 import javax.swing.SwingUtilities;
 
+import com.github.mylibrelab.ui.canvas.CanvasColors;
 import com.github.mylibrelab.ui.canvas.PinConnection;
 
 import VisualLogic.Draht;
@@ -105,6 +106,7 @@ public class StatusLineVertikal implements StatusBasisIF {
         JPin pinA = sourceElement.getPin(sourcePin);
 
         VSDataType.setColorStrokeFromDataType((Graphics2D) g, pinA.dataType);
+        g.setColor(CanvasColors.wire(g.getColor(), vmobject, vmobject));
 
         g.drawPolyline(xx, yy, drahtPoints.size());
 

@@ -45,7 +45,7 @@ Open, the most valuable first:
 2. The start: the main window needs one long block of the UI thread to be built (about 2 s).
 3. The undo history saves the whole VM on the UI thread after each change (about 25 ms for a large VM).
 4. The remaining dialogs still have their old layout. They should become modules (issue 90), one at a time.
-5. The names of many elements are missing in English, or are German or Spanish (issue 17).
+5. The names in the palette are English now, but the names of the folders of the elements and many captions in the example VMs are still German or Spanish (issue 17). VMs refer to the folders, so those can not simply be renamed.
 
 ## Rules
 
@@ -61,9 +61,20 @@ Open, the most valuable first:
 - Colours come from the theme: `ThemeColors` or the keys of Darklaf. No `new Color(...)` in the user interface, no colours chosen for the light theme only.
 - Texts have a contrast of at least 4.5:1, icons and lines of at least 3:1. `ThemeColors` corrects the colours of the theme if necessary.
 - A colour is never the only information. The states of a VM have different shapes and texts, arrays have dashed wires, targets of a wire have a ring.
-- The circuit and the front panel belong to the document and stay light in the dark theme. Elements draw themselves with black lines.
+- The front panel belongs to the document and looks the same in all themes. The circuit panel is white in the light themes and light gray in the dark ones (`CanvasColors`), but only on the screen of the editor: files, prints and pictures stay white. See [Why the circuit panel is not dark](#why-the-circuit-panel-is-not-dark).
 - The colours of the wires are defined in `VSDataType` and explained in *Window > Datatype-Legend*. Do not give them another meaning.
 
+#### Why the circuit panel is not dark
+
+Elements draw themselves, mostly with black lines and texts on a transparent background. This is part of more than 100 elements and of the elements of the users, so the program can not change it. On a dark panel black has a contrast of 1.5, the frames, values and names disappear:
+
+![A circuit on a dark panel, names and frames are not visible](images/circuit-dark-rejected.png)
+
+On the gray panel (`#d0d0d0`) black has a contrast of 13.6. Wires and pins are darkened until their contrast is at least 3 again:
+
+![The same circuit on the gray panel](images/circuit-gray.png)
+
+A dark panel needs elements which ask for their colours. New elements should not assume that the panel is white.
 ### Icons and texts
 
 - Icons are SVG files in `AllIcons`, 16 px, which take their colours from the theme. Draw them yourself or use a licence compatible with the GPL-3.0 and note the origin. No icons or designs of LabVIEW or National Instruments.

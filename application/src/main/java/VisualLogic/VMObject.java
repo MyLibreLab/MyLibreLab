@@ -67,6 +67,7 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.exception.StoreImageException;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.canvas.CanvasColors;
 import com.github.mylibrelab.ui.palette.PaletteCatalog;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
 import com.github.mylibrelab.ui.palette.PaletteTransferable;
@@ -3780,7 +3781,7 @@ public class VMObject extends JPanel
         g.setColor(new Color(170, 170, 170));
         if (owner != null) {
             if (owner.getCircuitBasis() == this) {
-                g.setColor(new Color(230, 230, 230));
+                g.setColor(CanvasColors.grid(this));
             }
         }
 
@@ -3814,6 +3815,12 @@ public class VMObject extends JPanel
 
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
+
+        if (CanvasColors.isSoft(this, this)) {
+            // Not the background itself because that is saved.
+            g.setColor(CanvasColors.background(this));
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
 
         if (owner.vmProtected) {
             if (owner.getCircuitBasis() == this) {
