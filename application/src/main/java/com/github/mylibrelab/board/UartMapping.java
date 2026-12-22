@@ -45,7 +45,7 @@ final class UartMapping {
 
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{(\\w+)(?::(d|0?\\d*X|\\.\\dfx?))?\\}");
     private static final Pattern RULE_PLACEHOLDER = Pattern.compile("\\{(\\w+)\\}");
-    private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d+\\.?\\d*|\\.\\d+)([eE][+-]?\\d+)?");
+    private static final Pattern NUMBER = Pattern.compile("[+-]?(\\d+(\\.\\d*)?|\\.\\d+)([eE][+-]?\\d+)?");
 
     private UartMapping() {}
 
@@ -80,8 +80,12 @@ final class UartMapping {
         if (item instanceof String) {
             return (String) item;
         }
-        double number = item instanceof Boolean ? ((Boolean) item ? 1 : 0) : ((Number) item).doubleValue();
-        number *= scale;
+        double number = scale;
+        if (item instanceof Number) {
+            number *= ((Number) item).doubleValue();
+        } else if (Boolean.FALSE.equals(item)) {
+            number = 0;
+        }
         if (spec == null) {
             if (item instanceof Double || scale != 1.0) {
                 throw new IllegalArgumentException("The command " + template + " needs a format such as {value:d}");
@@ -103,6 +107,8 @@ final class UartMapping {
         return width.startsWith("0") ? sign + fill + digits : fill + sign + digits;
     }
 
+    /** Rounds the exact binary value, as Python does. */
+    @SuppressWarnings("java:S2111")
     private static BigDecimal round(final double number, final int digits) {
         return new BigDecimal(number).setScale(digits, RoundingMode.HALF_EVEN);
     }

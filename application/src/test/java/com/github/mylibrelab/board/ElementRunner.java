@@ -35,6 +35,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Callable;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
 
 import javax.tools.ToolProvider;
@@ -262,7 +263,7 @@ final class ElementRunner implements Closeable {
             if (condition.getAsBoolean()) {
                 return true;
             }
-            Thread.sleep(1);
+            LockSupport.parkNanos(1_000_000);
         } while (System.nanoTime() < end);
         return false;
     }

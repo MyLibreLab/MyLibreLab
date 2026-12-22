@@ -74,8 +74,7 @@ public class BoardConnector implements Closeable {
         if (address.getProtocol() == BoardAddress.Protocol.LINK) {
             return new LinkConnection(host, port);
         }
-        Transport transport = address.isSerial() ? new SerialTransport(address.getTarget(), address.getBaud())
-                : new TcpTransport(host, port);
+        Transport transport = openTransport(host, port);
         if (address.getProtocol() == BoardAddress.Protocol.FIRMATA) {
             return new FirmataConnection(transport, description, address.isSerial());
         }
@@ -85,6 +84,13 @@ public class BoardConnector implements Closeable {
             transport.close();
             throw e;
         }
+    }
+
+    private Transport openTransport(final String host, final int port) throws IOException {
+        if (address.isSerial()) {
+            return new SerialTransport(address.getTarget(), address.getBaud());
+        }
+        return new TcpTransport(host, port);
     }
 
     /**

@@ -183,7 +183,10 @@ public final class Simulator implements Closeable {
         private final File firmware;
         private final Deque<String> errors = new ArrayDeque<>();
         private int users;
+        // Both objects are complete before they are assigned and are only read afterwards.
+        @SuppressWarnings("java:S3077")
         private volatile Process process;
+        @SuppressWarnings("java:S3077")
         private volatile JSONObject ready;
         private BoardException startFailure;
 

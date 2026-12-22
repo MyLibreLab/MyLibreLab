@@ -52,11 +52,12 @@ final class FirmataConnection implements BoardConnection {
     private static final int FIRMWARE = 0x79;
     private static final int SAMPLING_INTERVAL = 0x7A;
     private static final int NONE = 0x7F;
+    private static final String ANALOG = "analog";
 
     private static final int INPUT = 0;
     private static final int PULLUP = 11;
     private static final Map<String, Integer> MODES =
-            Map.of("input", INPUT, "output", 1, "analog", 2, "pwm", 3, "pullup", PULLUP);
+            Map.of("input", INPUT, "output", 1, ANALOG, 2, "pwm", 3, "pullup", PULLUP);
     private static final Map<Integer, Integer> EMPTY = Map.of();
 
     private static final long SECOND = 1_000_000_000L;
@@ -136,19 +137,9 @@ final class FirmataConnection implements BoardConnection {
         TreeSet<Integer> inputPorts = new TreeSet<>();
         for (Signal signal : description.getSignals()) {
             int pin = pinNumber(signal.getPin());
-            Integer mode = MODES.get(signal.getMode());
-            Map<Integer, Integer> supported = pin < 0 || pin >= capabilities.size() ? EMPTY : capabilities.get(pin);
-            boolean oldPullup = mode != null && mode == PULLUP && !supported.containsKey(PULLUP);
-            if (mode == null || !supported.containsKey(oldPullup ? (Integer) INPUT : mode)) {
-                throw new BoardException(BoardException.SETTINGS,
-                        "The pin " + signal.getPin() + " of this board can't be used as " + signal.getMode() + ".");
-            }
+            setMode(signal, pin);
             pins.put(signal.getName(), pin);
-            send(PIN_MODE, pin, oldPullup ? INPUT : mode);
-            if (oldPullup) {
-                send(DIGITAL_VALUE, pin, 1);
-            }
-            if ("analog".equals(signal.getMode())) {
+            if (ANALOG.equals(signal.getMode())) {
                 send(REPORT_ANALOG | analogChannels[pin], 1);
             } else if (!signal.isInput()) {
                 inputPorts.add(pin / 8);
@@ -156,6 +147,20 @@ final class FirmataConnection implements BoardConnection {
         }
         for (int port : inputPorts) {
             send(REPORT_DIGITAL | port, 1);
+        }
+    }
+
+    private void setMode(final Signal signal, final int pin) throws IOException, BoardException {
+        Integer mode = MODES.get(signal.getMode());
+        Map<Integer, Integer> supported = pin < 0 || pin >= capabilities.size() ? EMPTY : capabilities.get(pin);
+        boolean oldPullup = mode != null && mode == PULLUP && !supported.containsKey(PULLUP);
+        if (mode == null || !supported.containsKey(oldPullup ? (Integer) INPUT : mode)) {
+            throw new BoardException(BoardException.SETTINGS,
+                    "The pin " + signal.getPin() + " of this board can't be used as " + signal.getMode() + ".");
+        }
+        send(PIN_MODE, pin, oldPullup ? INPUT : mode);
+        if (oldPullup) {
+            send(DIGITAL_VALUE, pin, 1);
         }
     }
 
@@ -198,7 +203,7 @@ final class FirmataConnection implements BoardConnection {
         }
         for (Signal signal : description.getSignals()) {
             Integer pin = pins.get(signal.getName());
-            if (!signal.isInput() && !"analog".equals(signal.getMode()) && knownPorts[pin / 8]) {
+            if (!signal.isInput() && !ANALOG.equals(signal.getMode()) && knownPorts[pin / 8]) {
                 values.put(signal.getName(), (ports[pin / 8] >> pin % 8 & 1) == 1);
             }
         }
@@ -208,7 +213,7 @@ final class FirmataConnection implements BoardConnection {
     private void write(final String name, final Object value) throws IOException {
         int pin = pins.get(name);
         if (value instanceof Boolean) {
-            send(DIGITAL_VALUE, pin, (Boolean) value ? 1 : 0);
+            send(DIGITAL_VALUE, pin, Boolean.TRUE.equals(value) ? 1 : 0);
         } else {
             int resolution = capabilities.get(pin).get(MODES.get("pwm"));
             int raw = (int) Math.rint(((Number) value).doubleValue() * ((1 << resolution) - 1));
@@ -257,14 +262,23 @@ final class FirmataConnection implements BoardConnection {
                 analogChannels = java.util.Arrays.copyOfRange(bytes, 2, bytes.length - 1);
             }
         } else if ((command & 0xF0) == DIGITAL_PORT) {
-            ports[command & 0x0F] = bytes[1] | bytes[2] << 7;
+            ports[command & 0x0F] = number(bytes);
             knownPorts[command & 0x0F] = true;
         } else if ((command & 0xF0) == ANALOG_VALUE && ready) {
-            for (Signal signal : description.getSignals()) {
-                Integer pin = pins.get(signal.getName());
-                if (pin != null && "analog".equals(signal.getMode()) && analogChannels[pin] == (command & 0x0F)) {
-                    values.put(signal.getName(), bytes[1] | bytes[2] << 7);
-                }
+            storeAnalog(command & 0x0F, number(bytes));
+        }
+    }
+
+    /** Returns the 14 bits of a message with two values of 7 bits. */
+    private static int number(final byte[] bytes) {
+        return bytes[1] & 0x7F | (bytes[2] & 0x7F) << 7;
+    }
+
+    private void storeAnalog(final int channel, final int value) {
+        for (Signal signal : description.getSignals()) {
+            Integer pin = pins.get(signal.getName());
+            if (pin != null && ANALOG.equals(signal.getMode()) && analogChannels[pin] == channel) {
+                values.put(signal.getName(), value);
             }
         }
     }
@@ -272,12 +286,15 @@ final class FirmataConnection implements BoardConnection {
     private static List<Map<Integer, Integer>> parseCapabilities(final byte[] bytes) {
         List<Map<Integer, Integer>> result = new ArrayList<>();
         Map<Integer, Integer> pin = new HashMap<>();
-        for (int i = 2; i < bytes.length - 1; i++) {
+        int i = 2;
+        while (i < bytes.length - 1) {
             if (bytes[i] == NONE) {
                 result.add(pin);
                 pin = new HashMap<>();
+                i++;
             } else {
-                pin.put((int) bytes[i], (int) bytes[++i]);
+                pin.put((int) bytes[i], (int) bytes[i + 1]);
+                i += 2;
             }
         }
         return result;

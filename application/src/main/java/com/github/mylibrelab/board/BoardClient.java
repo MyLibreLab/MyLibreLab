@@ -226,21 +226,8 @@ public final class BoardClient implements Closeable {
 
     private void run() {
         try {
-            while (!closed) {
-                try (BoardConnection connection = connector.open(this::setStatus)) {
-                    exchange(connection);
-                } catch (IOException e) {
-                    lost(e.getMessage());
-                    if (!closed) {
-                        connector.check();
-                    }
-                } catch (BoardException e) {
-                    lost(e.getMessage());
-                    if (e.isPermanent()) {
-                        fail();
-                        return;
-                    }
-                }
+            while (!closed && !failed) {
+                connect();
                 Thread.sleep(RETRY_MILLIS);
             }
         } catch (BoardException e) {
@@ -248,6 +235,7 @@ public final class BoardClient implements Closeable {
             fail();
         } catch (InterruptedException e) {
             Logger.debug("The connection to the board was closed");
+            Thread.currentThread().interrupt();
         } catch (RuntimeException e) {
             Logger.error(e, "The connection to the board failed");
             lost("Internal error: " + e);
@@ -256,6 +244,23 @@ public final class BoardClient implements Closeable {
             connector.close();
             synchronized (lock) {
                 connected = false;
+            }
+        }
+    }
+
+    /** Works with a connection until it is lost. */
+    private void connect() throws InterruptedException, BoardException {
+        try (BoardConnection connection = connector.open(this::setStatus)) {
+            exchange(connection);
+        } catch (IOException e) {
+            lost(e.getMessage());
+            if (!closed) {
+                connector.check();
+            }
+        } catch (BoardException e) {
+            lost(e.getMessage());
+            if (e.isPermanent()) {
+                throw e;
             }
         }
     }

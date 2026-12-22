@@ -45,6 +45,7 @@ import net.miginfocom.swing.MigLayout;
  */
 public final class BoardDialog extends JDialog {
 
+    private static final String WIDE = "span 2, growx";
     private static final long serialVersionUID = 1L;
     private static final String[] CONNECTIONS = {"simulator", "simulator:firmata", "simulator:uart",
             "link://127.0.0.1:19102", "firmata://COM5?baud=57600", "uart://COM5?baud=38400"};
@@ -81,7 +82,7 @@ public final class BoardDialog extends JDialog {
         plant.setText(settings.plant);
         firmware.setText(settings.firmware);
         pyvsm.setText(settings.pyvsm);
-        pins.setText(settings.pins.replaceAll("\\s*;\\s*", "\n"));
+        pins.setText(BoardSettings.joinPins(settings.pins, "\n"));
         message.setEditable(false);
         message.setLineWrap(true);
         message.setWrapStyleWord(true);
@@ -110,14 +111,14 @@ public final class BoardDialog extends JDialog {
     private void createContent() {
         JPanel form = new JPanel(new MigLayout("fillx, wrap 3", "[190::, shrink 0, fill][grow, fill][]", "[]"));
         form.add(new JLabel(Resources.getString("board.connection")));
-        form.add(connection, "span 2, growx");
+        form.add(connection, WIDE);
         addFile(form, "board.plant", plant, "PyVSM (*.json)", "json");
         addFile(form, "board.firmware", firmware, "Firmware (*.hex, *.elf)", "hex", "elf");
         addFile(form, "board.pyvsm", pyvsm, null);
         form.add(new JLabel(Resources.getString("board.pins")), "top");
         JScrollPane pinPane = new JScrollPane(pins);
         pins.setToolTipText(Resources.getString("board.pins.tip"));
-        form.add(pinPane, "span 2, growx");
+        form.add(pinPane, WIDE);
         form.add(new JLabel(Resources.getString("board.signals")), "top");
         signals.setColumnIdentifiers(new Object[] {Resources.getString("board.signal.name"),
                 Resources.getString("board.signal.direction"), Resources.getString("board.signal.type"),
@@ -126,7 +127,7 @@ public final class BoardDialog extends JDialog {
         table.setPreferredSize(new Dimension(560, 180));
         form.add(table, "span 2, grow, push");
         form.add(new JLabel());
-        form.add(new JScrollPane(message), "span 2, growx");
+        form.add(new JScrollPane(message), WIDE);
 
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
         read.addActionListener(e -> readDescription());
@@ -175,7 +176,7 @@ public final class BoardDialog extends JDialog {
         result.plant = plant.getText().trim();
         result.firmware = firmware.getText().trim();
         result.pyvsm = pyvsm.getText().trim();
-        result.pins = pins.getText().trim().replaceAll("\\s*[;\\r\\n]+\\s*", "; ");
+        result.pins = BoardSettings.joinPins(pins.getText(), "; ");
         result.description = description;
         return result;
     }

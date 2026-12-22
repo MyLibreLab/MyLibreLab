@@ -48,7 +48,7 @@ Two elements with the same plant share one simulator. Use one with `simulator:fi
 3. Replace `simulator:firmata` by `firmata://COM5?baud=57600`, or `simulator:uart` by `uart://COM5?baud=38400`, with your port and baud rate.
 4. Remove the second element with the connection `simulator`. The real circuit takes its place.
 
-Check voltages, currents and what the outputs do when the connection is lost: the outputs of a board with StandardFirmata keep their last value. The diagram cannot switch anything off then.
+Check voltages, currents and what the outputs do when the connection is lost: the outputs of a board with StandardFirmata keep their last value. The diagram cannot switch anything off then. Stopping the diagram normally switches the outputs of a Firmata board off.
 
 ## Create a standalone program
 

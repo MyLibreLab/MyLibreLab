@@ -22,13 +22,17 @@ package com.github.mylibrelab.board;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.Arrays;
 import java.util.function.Consumer;
+import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.Nullable;
 
 /**
- * The settings of a board in a diagram.
+ * The settings of a board in a diagram. They are plain values which the element and its dialog
+ * exchange; they are checked when they are used.
  */
+@SuppressWarnings("java:S1104")
 public final class BoardSettings {
 
     /** The connection, see {@link BoardAddress}. */
@@ -117,6 +121,14 @@ public final class BoardSettings {
         try (BoardConnector connector = used.createConnector(); BoardConnection board = connector.open(progress)) {
             return board.getDescription();
         }
+    }
+
+    /**
+     * Returns a list of pins with another separator and without empty entries.
+     */
+    static String joinPins(final String pins, final String separator) {
+        return Arrays.stream(pins.split("[;\\r\\n]")).map(String::strip).filter(pin -> !pin.isEmpty())
+                .collect(Collectors.joining(separator));
     }
 
     private File resolve(final String name) {

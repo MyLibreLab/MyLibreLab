@@ -1,0 +1,43 @@
+/* @TITLE@
+ * Created by MyLibreLab for the ATmega328P at 16 MHz. Changes are lost when it is created again.
+ * Compile: avr-gcc -mmcu=atmega328p -DF_CPU=16000000UL -Os -std=gnu11 program.c -o program.elf -lm
+ */
+#include <avr/interrupt.h>
+#include <avr/io.h>
+#include <math.h>
+#include <stdbool.h>
+#include <stdint.h>
+#include <util/atomic.h>
+
+#define UNUSED __attribute__((unused))
+
+static volatile uint32_t milliseconds;
+ISR(TIMER0_COMPA_vect) { milliseconds++; }
+
+// Integers are limited to 32 bits like in the diagram, a division by zero gives the largest value.
+UNUSED static int32_t limit(int64_t v) { return v > INT32_MAX ? INT32_MAX : v < INT32_MIN ? INT32_MIN : (int32_t) v; }
+UNUSED static int32_t divide(int32_t a, int32_t b) {
+    return b != 0 ? limit((int64_t) a / b) : a > 0 ? INT32_MAX : a < 0 ? INT32_MIN : 0;
+}
+UNUSED static int32_t to_int(float v) {
+    return isnan(v) ? 0 : v >= 2147483648.0f ? INT32_MAX : v <= -2147483648.0f ? INT32_MIN : (int32_t) v;
+}
+UNUSED static uint8_t duty(float v) { return v >= 1 ? 255 : v > 0 ? (uint8_t) (v * 255 + 0.5f) : 0; }
+UNUSED static int32_t read_adc(uint8_t channel) {
+    ADMUX = (ADMUX & 0xF0) | channel;
+    ADCSRA |= _BV(ADSC);
+    while (ADCSRA & _BV(ADSC)) { }
+    return ADC;
+}
+
+@GLOBALS@
+int main(void) {
+@SETUP@    TCCR0A = _BV(WGM01); TCCR0B = _BV(CS01) | _BV(CS00); OCR0A = 249; TIMSK0 = _BV(OCIE0A); // 1 ms
+    sei();
+    for (;;) {
+        uint32_t now;
+        ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { now = milliseconds; }
+        (void) now;
+@CYCLE@
+    }
+}

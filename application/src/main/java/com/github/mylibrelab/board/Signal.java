@@ -173,8 +173,7 @@ public final class Signal {
                     return value;
                 }
                 break;
-            case INT:
-            case FLOAT:
+            case INT, FLOAT:
                 if (value instanceof Number && Double.isFinite(((Number) value).doubleValue())) {
                     double number = ((Number) value).doubleValue();
                     number = Math.max(json.optDouble("min", Double.NEGATIVE_INFINITY), number);

@@ -24,6 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
 import java.time.Duration;
+import java.util.concurrent.locks.LockSupport;
 import java.util.function.Predicate;
 
 import org.json.JSONArray;
@@ -61,7 +62,7 @@ class BoardClientTest {
         return assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
             BoardClient.Snapshot state = client.poll();
             while (!condition.test(state)) {
-                Thread.sleep(5);
+                LockSupport.parkNanos(5_000_000);
                 state = client.poll();
             }
             return state;
@@ -97,6 +98,10 @@ class BoardClientTest {
         }
     }
 
+    private static long count(final ScriptedServer server, final String value, final String key) {
+        return server.requests.stream().filter(request -> value.equals(request.optString(key))).count();
+    }
+
     private static long count(final ScriptedServer server, final String name) {
         return server.requests.stream().filter(r -> r.optJSONObject("set") != null && r.getJSONObject("set").has(name))
                 .count();
@@ -107,7 +112,12 @@ class BoardClientTest {
         try (ScriptedServer server = new ScriptedServer(0, this::reply);
                 BoardClient client = client(server.getPort())) {
             await(client, BoardClient.Snapshot::isConnected);
-            Thread.sleep(200);
+            long before = count(server, "exchange", "op");
+            assertTimeoutPreemptively(Duration.ofSeconds(20), () -> {
+                while (count(server, "exchange", "op") < before + 6) {
+                    LockSupport.parkNanos(5_000_000);
+                }
+            });
             byte[] bytes = (byte[]) client.poll().getValues().get("raw");
             assertTrue(bytes.length > 3, "only " + bytes.length);
         }
@@ -187,7 +197,7 @@ class BoardClientTest {
     }
 
     @Test
-    void aBoardWithoutAnswerIsNotConnected() throws IOException, BoardException, InterruptedException {
+    void aBoardWithoutAnswerIsNotConnected() throws IOException, BoardException {
         int port;
         try (ScriptedServer server = new ScriptedServer(0, this::reply)) {
             port = server.getPort();

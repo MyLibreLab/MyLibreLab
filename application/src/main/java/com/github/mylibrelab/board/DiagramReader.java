@@ -21,9 +21,11 @@
 package com.github.mylibrelab.board;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 import VisualLogic.Draht;
 import VisualLogic.Element;
@@ -88,10 +90,12 @@ final class DiagramReader {
      * Returns the last two folders, which identify an element of the library.
      */
     static String kind(final String path) {
-        String[] parts = path.replace('\\', '/').replaceAll("^/+|/+$", "").split("/");
-        int count = parts.length;
-        return count < 2 || "CircuitElements".equals(parts[count - 2]) ? parts[count - 1]
-                : parts[count - 2] + "/" + parts[count - 1];
+        List<String> parts = Arrays.stream(path.replace('\\', '/').split("/")).filter(part -> !part.isEmpty())
+                .collect(Collectors.toList());
+        int count = parts.size();
+        return String.join("/",
+                parts.subList(count < 2 || "CircuitElements".equals(parts.get(count - 2)) ? Math.max(0, count - 1)
+                        : count - 2, count));
     }
 
     private static Diagram.Type type(final int dataType) {

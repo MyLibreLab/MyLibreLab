@@ -223,7 +223,7 @@ class AvrProgramTest {
     }
 
     @Test
-    void writingToABoardNeedsAPortChosenByTheUser(@TempDir final Path folder) throws Exception {
+    void writingToABoardNeedsAPortChosenByTheUser(@TempDir final Path folder) {
         AvrToolchain toolchain = new AvrToolchain(Map.of("PATH", ""));
         for (String port : new String[] {null, "", " "}) {
             assertTrue(assertThrows(BoardException.class,

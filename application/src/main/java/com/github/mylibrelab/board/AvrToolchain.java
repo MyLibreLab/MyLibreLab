@@ -22,12 +22,14 @@ package com.github.mylibrelab.board;
 
 import java.io.File;
 import java.io.IOException;
+import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
 /**
@@ -113,17 +115,14 @@ final class AvrToolchain {
      * @throws BoardException if it fails. The message contains its output.
      */
     static String run(final List<String> command, final File folder) throws IOException, BoardException {
-        File log = File.createTempFile("mylibrelab", ".log");
+        Process process = new ProcessBuilder(command).directory(folder).redirectErrorStream(true).start();
         try {
-            Process process =
-                    new ProcessBuilder(command).directory(folder).redirectErrorStream(true).redirectOutput(log).start();
             process.getOutputStream().close();
-            boolean ended = process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS);
-            String output = new String(Files.readAllBytes(log.toPath()), StandardCharsets.UTF_8);
-            if (!ended) {
-                process.destroy();
+            CompletableFuture<String> text = CompletableFuture.supplyAsync(() -> read(process.getInputStream()));
+            if (!process.waitFor(TIMEOUT_SECONDS, TimeUnit.SECONDS)) {
                 throw new BoardException(BoardException.NO_ANSWER, command.get(0) + " didn't end.");
             }
+            String output = text.join();
             if (process.exitValue() != 0) {
                 throw new BoardException(BoardException.SETTINGS,
                         new File(command.get(0)).getName() + " failed:\n" + output.trim());
@@ -133,7 +132,15 @@ final class AvrToolchain {
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted", e);
         } finally {
-            Files.deleteIfExists(log.toPath());
+            process.destroy();
+        }
+    }
+
+    private static String read(final InputStream stream) {
+        try {
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        } catch (IOException e) {
+            return e.toString();
         }
     }
 

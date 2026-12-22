@@ -86,22 +86,9 @@ final class UartConnection implements BoardConnection {
 
     @Override
     public State exchange(final Map<String, Object> changed) throws IOException, BoardException {
-        long now = System.nanoTime();
-        String poll = description.getUart().optString("poll");
-        if (!poll.isEmpty() && now - lastPoll >= description.getUart().optDouble("poll_s", 0) * 1e9) {
-            lastPoll = now;
-            transport.write(poll.getBytes(StandardCharsets.US_ASCII));
-        }
+        poll();
         inputs.putAll(changed);
-        java.io.ByteArrayOutputStream commands = new java.io.ByteArrayOutputStream();
-        for (Signal signal : description.getSignals()) {
-            if (signal.isInput() && changed.containsKey(signal.getName()) && signal.getUart() != null) {
-                append(commands, signal.getUart().getJSONArray("sinks"), changed.get(signal.getName()));
-            }
-        }
-        if (commands.size() > 0) {
-            transport.write(commands.toByteArray());
-        }
+        sendCommands(changed);
         byte[] data = transport.read(1);
         receive(data);
         Map<String, Object> result = new LinkedHashMap<>(values);
@@ -119,6 +106,28 @@ final class UartConnection implements BoardConnection {
                     "The board sends no lines which match the description. Check the firmware and the baud rate.");
         }
         return new State(result, (System.nanoTime() - opened) / 1e9, "");
+    }
+
+    /** Asks a firmware which doesn't send its values on its own. */
+    private void poll() throws IOException {
+        long now = System.nanoTime();
+        String poll = description.getUart().optString("poll");
+        if (!poll.isEmpty() && now - lastPoll >= description.getUart().optDouble("poll_s", 0) * 1e9) {
+            lastPoll = now;
+            transport.write(poll.getBytes(StandardCharsets.US_ASCII));
+        }
+    }
+
+    private void sendCommands(final Map<String, Object> changed) throws IOException {
+        java.io.ByteArrayOutputStream commands = new java.io.ByteArrayOutputStream();
+        for (Signal signal : description.getSignals()) {
+            if (signal.isInput() && changed.containsKey(signal.getName()) && signal.getUart() != null) {
+                append(commands, signal.getUart().getJSONArray("sinks"), changed.get(signal.getName()));
+            }
+        }
+        if (commands.size() > 0) {
+            transport.write(commands.toByteArray());
+        }
     }
 
     private void append(final java.io.ByteArrayOutputStream commands, final JSONArray sinks, final Object value) {

@@ -39,21 +39,25 @@ import org.json.JSONObject;
  */
 public final class BoardDescription {
 
+    private static final String PWM = "pwm";
     /** The pin modes of a pin list, see {@link #ofPins(String)}. */
-    private static final List<String> MODES = List.of("output", "input", "pullup", "analog", "pwm");
+    private static final List<String> MODES = List.of("output", "input", "pullup", "analog", PWM);
     private static final Pattern PIN = Pattern.compile("([^:]+):\\s*(\\w+)\\s+(\\w+)");
     private static final String FORMAT = "board-link-description/";
+    private static final String KEY_FORMAT = "format";
+    private static final String KEY_SIGNALS = "signals";
+    private static final String KEY_DESCRIPTION = "description";
 
     private final JSONObject json;
     private final List<Signal> signals;
 
     BoardDescription(final JSONObject json) throws BoardException {
         this.json = json;
-        if (!json.optString("format").startsWith(FORMAT)) {
+        if (!json.optString(KEY_FORMAT).startsWith(FORMAT)) {
             throw new BoardException(BoardException.SETTINGS, "This isn't the description of a board.");
         }
         List<Signal> list = new ArrayList<>();
-        JSONArray items = json.optJSONArray("signals");
+        JSONArray items = json.optJSONArray(KEY_SIGNALS);
         for (int i = 0; items != null && i < items.length(); i++) {
             Signal signal = new Signal(items.getJSONObject(i));
             for (Signal other : list) {
@@ -76,7 +80,7 @@ public final class BoardDescription {
     public static BoardDescription parse(final String text) throws BoardException {
         try {
             return new BoardDescription(
-                    text.isBlank() ? new JSONObject().put("format", FORMAT + 1) : new JSONObject(text));
+                    text.isBlank() ? new JSONObject().put(KEY_FORMAT, FORMAT + 1) : new JSONObject(text));
         } catch (JSONException e) {
             throw new BoardException(BoardException.SETTINGS,
                     "The description of the board is damaged: " + e.getMessage());
@@ -111,16 +115,16 @@ public final class BoardDescription {
             }
             used.add(pin);
             JSONObject signal = new JSONObject().put("name", matcher.group(1).trim()).put("pin", pin).put("mode", mode);
-            boolean written = "output".equals(mode) || "pwm".equals(mode);
+            boolean written = "output".equals(mode) || PWM.equals(mode);
             signal.put("direction", written ? "in" : "out").put("type", "bool");
-            if ("pwm".equals(mode)) {
-                signal.put("type", "float").put("min", 0).put("max", 1).put("description", "Duty cycle 0..1");
+            if (PWM.equals(mode)) {
+                signal.put("type", "float").put("min", 0).put("max", 1).put(KEY_DESCRIPTION, "Duty cycle 0..1");
             } else if ("analog".equals(mode)) {
-                signal.put("type", "int").put("description", "Reading of the analog to digital converter");
+                signal.put("type", "int").put(KEY_DESCRIPTION, "Reading of the analog to digital converter");
             }
             signals.put(signal);
         }
-        return new BoardDescription(new JSONObject().put("format", FORMAT + 1).put("signals", signals));
+        return new BoardDescription(new JSONObject().put(KEY_FORMAT, FORMAT + 1).put(KEY_SIGNALS, signals));
     }
 
     /**
@@ -136,7 +140,7 @@ public final class BoardDescription {
     public BoardDescription withSignals(final List<Signal> others) throws BoardException {
         JSONArray array = new JSONArray();
         others.forEach(signal -> array.put(signal.toJson()));
-        return new BoardDescription(new JSONObject(json.toString()).put("signals", array));
+        return new BoardDescription(new JSONObject(json.toString()).put(KEY_SIGNALS, array));
     }
 
     /**
@@ -197,32 +201,36 @@ public final class BoardDescription {
             throws BoardException {
         JSONArray merged = new JSONArray();
         for (boolean input : new boolean[] {false, true}) {
-            List<Signal> old = signals.stream().filter(s -> s.isInput() == input).collect(Collectors.toList());
-            int last = old.size() - 1;
-            while (last >= 0 && !used.contains(old.get(last))) {
-                last--;
-            }
-            for (int i = 0; i < old.size(); i++) {
-                Signal signal = old.get(i);
-                Signal found = latest.find(signal.getName(), input);
-                if (found != null && found.getType() != signal.getType() && used.contains(signal)) {
-                    throw new BoardException(BoardException.SETTINGS, "The type of " + signal.getName()
-                            + " has changed. Remove its wire before the description is updated.");
-                }
-                if (found != null) {
-                    merged.put(found.toJson());
-                } else if (i <= last) {
-                    merged.put(
-                            new JSONObject(signal.toJson().toString()).put("description", "does not exist any more"));
-                }
-            }
+            keepPlaces(latest, used, input, merged);
             for (Signal signal : latest.signals) {
                 if (signal.isInput() == input && find(signal.getName(), input) == null) {
                     merged.put(signal.toJson());
                 }
             }
         }
-        return new BoardDescription(new JSONObject(latest.json.toString()).put("signals", merged));
+        return new BoardDescription(new JSONObject(latest.json.toString()).put(KEY_SIGNALS, merged));
+    }
+
+    private void keepPlaces(final BoardDescription latest, final Collection<Signal> used, final boolean input,
+            final JSONArray merged) throws BoardException {
+        List<Signal> old = signals.stream().filter(s -> s.isInput() == input).collect(Collectors.toList());
+        int last = old.size() - 1;
+        while (last >= 0 && !used.contains(old.get(last))) {
+            last--;
+        }
+        for (int i = 0; i < old.size(); i++) {
+            Signal signal = old.get(i);
+            Signal found = latest.find(signal.getName(), input);
+            if (found != null && found.getType() != signal.getType() && used.contains(signal)) {
+                throw new BoardException(BoardException.SETTINGS, "The type of " + signal.getName()
+                        + " has changed. Remove its wire before the description is updated.");
+            }
+            if (found != null) {
+                merged.put(found.toJson());
+            } else if (i <= last) {
+                merged.put(new JSONObject(signal.toJson().toString()).put(KEY_DESCRIPTION, "does not exist any more"));
+            }
+        }
     }
 
     /**

@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -37,9 +38,9 @@ final class PyVsmLocator {
 
     /** The name of the environment variable with the folder or program of PyVSM. */
     static final String HOME = "PYVSM_HOME";
+    private static final String PROGRAM = "pyvsm";
     private static final String MODULE = "pyvsm/__main__.py";
     private static final String BOARD_LINK = "pyvsm/link/__init__.py";
-    private static final Pattern PROGRAM = Pattern.compile("pyvsm(-.*(windows|linux|macos).*)?(\\.exe)?");
 
     /**
      * How PyVSM is started.
@@ -86,17 +87,45 @@ final class PyVsmLocator {
         if (!home.isBlank()) {
             return chosen(home.trim(), HOME);
         }
+        Command found = nextToMyLibreLab();
+        if (found == null) {
+            found = onPath();
+        }
+        if (found == null) {
+            throw new BoardException(BoardException.SIMULATOR,
+                    "PyVSM was not found. Searched for: " + String.join(", ", tried)
+                            + ". Get it from https://github.com/Foadsf/pyvsm and set " + HOME
+                            + " or the property \"PyVSM\" of the element to its folder or program.");
+        }
+        return found;
+    }
+
+    @Nullable
+    private Command nextToMyLibreLab() throws BoardException {
         for (File base : bases) {
             for (File folder = base.getAbsoluteFile(); folder != null; folder = folder.getParentFile()) {
-                File checkout = new File(folder, "pyvsm");
+                File checkout = new File(folder, PROGRAM);
                 if (new File(checkout, BOARD_LINK).isFile()) {
                     return checkout(checkout);
                 }
             }
             tried.add("a folder pyvsm next to " + base);
         }
+        return null;
+    }
+
+    /** Accepts pyvsm, pyvsm.exe and the portable binaries such as pyvsm-0.2.0-windows-x64.exe. */
+    private static boolean isProgram(final String fileName) {
+        String name = fileName.toLowerCase(Locale.ROOT);
+        return PROGRAM.equals(name) || "pyvsm.exe".equals(name)
+                || name.startsWith("pyvsm-") && !name.startsWith("pyvsm-workbench")
+                        && Stream.of("windows", "linux", "macos").anyMatch(name::contains);
+    }
+
+    @Nullable
+    private Command onPath() {
         for (File folder : path()) {
-            File[] programs = folder.listFiles((dir, name) -> PROGRAM.matcher(name.toLowerCase(Locale.ROOT)).matches());
+            File[] programs = folder.listFiles((dir, name) -> isProgram(name));
             for (File program : programs == null ? new File[0] : programs) {
                 if (program.isFile() && program.canExecute()) {
                     return new Command(List.of(program.getPath()), null);
@@ -104,10 +133,7 @@ final class PyVsmLocator {
             }
         }
         tried.add("a program pyvsm on the PATH");
-        throw new BoardException(BoardException.SIMULATOR,
-                "PyVSM was not found. Searched for: " + String.join(", ", tried)
-                        + ". Get it from https://github.com/Foadsf/pyvsm and set " + HOME
-                        + " or the property \"PyVSM\" of the element to its folder or program.");
+        return null;
     }
 
     private Command chosen(final String location, final String origin) throws BoardException {
@@ -132,7 +158,7 @@ final class PyVsmLocator {
             throw new BoardException(BoardException.SIMULATOR, "PyVSM in " + folder
                     + " needs Python 3.10 or newer, but there is no python on the PATH.");
         }
-        return new Command(List.of(python.getPath(), "-m", "pyvsm"), folder);
+        return new Command(List.of(python.getPath(), "-m", PROGRAM), folder);
     }
 
     @Nullable
