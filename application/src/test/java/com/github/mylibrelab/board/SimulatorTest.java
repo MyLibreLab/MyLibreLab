@@ -239,7 +239,7 @@ abstract class SimulatorTest {
         AvrToolchain toolchain = new AvrToolchain(System.getenv());
         File hex;
         try {
-            hex = toolchain.compile(AvrProgram.generate(AvrProgramTest.panel(), "Test"),
+            hex = toolchain.compile(BoardProgram.generate(BoardProgramTest.panel(), "Test").text(),
                     temporary.resolve("program").toFile());
         } catch (BoardException e) {
             throw e.getMessage().contains("PATH") ? missing(e.getMessage()) : e;

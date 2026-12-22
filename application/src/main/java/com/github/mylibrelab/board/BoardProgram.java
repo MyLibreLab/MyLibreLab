@@ -28,7 +28,6 @@ import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -38,7 +37,7 @@ import java.util.stream.Collectors;
 import org.jetbrains.annotations.Nullable;
 
 /**
- * Translates a diagram into a C program for the ATmega328P (Arduino Uno and Nano).
+ * Translates a diagram into a C program for a controller, see {@link ProgramTarget}.
  *
  * <p>
  * The program repeats a cycle: it reads the inputs, evaluates all elements in the order of the data
@@ -46,7 +45,7 @@ import org.jetbrains.annotations.Nullable;
  * leaves
  * something out silently.
  */
-final class AvrProgram {
+final class BoardProgram {
 
     private static final String NODE = "Node";
     private static final String DELAY = "CounterTimer/Delay";
@@ -54,38 +53,31 @@ final class AvrProgram {
     private static final String INT_CONST = "Numerik/IntConst";
     private static final String INT2DBL = "Numerik/INT2DBL";
     private static final String DBL2INT = "Numerik/DBL2INT";
-    private static final String ANALOG = "analog";
     private static final String FALSE = "false";
     private static final Map<String, String> ARITHMETIC = Map.of("Numerik/addierer", "+", "Numerik/subtrahierer", "-",
             "Numerik/multiplizierer", "*", "Numerik/dividierer", "/");
     private static final Map<String, String> COMPARISONS =
             Map.of("Abfragen/isGleich", "==", "Abfragen/isGroesser", ">", "Abfragen/isGroesserGleich", ">=",
                     "Abfragen/isKleiner", "<", "Abfragen/isKleinerGleich", "<=");
-    /**
-     * The PWM pins: timer, output compare register, bits of the control register. Timer 0 counts the
-     * time.
-     */
-    private static final Map<String, String[]> PWM = Map.of("D9", new String[] {"1", "OCR1A", "COM1A1"}, "D10",
-            new String[] {"1", "OCR1B", "COM1B1"}, "D11", new String[] {"2", "OCR2A", "COM2A1"}, "D3",
-            new String[] {"2", "OCR2B", "COM2B1"});
-
-    /** The elements which a program can contain, for the documentation and error messages. */
-    static final String SUPPORTED = "Board (pins with the modes output, input, pullup, analog and pwm), Boolean Const, "
+    /** The elements which a program can contain besides the board, for the error messages. */
+    private static final String SUPPORTED = "Boolean Const, "
             + "And, Or, Nand, Nor, Xor, Nxor, Not, Const and Int Const, add, subtract, multiply, divide, Int2Dbl, Dbl2Int, "
             + "comparisons, Delay, nodes and decorations";
 
+    /** A program and the controller for which it was made. */
+    record Source(String text, ProgramTarget target) {}
+
     private final Diagram diagram;
+    private final ProgramTarget target;
     private final StringBuilder globals = new StringBuilder();
-    private final StringBuilder setup = new StringBuilder();
     private final StringBuilder inputs = new StringBuilder();
     private final StringBuilder logic = new StringBuilder();
     private final StringBuilder states = new StringBuilder();
     private final StringBuilder outputs = new StringBuilder();
-    private final Set<String> timers = new LinkedHashSet<>();
-    private boolean usesAdc;
 
-    private AvrProgram(final Diagram diagram) {
+    private BoardProgram(final Diagram diagram) throws BoardException {
         this.diagram = diagram;
+        this.target = ProgramTarget.of(findBoard().board);
     }
 
     /**
@@ -93,16 +85,17 @@ final class AvrProgram {
      *
      * @param diagram the diagram.
      * @param title a name for the comment at the beginning.
-     * @return the source.
+     * @return the source and its controller, which follows from the names of the pins.
      * @throws BoardException if the diagram contains something which isn't supported. The message names
      *         it.
      */
-    static String generate(final Diagram diagram, final String title) throws BoardException {
-        return new AvrProgram(diagram).generate(title);
+    static Source generate(final Diagram diagram, final String title) throws BoardException {
+        BoardProgram program = new BoardProgram(diagram);
+        return new Source(program.generate(title), program.target);
     }
 
     private static BoardException error(final String text) {
-        return new BoardException(BoardException.UNSUPPORTED, text);
+        return ProgramTarget.error(text);
     }
 
     private String generate(final String title) throws BoardException {
@@ -111,7 +104,9 @@ final class AvrProgram {
             if (isSupported(node)) {
                 used.add(node);
             } else if (diagram.hasWires(node) || !node.pins.isEmpty()) {
-                throw error("The element " + node + " can't run on the board. Supported are: " + SUPPORTED + ".");
+                throw error(
+                        "The element " + node + " can't run on the board. Supported are: Board (pins with the modes "
+                                + target.getModes() + "), " + SUPPORTED + ".");
             }
         }
         boards(findBoard());
@@ -120,10 +115,7 @@ final class AvrProgram {
                 evaluate(node);
             }
         }
-        for (String timer : timers) {
-            setup.append("1".equals(timer) ? "    TCCR1A |= _BV(WGM10); TCCR1B = _BV(CS11) | _BV(CS10);\n"
-                    : "    TCCR2A |= _BV(WGM20); TCCR2B = _BV(CS22);\n");
-        }
+        target.finishSetup();
         return source(title);
     }
 
@@ -208,68 +200,14 @@ final class AvrProgram {
     }
 
     private void readPin(final String name, final Signal signal) throws BoardException {
-        Pin pin = new Pin(signal);
-        if (ANALOG.equals(signal.getMode())) {
-            if (pin.channel < 0) {
-                throw error("The pin " + signal.getPin() + " has no analog input.");
-            }
-            usesAdc = true;
-            line(inputs, "UNUSED int32_t " + name + " = read_adc(" + pin.channel + ");", signal.getName());
-            return;
-        }
-        if ("pullup".equals(signal.getMode())) {
-            line(setup, pin.set("PORT"), signal.getName());
-        }
-        line(inputs, "UNUSED bool " + name + " = PIN" + pin.port + " & _BV(" + pin.bit + ");", signal.getName());
+        String type = ProgramTarget.ANALOG.equals(signal.getMode()) ? "int32_t" : "bool";
+        line(inputs, target.declare(globals, type, name, target.read(signal), true), signal.getName());
     }
 
     private void writePin(final Diagram.Node node, final int index, final Signal signal) throws BoardException {
-        Pin pin = new Pin(signal);
-        line(setup, pin.set("DDR"), signal.getName());
-        if ("pwm".equals(signal.getMode())) {
-            String[] timer = PWM.get(signal.getPin());
-            if (timer == null) {
-                throw error("Programs support PWM at D3, D9, D10 and D11, not at " + signal.getPin() + ".");
-            }
-            timers.add(timer[0]);
-            line(setup, "TCCR" + timer[0] + "A |= _BV(" + timer[2] + ");", "");
-            line(outputs, timer[1] + " = duty(" + input(node, index, Diagram.Type.FLOAT, "0") + ");",
-                    signal.getName());
-        } else {
-            line(outputs, "if (" + input(node, index, Diagram.Type.BOOL, FALSE) + ") " + pin.set("PORT") + " else PORT"
-                    + pin.port + " &= (uint8_t) ~_BV(" + pin.bit + ");", signal.getName());
-        }
-    }
-
-    /** The port of an Arduino pin. */
-    private static final class Pin {
-        final char port;
-        final int bit;
-        final int channel;
-
-        Pin(final Signal signal) throws BoardException {
-            String name = signal.getPin();
-            boolean analog = name.matches("A[0-7]");
-            int number = analog || name.matches("D(\\d|1[0-3])") ? Integer.parseInt(name.substring(1)) : -1;
-            if (number < 0 || signal.getMode().isEmpty()) {
-                throw error(
-                        "A program for the ATmega328P can't use the signal " + signal.getName() + " at \"" + name + "\""
-                                + ". It needs a pin D0 to D13 or A0 to A7 in the list of pins.");
-            }
-            if (analog && number > 5 && !ANALOG.equals(signal.getMode())) {
-                throw error("The pin " + name + " is an analog input only.");
-            }
-            channel = analog ? number : -1;
-            boolean portB = !analog && number >= 8;
-            char digital = portB ? 'B' : 'D';
-            port = analog ? 'C' : digital;
-            bit = portB ? number - 8 : number;
-        }
-
-        /** Returns the statement which sets the bit of the pin in a register. */
-        String set(final String register) {
-            return register + port + " |= _BV(" + bit + ");";
-        }
+        boolean pwm = ProgramTarget.PWM.equals(signal.getMode());
+        String value = input(node, index, pwm ? Diagram.Type.FLOAT : Diagram.Type.BOOL, pwm ? "0" : FALSE);
+        line(outputs, target.write(signal, value), signal.getName());
     }
 
     // ---------------------------------------------------------------- elements
@@ -373,7 +311,7 @@ final class AvrProgram {
     private void simple(final Diagram.Node node) throws BoardException {
         switch (node.kind) {
             case "Boolean/const":
-                assign(node, Diagram.Type.BOOL, String.valueOf(node.properties.get(0)));
+                constant(node, Diagram.Type.BOOL, String.valueOf(node.properties.get(0)));
                 break;
             case "Boolean/NOT":
                 assign(node, Diagram.Type.BOOL, "!" + input(node, 1, Diagram.Type.BOOL, FALSE));
@@ -383,10 +321,10 @@ final class AvrProgram {
                 if (Math.abs(value) > Float.MAX_VALUE || Double.isNaN(value)) {
                     throw error("The value of " + node + " is outside the range of the board.");
                 }
-                assign(node, Diagram.Type.FLOAT, number(value));
+                constant(node, Diagram.Type.FLOAT, number(value));
                 break;
             case INT_CONST:
-                assign(node, Diagram.Type.INT, node.properties.get(0) + "L");
+                constant(node, Diagram.Type.INT, node.properties.get(0) + "L");
                 break;
             case INT2DBL:
                 assign(node, Diagram.Type.FLOAT, "(float) " + input(node, 1, Diagram.Type.INT, "0"));
@@ -424,11 +362,10 @@ final class AvrProgram {
         String b = input(node, 2, Diagram.Type.OTHER, "0");
         String operator = ARITHMETIC.get(node.kind);
         if (type == Diagram.Type.FLOAT) {
-            assign(node, type, "(float) " + a + " " + operator + " (float) " + b);
-        } else if ("/".equals(operator)) {
-            assign(node, type, "divide(" + a + ", " + b + ")");
+            assign(node, type,
+                    "/".equals(operator) ? target.quotient(a, b) : "(float) " + a + " " + operator + " (float) " + b);
         } else {
-            assign(node, type, "limit((int64_t) " + a + " " + operator + " " + b + ")");
+            assign(node, type, target.calculate(operator, a, b));
         }
     }
 
@@ -446,8 +383,8 @@ final class AvrProgram {
         }
         for (Diagram.Wire wire : diagram.wires) {
             if (wire.source == node) {
-                line(logic, type.code + " " + name(node, wire.sourcePin) + " = " + String.join(" || ", sources) + ";",
-                        "node");
+                line(logic, target.declare(globals, type.code, name(node, wire.sourcePin),
+                        String.join(" || ", sources), false), "node");
             }
         }
     }
@@ -476,14 +413,18 @@ final class AvrProgram {
     }
 
     private void assign(final Diagram.Node node, final Diagram.Type type, final String expression) {
-        line(logic, "UNUSED " + type.code + " " + name(node, 0) + " = " + expression + ";", node.label);
+        line(logic, target.declare(globals, type.code, name(node, 0), expression, true), node.label);
+    }
+
+    private void constant(final Diagram.Node node, final Diagram.Type type, final String value) {
+        target.constant(globals, logic, type.code, name(node, 0), value, node.label);
     }
 
     private static String number(final double value) {
         return String.format(Locale.ROOT, "%.8ef", value);
     }
 
-    private static void line(final StringBuilder target, final String code, final String comment) {
+    static void line(final StringBuilder target, final String code, final String comment) {
         if (!code.isEmpty()) {
             target.append("    ").append(code);
             if (!comment.isBlank()) {
@@ -497,21 +438,17 @@ final class AvrProgram {
         Map<String, String> parts = new HashMap<>();
         parts.put("TITLE", title.replaceAll("[^\\x20-\\x7E]", "?").replace("*/", "* /").replace('\\', '/'));
         parts.put("GLOBALS", globals.toString().replaceAll("(?m)^ {4}", ""));
-        if (usesAdc) {
-            line(setup, "ADMUX = _BV(REFS0);", "reference: supply voltage");
-            line(setup, "ADCSRA = _BV(ADEN) | _BV(ADPS2) | _BV(ADPS1) | _BV(ADPS0);", "");
-        }
-        parts.put("SETUP", setup.toString());
+        parts.put("SETUP", target.setup.toString());
         parts.put("CYCLE", (inputs.toString() + logic + outputs + states).replaceAll("(?m)^", "    ").stripTrailing());
-        String result = template();
+        String result = template(target.getTemplate());
         for (Map.Entry<String, String> part : parts.entrySet()) {
             result = result.replace("@" + part.getKey() + "@", part.getValue());
         }
         return result;
     }
 
-    private static String template() {
-        try (InputStream stream = AvrProgram.class.getResourceAsStream("program.c.txt")) {
+    private static String template(final String name) {
+        try (InputStream stream = BoardProgram.class.getResourceAsStream(name)) {
             return new String(stream.readAllBytes(), StandardCharsets.US_ASCII).replace("\r\n", "\n");
         } catch (IOException e) {
             throw new UncheckedIOException(e);
