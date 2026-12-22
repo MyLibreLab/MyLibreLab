@@ -25,6 +25,8 @@ import java.io.File;
 import javax.swing.JFileChooser;
 import javax.swing.filechooser.FileView;
 
+import com.github.mylibrelab.project.ProjectType;
+
 /**
  * @author Carmelo
  */
@@ -306,9 +308,7 @@ public class DialogNewProject extends javax.swing.JDialog {
 
     private void Ok_btnActionPerformed(java.awt.event.ActionEvent evt) {
 
-        if (jCheckSPSProjekt.isSelected()) {
-            projectType = "SPS"; // NOI18N
-        }
+        projectType = jCheckSPSProjekt.isSelected() ? ProjectType.SPS : ProjectType.STANDARD;
         projectName = FinalProjectPath.getText();
         if (!new File(projectName).exists()) {
             result = true;
@@ -339,7 +339,7 @@ public class DialogNewProject extends javax.swing.JDialog {
     public static boolean result = false;
     public static boolean createMainVM = true;
     public static String mainVMFilename = "Main";
-    public static String projectType = "";
+    public static ProjectType projectType = ProjectType.STANDARD;
 
     // Variables declaration - do not modify
     private javax.swing.JButton ExploreFolder_btn;

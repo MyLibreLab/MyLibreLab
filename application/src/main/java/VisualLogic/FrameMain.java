@@ -46,6 +46,7 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URL;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -82,6 +83,12 @@ import javax.tools.ToolProvider;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.event.EventBus;
+import com.github.mylibrelab.project.OpenProjects;
+import com.github.mylibrelab.project.Project;
+import com.github.mylibrelab.project.ProjectListener;
+import com.github.mylibrelab.project.ProjectType;
+import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ProjectLinks;
 import com.github.mylibrelab.ui.UIUtil;
 import com.github.mylibrelab.ui.icons.AllIcons;
@@ -135,7 +142,18 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public JLabel layedLabel = new JLabel(""); // NOI18N
     public FrameErrorWarnings errorWarnings = new FrameErrorWarnings();
     public boolean frontMode = false;
-    public List<String> projects = new ArrayList<>();
+    private OpenProjects openProjects = new OpenProjects();
+    private final ProjectListener projectListener = new ProjectListener() {
+        @Override
+        public void projectOpened(Path directory) {
+            SwingUtilities.invokeLater(FrameMain.this::reloadProjectPanel);
+        }
+
+        @Override
+        public void projectClosed(Path directory) {
+            SwingUtilities.invokeLater(FrameMain.this::reloadProjectPanel);
+        }
+    };
     String driverPath;
     // public Console console= new Console();
     public List<Basis> desktop = new ArrayList<>();
@@ -151,9 +169,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         Basis basis = getActualBasis();
         if (basis.projectPath != null && basis.projectPath.length() > 0) {
 
-            ProjectProperties props = Tools.openProjectFile(new File(basis.projectPath));
-
-            if (props.projectType.equalsIgnoreCase("SPS")) { // NOI18N
+            if (isSpsProject(basis)) {
                 elementPaletteCircuit.init(this, basis, elementPath, "/CircuitElements/MCU/StackInterpreter/"); // NOI18N
                 elementPaletteFront.init(this, basis, elementPath, "/FrontElements/MCU/Interpreter"); // NOI18N
             } else {
@@ -161,6 +177,22 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 elementPaletteCircuit.init(this, basis, elementPath, "/CircuitElements"); // NOI18N
                 elementPaletteFront.init(this, basis, elementPath, "/FrontElements"); // NOI18N
             }
+        }
+    }
+
+    /**
+     * Whether the VM is part of a project for a programmable logic controller.
+     */
+    private boolean isSpsProject(Basis basis) {
+        if (basis.projectPath == null || basis.projectPath.isBlank()) {
+            return false;
+        }
+        try {
+            return Project.load(Path.of(basis.projectPath)).getType() == ProjectType.SPS;
+        } catch (IOException ex) {
+            org.tinylog.Logger.error(ex);
+            Tools.showMessage(this, ex.toString());
+            return false;
         }
     }
 
@@ -221,14 +253,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         + file.getName() + "\"")) {
             Tools.deleteDirectory(file);
 
-            if (node.getLevel() == 1) {
-                int pos = Collections.binarySearch(projects, file.getPath());
-                if (pos > -1) {
-                    projects.remove(pos);
-                }
+            if (node.getLevel() != 1 || !openProjects.close(file.toPath())) {
+                reloadProjectPanel();
             }
-
-            reloadProjectPanel();
         }
     }
 
@@ -250,22 +277,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     // String std = file.getParent() + "/" + frm.newName;
                     String std = file.getParent() + File.separator + DialogRename.newName;
 
-                    String newFilename = std;
+                    boolean renamed = file.renameTo(new File(std));
 
-                    String oldFilename = file.getAbsolutePath();
-
-                    file.renameTo(new File(std));
-
-                    if (node.getLevel() == 1) {
-                        int pos = Collections.binarySearch(projects, oldFilename);
-                        if (pos > -1) {
-                            projects.remove(pos);
-                            newFilename = new File(std).getAbsolutePath();
-                            projects.add(newFilename);
-                        }
+                    if (renamed && node.getLevel() == 1 && openProjects.close(file.toPath())) {
+                        openProjects.open(Path.of(std));
+                    } else {
+                        reloadProjectPanel();
                     }
-
-                    reloadProjectPanel();
                     /*
                      * node.setUserObject(new File(newFilename)); projectPalette1.jTree1.updateUI();
                      * projectPalette1.reloadFolder(node);
@@ -405,7 +423,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public void projectPaletteItemSelected(MyNode node) {
         String path = node.projectPath + node.relativePath;
 
-        if (Tools.isExecutableProject(new File(path).list())) {
+        if (Project.isExecutable(new File(path))) {
             openProject(new File(path));
             return;
         }
@@ -556,13 +574,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public void projectPaletteProjectClose(MyNode node) {
         if (node != null) {
             File file = new File(node.projectPath + node.relativePath);
-            String projectName = file.getPath();
-
-            int pos = Collections.binarySearch(projects, projectName);
-            if (pos > -1) {
-                projects.remove(pos);
-                reloadProjectPanel();
-            }
+            openProjects.close(file.toPath());
         }
     }
 
@@ -637,11 +649,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                             "Do you really want to delete the Project and Remove all Project Files from disc ? :")
                             + " \"" + file.getName() + "\"")) {
                 if (Tools.deleteDirectory(file)) {
-                    int pos = Collections.binarySearch(projects, file.getPath());
-                    if (pos > -1) {
-                        projects.remove(pos);
-                        reloadProjectPanel();
-                    }
+                    openProjects.close(file.toPath());
                 }
             }
         }
@@ -651,7 +659,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         if (node != null) {
             File file = new File(node.projectPath + node.relativePath);
 
-            if (Tools.isExecutableProject(file.list())) {
+            if (Project.isExecutable(file)) {
                 return;
             }
 
@@ -796,7 +804,12 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         // String fileName = getUserURL().getFile() + "/projects.file";
         String fileName = getUserDirectory() + File.separator + "projects.file";
-        Tools.saveProjectsFile(new File(fileName), projects);
+        try {
+            openProjects.save(Path.of(fileName));
+        } catch (IOException ex) {
+            org.tinylog.Logger.error(ex);
+            Tools.showMessage(this, ex.toString());
+        }
 
         if (closeAllVms()) {
             System.exit(Tools.appResult);
@@ -1429,23 +1442,21 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         }
 
-        List<String> projectsX = Tools.loadProjectsFile(new File(fileName));
+        try {
+            openProjects = OpenProjects.load(Path.of(fileName));
+        } catch (IOException ex) {
+            org.tinylog.Logger.error(ex);
+            Tools.showMessage(ex.toString());
+        }
 
-        // ArrayList<String> projects = new ArrayList<>();
-        projects = new ArrayList<>();
-
+        // The examples are always the ones of the current elements directory.
         String vms = "VirtualMachines";
-
-        // projects.add(new File(elementPath + "/" + vms).getAbsolutePath());
-        projects.add(new File(elementPath + File.separator + vms).getAbsolutePath());
-
-        for (String project : projectsX) {
-            File f = new File(project);
-
-            if (!f.getName().equalsIgnoreCase(vms)) {
-                projects.add(f.getAbsolutePath());
+        for (Path directory : openProjects.getDirectories()) {
+            if (directory.endsWith(vms)) {
+                openProjects.close(directory);
             }
         }
+        openProjects.open(Path.of(elementPath, vms));
 
         handleUserElementDirectory();
 
@@ -1623,6 +1634,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         // jPanelElementPalette.add(elementPaletteFront);
 
         reloadProjectPanel();
+        EventBus.get(ProjectListener.TOPIC).subscribe(projectListener);
 
         startButtonHandler();
 
@@ -1753,8 +1765,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 if (basis != null) {
                     if (basis.projectPath.trim().length() > 0) {
-                        ProjectProperties props = Tools.openProjectFile(new File(basis.projectPath));
-                        jButtonDebug_K.setEnabled(!props.projectType.equalsIgnoreCase("SPS"));
+                        jButtonDebug_K.setEnabled(!isSpsProject(basis));
                     }
                 }
 
@@ -1945,9 +1956,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         saveProjectPanelStatus();
         projectPalette1.init();
 
-        Collections.sort(projects);
-        for (String projectName : projects) {
-            projectPalette1.listAllFilesFromProjectPath(projectName);
+        for (Path directory : openProjects.getDirectories()) {
+            projectPalette1.listAllFilesFromProjectPath(directory.toString());
         }
 
         recursionRestoreProjectStatus();
@@ -4921,21 +4931,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    public ArrayList<String> listAllVMsFromProject(String projectPath) {
-        ArrayList<String> result = new ArrayList<String>();
-
-        File f = new File(projectPath);
-
-        String[] files = f.list();
-
-        for (int i = 0; i < files.length; i++) {
-            if (files[i].endsWith("vlogic")) {
-                result.add(files[i]);
-            }
-        }
-        return result;
-    }
-
     public void generateExecutableVM(String projectPath, String destPath, String vmName) {
         Basis basis = new Basis(this, elementPath);
         basis.projectPath = projectPath;
@@ -4981,27 +4976,19 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             Error = true;
         }
 
-        ArrayList<String> files = listAllVMsFromProject(projectPath);
-
-        for (int i = 0; i < files.size(); i++) {
-            String file = files.get(i);
-
-            generateExecutableVM(projectPath, destPath, file);
-        }
-
-        File execFile = new File(destDir.getPath() + File.separator + "myopenlab.executable");
-        // File execFile = new File(destDir.getPath() + "/myopenlab.executable");
         try {
-            execFile.createNewFile();
+            for (VirtualMachine vm : Project.load(Path.of(projectPath)).getVirtualMachines()) {
+                generateExecutableVM(projectPath, destPath, vm.getName());
+            }
+
+            new File(destDir, Project.EXECUTABLE_FILE_NAME).createNewFile();
+            Project.load(destDir.toPath()).withMainVm(mainVM).withType(ProjectType.STANDARD).save();
         } catch (IOException ex) {
             JOptionPane.showMessageDialog(rootPane, "Distribution Could not be Created!");
             org.tinylog.Logger.error(ex);
             Error = true;
         }
 
-        ProjectProperties props = new ProjectProperties();
-        props.mainVM = mainVM;
-        Tools.saveProjectFile(destDir, props);
         if (Error == false) {
             JOptionPane.showMessageDialog(rootPane, "Distribution Successfully Created");
             JOptionPane.showMessageDialog(rootPane,
@@ -5210,11 +5197,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private void jButtonDebug_KActionPerformed(java.awt.event.ActionEvent evt) {
 
         Basis basis = getActualBasis();
-        if (basis != null) {
-            ProjectProperties props = Tools.openProjectFile(new File(basis.projectPath));
-            if (!props.projectType.equalsIgnoreCase("SPS")) {
-                basis.start(true);
-            }
+        if (basis != null && !isSpsProject(basis)) {
+            basis.start(true);
         }
     }
 
@@ -5436,40 +5420,18 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void openProject(File project) {
-        String[] children = project.list();
-
-        if (children != null && Tools.isExecutableProject(children)) {
-            ProjectProperties props = Tools.openProjectFile(project);
-
-            if (props != null) {
-                int pos = Collections.binarySearch(projects, project.getPath());
-                if (pos < 0) {
-                    projects.add(project.getPath());
-                    reloadProjectPanel();
-                }
-                executeMainVM(project.getPath(), props.mainVM);
+        Path directory = project.toPath();
+        if (Project.isExecutable(project)) {
+            openProjects.open(directory);
+            try {
+                String mainVM = Project.load(directory).getMainVm().map(VirtualMachine::getName).orElse("");
+                executeMainVM(project.getPath(), mainVM);
+            } catch (IOException ex) {
+                org.tinylog.Logger.error(ex);
+                Tools.showMessage(this, ex.toString());
             }
-        } else if (children != null && Tools.isProject(children)) {
-
-            String tmp = project.getPath();
-
-            boolean ok = false;
-            for (String item : projects) {
-
-                if (new File(item).equals(new File(tmp))) {
-                    ok = true;
-                    break;
-                }
-            }
-
-            if (!ok) {
-                projects.add(project.getPath());
-                reloadProjectPanel();
-            } else {
-                // Tools.showMessage(this,
-                // java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("VM
-                // already in Project list :") + "\"" + project.getName() + "\"");
-            }
+        } else if (Project.isProject(project)) {
+            openProjects.open(directory);
         } else {
             Tools.showMessage(this, "\"" + project.getName() + "\""
                     + java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("is not a project"));
@@ -5493,7 +5455,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             if (changeName.equals(JFileChooser.SELECTED_FILE_CHANGED_PROPERTY)) {
                 File file = (File) changeEvent.getNewValue();
                 if (file != null) {
-                    if (Tools.isProject(file.list())) {
+                    if (Project.isProject(file)) {
                         setIcon(iconOK);
                     } else {
                         setIcon(iconX);
@@ -5538,46 +5500,24 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
          */
     }
 
-    private void createNewProject(String projectName, boolean createMainVM, String mainVMFilename, String projectType) {
-        if (!new File(projectName).exists()) {
-            try {
-                String str = "";
+    private void createNewProject(String projectName, boolean createMainVM, String mainVMFilename,
+            ProjectType projectType) {
+        try {
+            Project project = Project.create(Path.of(projectName));
 
-                File project = new File(projectName);
-                project.mkdir();
-                // File projectFile = new File(project.getAbsolutePath() +
-                // "/project.myopenlab");
-                File projectFile = new File(project.getAbsolutePath() + File.separator + "project.myopenlab");
-
-                projectFile.createNewFile();
-
-                if (createMainVM) {
-                    // String filename = projectName + "/" + mainVMFilename + ".vlogic";
-                    String filename = projectName + File.separator + mainVMFilename + ".vlogic";
-                    Basis basis = new Basis(this, elementPath);
-                    basis.saveToFile(filename, false);
-
-                    String strX = new File(filename).getName();
-                    str += "MAINVM= " + strX + "\n";
-                }
-
-                if (projectType.equalsIgnoreCase("SPS")) {
-                    str += "PROJECTTYPE= SPS\n";
-                }
-
-                Tools.saveText(projectFile, str);
-
-                // Basis oBasis=addBasisToVMPanel(filename);
-            } catch (IOException ex) {
-                org.tinylog.Logger.error(ex);
-                Tools.showMessage(
-                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Could not create") + " "
-                                + projectName);
+            if (createMainVM) {
+                String mainVM = mainVMFilename + ".vlogic";
+                Basis basis = new Basis(this, elementPath);
+                basis.saveToFile(projectName + File.separator + mainVM, false);
+                project = project.withMainVm(mainVM);
             }
-        } else {
-            Tools.showMessage(this,
-                    java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Project already exist")
-                            + " : " + projectName);
+
+            project.withType(projectType).save();
+            openProjects.open(project.getDirectory());
+        } catch (IOException | InvalidPathException ex) {
+            org.tinylog.Logger.error(ex);
+            Tools.showMessage(java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Could not create")
+                    + " " + projectName);
         }
     }
 
@@ -5603,8 +5543,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 createNewProject(projectName, DialogNewProject.createMainVM, DialogNewProject.mainVMFilename,
                         DialogNewProject.projectType);
-                projects.add(projectName);
-                reloadProjectPanel();
             } else {
                 Tools.showMessage(
                         java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Directory already exist")
@@ -5749,18 +5687,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         Basis basis = getActualBasis();
         if (basis != null) {
 
-            if (basis.projectPath != null && basis.projectPath.length() > 0) {
-
-                ProjectProperties props = Tools.openProjectFile(new File(basis.projectPath));
-
-                if (props.projectType.equalsIgnoreCase("SPS")) {
-                    execSPSProject();
-                } else {
-                    basis.start(false);
-                }
+            if (isSpsProject(basis)) {
+                execSPSProject();
             } else {
                 basis.start(false);
-            } // Start Single VM
+            }
         }
     }
 

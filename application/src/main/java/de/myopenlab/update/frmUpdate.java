@@ -52,6 +52,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
+import com.github.mylibrelab.project.Project;
 import com.github.mylibrelab.ui.icons.AllIcons;
 
 import VisualLogic.DFProperties;
@@ -1343,18 +1344,21 @@ public class frmUpdate extends javax.swing.JFrame {
         }
     }
 
+    private static void createProjectFile(File directory, String mainVM) {
+        try {
+            Project.load(directory.toPath()).withMainVm(mainVM).save();
+        } catch (IOException ex) {
+            Logger.error(ex, "Error. Could not create the project file of {}", directory);
+        }
+    }
+
     private void jButton12ActionPerformed(java.awt.event.ActionEvent evt) {
 
         new File(FrameMain.elementPath + "/VirtualMachines").mkdirs();
 
-        String projectFile = FrameMain.elementPath + "/VirtualMachines/project.myopenlab";
-        if (!new File(projectFile).exists()) {
-
-            try (PrintWriter out = new PrintWriter(projectFile)) {
-                out.println("");
-            } catch (FileNotFoundException ex) {
-                Logger.error(ex, "Error. File {} does not exists", projectFile);
-            }
+        File projectDirectory = new File(FrameMain.elementPath, "VirtualMachines");
+        if (!Project.isProject(projectDirectory)) {
+            createProjectFile(projectDirectory, "");
         }
 
         String uuid = "vm-" + UUID.randomUUID().toString();
@@ -1383,8 +1387,7 @@ public class frmUpdate extends javax.swing.JFrame {
 
                 Tools.saveText(new File(tmp.getAbsolutePath() + "/info.xml"), xml);
 
-                Tools.saveText(new File(tmp.getAbsolutePath() + "/project.myopenlab"), "MAINVM= Main.vlogic");
-
+                createProjectFile(tmp, "main.vlogic");
 
                 Tools.copy(new File(emptyVlogicFile), new File(tmpEmptyVlogic));
 
@@ -1417,14 +1420,9 @@ public class frmUpdate extends javax.swing.JFrame {
 
         new File(FrameMain.elementPath + "/Documentations").mkdirs();
 
-        String projectFile = FrameMain.elementPath + "/Documentations/project.myopenlab";
-        if (!new File(projectFile).exists()) {
-
-            try (PrintWriter out = new PrintWriter(projectFile)) {
-                out.println("");
-            } catch (FileNotFoundException ex) {
-                Logger.error(ex, "Error. File {} not found", projectFile);
-            }
+        File projectDirectory = new File(FrameMain.elementPath, "Documentations");
+        if (!Project.isProject(projectDirectory)) {
+            createProjectFile(projectDirectory, "");
         }
 
         String uuid = "dc-" + UUID.randomUUID().toString();
@@ -1450,7 +1448,7 @@ public class frmUpdate extends javax.swing.JFrame {
 
             Tools.saveText(new File(tmp.getAbsolutePath() + "/info.xml"), xml);
 
-            Tools.saveText(new File(tmp.getAbsolutePath() + "/project.myopenlab"), "");
+            createProjectFile(tmp, "");
 
             // Tools.copy(new File(FrameMain.elementPath + "/empty.vlogic"), new File(tmp.getAbsolutePath() +
             // "/main.vlogic"));

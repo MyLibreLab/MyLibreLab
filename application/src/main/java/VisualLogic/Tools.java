@@ -211,28 +211,6 @@ public class Tools {
         }
     }
 
-    public static boolean isProject(String[] children) {
-        if (children != null) {
-            for (int i = 0; i < children.length; i++) {
-                if (children[i].equalsIgnoreCase("project.myopenlab")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
-    public static boolean isExecutableProject(String[] children) {
-        if (children != null) {
-            for (int i = 0; i < children.length; i++) {
-                if (children[i].equalsIgnoreCase("myopenlab.executable")) {
-                    return true;
-                }
-            }
-        }
-        return false;
-    }
-
     public static List<String> readListFromFile(String filename) {
         try {
             return Files.readAllLines(Path.of(filename));
@@ -335,67 +313,6 @@ public class Tools {
             out.write(buf);
         } catch (IOException ex) {
             Logger.error(ex, "Error. Could not copy file {} to {}", source, dest);
-        }
-    }
-
-    /**
-     * Reads the properties of a project.
-     *
-     * @param file the directory of the project.
-     * @return the properties. They are empty if there is no project file, i.e. for a VM which is not
-     *         part of a project.
-     */
-    public static ProjectProperties openProjectFile(File file) {
-        ProjectProperties tmp = new ProjectProperties();
-        File projectFile = new File(file.getAbsolutePath(), "project.myopenlab");
-        if (!projectFile.exists()) {
-            return tmp;
-        }
-
-        try (BufferedReader input = new BufferedReader(new FileReader(projectFile))) {
-
-            String inputString;
-            while ((inputString = input.readLine()) != null) {
-
-                if (inputString.trim().length() > 0) {
-                    String elementClass = extractClassName(inputString);
-                    String elementName = inputString.substring(elementClass.length());
-
-                    elementName = elementName.trim();
-
-                    elementName = elementName.substring(1);
-                    elementClass = elementClass.trim();
-                    elementName = elementName.trim();
-
-                    if (elementClass.equalsIgnoreCase("MAINVM")) {
-                        tmp.mainVM = elementName;
-                    }
-                    if (elementClass.equalsIgnoreCase("PROJECTTYPE")) {
-                        tmp.projectType = elementName;
-                    }
-                }
-            }
-
-            input.close();
-        } catch (IOException ex) {
-            Tools.showMessage(ex.toString());
-            Logger.error(ex, "Error. Could not read from {}", file);
-        }
-        return tmp;
-    }
-
-    public static void saveProjectFile(File file, ProjectProperties props) {
-        try (BufferedWriter out =
-                new BufferedWriter(new FileWriter(file.getAbsolutePath() + File.separator + "project.myopenlab"))) {
-
-
-            out.write("MAINVM          = " + props.mainVM);
-            out.newLine();
-            out.write("PROJECTTYPE     = " + props.projectType);
-            out.newLine();
-        } catch (IOException ex) {
-            Tools.showMessage(ex.toString());
-            Logger.error(ex, "Error. Could not write to {}", file);
         }
     }
 
@@ -1129,22 +1046,6 @@ public class Tools {
         return result;
     }
 
-    public static void saveProjectsFile(File file, List<String> liste) {
-        try (BufferedWriter out = new BufferedWriter(new FileWriter(file))) {
-
-
-            for (String s : liste) {
-                out.write(s);
-                out.newLine();
-            }
-
-            out.close();
-        } catch (IOException ex) {
-            Tools.showMessage(ex.toString());
-            Logger.error(ex, "Error. Could not write to File {}", file);
-        }
-    }
-
     public static String loadTextFile(File file) {
         String result = "";
 
@@ -1183,25 +1084,6 @@ public class Tools {
             Tools.showMessage(ex.toString());
             Logger.error(ex, "Error. Could not write to file {}", file);
         }
-    }
-
-    public static ArrayList<String> loadProjectsFile(File file) {
-        ArrayList<String> liste = new ArrayList<String>();
-
-        String str;
-
-        try (BufferedReader input = new BufferedReader(new FileReader(file))) {
-
-            String inputString;
-            while ((inputString = input.readLine()) != null) {
-                liste.add(inputString);
-            }
-
-        } catch (IOException ex) {
-            Tools.showMessage(ex.toString());
-            Logger.error(ex, "Error. Could not read file {}", file);
-        }
-        return liste;
     }
 
     public static String getInfoXMLCaption(File file) {
