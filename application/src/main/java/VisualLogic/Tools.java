@@ -49,6 +49,7 @@ import org.w3c.dom.Node;
 import org.w3c.dom.NodeList;
 import org.xml.sax.SAXException;
 
+import com.github.mylibrelab.project.LegacyText;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 /**
@@ -367,7 +368,7 @@ public class Tools {
 
     public static void saveDefinitionFile(File file, DFProperties definition_def) {
         try (BufferedWriter out =
-                new BufferedWriter(new FileWriter(file.getAbsolutePath() + File.separator + "definition.def"))) {
+                Files.newBufferedWriter(file.toPath().resolve("definition.def"))) {
 
 
             String value = "";
@@ -447,7 +448,8 @@ public class Tools {
     private static DFProperties loadProperties(File definitionFile) {
         DFProperties tmp = new DFProperties();
 
-        try (BufferedReader input = new BufferedReader(new FileReader(definitionFile))) {
+        try (BufferedReader input = new BufferedReader(
+                new StringReader(LegacyText.decode(Files.readAllBytes(definitionFile.toPath()))))) {
 
             String inputString;
             while ((inputString = input.readLine()) != null) {
