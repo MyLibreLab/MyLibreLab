@@ -56,6 +56,11 @@ public class K8047 extends JVSMain implements MyOpenLabDriverOwnerIF
   private MyOpenLabDriverIF driver;
 
 
+  public void getSingleByte(int value)
+  {
+    // Only used by serial drivers.
+  }
+
   public void getCommand(String commando, Object value)
   {
     //System.out.println("Commando="+commando);

@@ -256,7 +256,7 @@ public class CustomAnalogComp_2_JV extends JVSMain
 
       for (int i=0;i<listeBeschriftungen.size();i++)
       {
-        Beschriftung2 bes=(Beschriftung2)listeBeschriftungen.get(i);
+        AxisLabel_2_JV bes=(AxisLabel_2_JV)listeBeschriftungen.get(i);
         bes.visible=showText.getValue();
         //element.jSetSubElementVisible(i,showText.getValue());
       }
@@ -802,7 +802,7 @@ public class CustomAnalogComp_2_JV extends JVSMain
     for (int i=0;i<values.getLength();i++)
     {
       String strValue=values.getValue(i);
-      Beschriftung2 bes=new Beschriftung2(this,strValue);
+      AxisLabel_2_JV bes=new AxisLabel_2_JV(this,strValue);
       listeBeschriftungen.add(bes);
       element.jAddSubElement2(bes);
     }
@@ -999,13 +999,13 @@ public class CustomAnalogComp_2_JV extends JVSMain
 }
  
  
-class Beschriftung2 extends JPanel
+class AxisLabel_2_JV extends JPanel
 {
     public String text="";
     private CustomAnalogComp_2_JV owner=null;
     public boolean visible=false;
     
-    public Beschriftung2(CustomAnalogComp_2_JV owner, String text)
+    public AxisLabel_2_JV(CustomAnalogComp_2_JV owner, String text)
     {
       this.text=text;
       this.owner=owner;

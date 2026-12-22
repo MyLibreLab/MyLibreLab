@@ -32,12 +32,11 @@ import java.awt.image.MemoryImageSource;
 import java.awt.image.PixelGrabber;
 
 
-import com.sun.image.codec.jpeg.ImageFormatException;
-import com.sun.image.codec.jpeg.JPEGCodec;
-import com.sun.image.codec.jpeg.JPEGDecodeParam;
-import com.sun.image.codec.jpeg.JPEGEncodeParam;
-import com.sun.image.codec.jpeg.JPEGImageDecoder;
-import com.sun.image.codec.jpeg.JPEGImageEncoder;
+import javax.imageio.IIOImage;
+import javax.imageio.ImageIO;
+import javax.imageio.ImageWriteParam;
+import javax.imageio.ImageWriter;
+import javax.imageio.stream.ImageOutputStream;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -123,16 +122,22 @@ public class JPEGCODER extends JVSMain
         imgX.getGraphics().drawImage(img,0,0,null);
         
 
-        JPEGImageEncoder encoder = JPEGCodec.createJPEGEncoder( out );
-
-        JPEGEncodeParam param;
-        param = encoder.getDefaultJPEGEncodeParam( imgX );
-        param.setQuality( (float)quality.getValue(), true );
-        encoder.encode( imgX, param );
+        ImageWriter writer = ImageIO.getImageWritersByFormatName("jpeg").next();
+        try (ImageOutputStream ios = ImageIO.createImageOutputStream(out))
+        {
+          ImageWriteParam param = writer.getDefaultWriteParam();
+          param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+          param.setCompressionQuality((float)Math.max(0.0, Math.min(1.0, quality.getValue())));
+          writer.setOutput(ios);
+          writer.write(null, new IIOImage(imgX, null, null), param);
+        } finally
+        {
+          writer.dispose();
+        }
 
      } catch(Exception e)
      {
-        element.jException("Fehler in Methode code JPEGDECODER: "+ e.toString());
+        element.jException("Error in method code JPEGCODER: "+ e.toString());
      }
      return out.toByteArray();
   }

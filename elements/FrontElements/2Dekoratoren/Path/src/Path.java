@@ -43,7 +43,7 @@ public class Path extends JVSMain
   private VSBoolean fill = new VSBoolean(true);
   private VSBoolean closePath = new VSBoolean(false);
 
-  private ArrayList<PathPoint> points;
+  private java.util.List<PathPoint> points;
   private Stroke standardStroke=new BasicStroke(1);
   
 
@@ -53,7 +53,7 @@ public class Path extends JVSMain
     {
         Graphics2D g2 = (Graphics2D)gx.create();
 
-        Shape clip=g2.getClip();
+        java.awt.Shape clip=g2.getClip();
         g2.setClip(null);
 
 

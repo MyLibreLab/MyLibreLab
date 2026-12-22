@@ -2,6 +2,11 @@ import com.github.vlsi.gradle.crlf.CrLfSpec
 import com.github.vlsi.gradle.crlf.LineEndings
 import java.io.File
 import java.io.StringWriter
+import java.util.TreeMap
+import java.util.concurrent.Callable
+import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.Executors
+import javax.tools.StandardJavaFileManager
 import javax.tools.ToolProvider
 import org.gradle.internal.os.OperatingSystem
 
@@ -52,6 +57,8 @@ dependencies {
 
     implementation("org.json:json")
     runtimeOnly("org.openjdk.nashorn:nashorn-core")
+    // Used by the Raspberry Pi elements.
+    runtimeOnly("com.pi4j:pi4j-core")
     compileOnly("com.google.code.findbugs:jsr305")
 
     kapt(project(":mylibrelab-annotations"))
@@ -199,16 +206,17 @@ val createCustomRuntime by tasks.registering {
 
 val compileElements by tasks.registering {
     group = "distribution"
-    description = "Compile legacy MyOpenLab elements and hardware drivers into application/build/compiled-elements"
-    dependsOn(tasks.named("installDist"))
+    description = "Compile the elements and hardware drivers into application/build/compiled-elements"
 
     val srcElements = project.rootDir.resolve("elements")
     val outElements = layout.buildDirectory.dir("compiled-elements").get().asFile
-    inputs.dir(srcElements)
+    // Elements are compiled against the application and everything it ships with.
+    val elementsClasspath = files(tasks.jar, configurations.runtimeClasspath)
+    inputs.dir(srcElements).withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.files(elementsClasspath).withNormalizer(ClasspathNormalizer::class)
     outputs.dir(outElements)
 
     doLast {
-        val installLib = layout.buildDirectory.dir("install/${project.name}/lib").get().asFile
         if (outElements.exists()) {
             outElements.deleteRecursively()
         }
@@ -220,82 +228,79 @@ val compileElements by tasks.registering {
 
         val compiler = ToolProvider.getSystemJavaCompiler()
             ?: error("No system JavaCompiler available; run Gradle with a full JDK 17.")
+        val baseCp = (elementsClasspath.files + outElements).joinToString(File.pathSeparator)
 
-        val baseJars = installLib.listFiles { _, name -> name.endsWith(".jar") }
-            ?.map { it.absolutePath }
-            ?.sorted()
-            ?: emptyList()
-        val baseCp = (baseJars + outElements.absolutePath).joinToString(File.pathSeparator)
-
-        // 1. Compile shared elements/tools/*.java first
-        // CustomAnalogComp_1_JV and CustomAnalogComp_2_JV redeclare package-private Beschriftung/Beschriftung2
-        // so compile the core tools set first, then those two variants individually.
-        val toolsDir = File(outElements, "tools")
-        val allToolSources = toolsDir.listFiles { _, name -> name.endsWith(".java") }?.sorted() ?: emptyList()
-        val variantNames = setOf("CustomAnalogComp_1_JV.java", "CustomAnalogComp_2_JV.java")
-        val coreToolSources = allToolSources.filterNot { it.name in variantNames }
-        val variantToolSources = allToolSources.filter { it.name in variantNames }
-        compiler.getStandardFileManager(null, null, Charsets.ISO_8859_1).use { fm ->
-            val opts = listOf(
-                "-proc:none", "-nowarn", "-encoding", "ISO-8859-1",
-                "-cp", baseCp,
-                "-d", outElements.absolutePath
-            )
-            if (coreToolSources.isNotEmpty()) {
-                val diag = StringWriter()
-                val ok = compiler.getTask(diag, fm, null, opts, null, fm.getJavaFileObjectsFromFiles(coreToolSources)).call()
-                if (!ok) {
-                    logger.warn("Core elements/tools/*.java compile warnings:\n$diag")
-                }
-            }
-            for (vf in variantToolSources) {
-                val diag = StringWriter()
-                val ok = compiler.getTask(diag, fm, null, opts, null, fm.getJavaFileObjectsFromFiles(listOf(vf))).call()
-                if (!ok) {
-                    logger.warn("Variant tool ${vf.name} compile warnings:\n$diag")
-                }
-            }
+        // A file manager isn't thread safe but expensive to create, because it indexes all jars.
+        val fileManagers = ConcurrentLinkedQueue<StandardJavaFileManager>()
+        val fileManager = ThreadLocal.withInitial {
+            compiler.getStandardFileManager(null, null, Charsets.ISO_8859_1).also { fileManagers.add(it) }
         }
 
-        // 2. Compile each element & driver src/ directory into its sibling bin/ directory
+        fun compile(sources: List<File>, outDir: File, extraCp: List<File> = emptyList()): String? {
+            val diagnostics = StringWriter()
+            val options = listOf(
+                "-proc:none", "-nowarn", "-encoding", "ISO-8859-1",
+                "-cp", (listOf(baseCp) + extraCp).joinToString(File.pathSeparator),
+                "-d", outDir.absolutePath
+            )
+            val fm = fileManager.get()
+            val units = fm.getJavaFileObjectsFromFiles(sources)
+            val ok = compiler.getTask(diagnostics, fm, null, options, null, units).call()
+            return if (ok) null else diagnostics.toString()
+        }
+
+        fun javaFiles(dir: File) = dir.listFiles { _, name -> name.endsWith(".java") }?.sorted() ?: emptyList()
+
+        val failures = TreeMap<String, String>()
+
+        // 1. Shared packages used by the elements.
+        for (name in listOf("SVGViewer", "tools")) {
+            compile(javaFiles(File(outElements, name)), outElements)?.let { failures[name] = it }
+        }
+
+        // 2. Each src directory is compiled into its sibling bin directory.
         val srcDirs = outElements.walkTopDown()
-            .filter { it.isDirectory && it.name.equals("src", ignoreCase = true) }
-            .filter { dir -> dir.listFiles { _, n -> n.endsWith(".java") }?.isNotEmpty() == true }
+            .filter { it.isDirectory && it.name.equals("src", ignoreCase = true) && javaFiles(it).isNotEmpty() }
             .sortedBy { it.absolutePath }
             .toList()
-
-        var okCount = 0
-        var failCount = 0
-        val failedNames = mutableListOf<String>()
-
-        compiler.getStandardFileManager(null, null, Charsets.ISO_8859_1).use { fm ->
-            for (srcDir in srcDirs) {
-                val javaFiles = srcDir.listFiles { _, n -> n.endsWith(".java") }?.sorted() ?: continue
-                val binDir = File(srcDir.parentFile, "bin").apply { mkdirs() }
-                val cp = listOf(baseCp, srcDir.absolutePath, binDir.absolutePath).joinToString(File.pathSeparator)
-                val opts = listOf(
-                    "-proc:none", "-nowarn", "-encoding", "ISO-8859-1",
-                    "-cp", cp,
-                    "-d", binDir.absolutePath
+        val pool = Executors.newFixedThreadPool((Runtime.getRuntime().availableProcessors() / 2).coerceIn(1, 8))
+        try {
+            val results = srcDirs.map { srcDir ->
+                val name = srcDir.parentFile.relativeTo(outElements).invariantSeparatorsPath
+                name to pool.submit(
+                    Callable {
+                        val binDir = File(srcDir.parentFile, "bin").apply { mkdirs() }
+                        val jars = binDir.listFiles { _, n -> n.endsWith(".jar") }?.toList() ?: emptyList()
+                        compile(javaFiles(srcDir), binDir, listOf(srcDir, binDir) + jars)
+                    }
                 )
-                val diag = StringWriter()
-                val units = fm.getJavaFileObjectsFromFiles(javaFiles)
-                val ok = compiler.getTask(diag, fm, null, opts, null, units).call()
-                if (ok) {
-                    okCount++
-                } else {
-                    failCount++
-                    failedNames.add(srcDir.parentFile.relativeTo(outElements).path)
-                }
             }
+            for ((name, result) in results) {
+                result.get()?.let { failures[name] = it }
+            }
+        } finally {
+            pool.shutdownNow()
+            fileManagers.forEach { it.close() }
         }
 
-        val classCount = outElements.walkTopDown().count { it.isFile && it.extension == "class" }
-        println("compileElements: $okCount/${srcDirs.size} element/driver dirs compiled ($classCount .class files); $failCount legacy dirs skipped")
-        if (failedNames.isNotEmpty()) {
-            println("Skipped legacy dirs (first 20): ${failedNames.take(20).joinToString(", ")}")
+        val unsupported = File(srcElements, "unsupported.txt").readLines()
+            .filter { it.isNotBlank() && !it.startsWith("#") }
+            .associate { it.substringBefore("=").trim() to it.substringAfter("=").trim() }
+        unsupported.filterKeys { it in failures }.forEach { (name, reason) ->
+            logger.lifecycle("compileElements: $name is not supported: $reason")
         }
-        require(classCount > 0) { "compileElements produced 0 .class files!" }
+        val unexpected = failures.filterKeys { it !in unsupported }
+        if (unexpected.isNotEmpty()) {
+            val details = unexpected.entries.joinToString("\n") { "--- ${it.key}\n${it.value}" }
+            throw GradleException("${unexpected.size} element(s) could not be compiled:\n$details")
+        }
+        val stale = unsupported.keys - failures.keys
+        if (stale.isNotEmpty()) {
+            throw GradleException("These elements compile and must be removed from elements/unsupported.txt: $stale")
+        }
+        logger.lifecycle(
+            "compileElements: ${srcDirs.size - unsupported.size}/${srcDirs.size} element and driver directories compiled"
+        )
     }
 }
 
@@ -338,6 +343,19 @@ val createPortableApp by tasks.registering {
         createLaunchers(outputDir, os)
         println("Portable app created at: ${outputDir.absolutePath}")
     }
+}
+
+/**
+ * Without this entry macOS always reports the light appearance, so the theme can not follow the system settings.
+ * jpackage fills in the name and version, therefore its file is extended instead of replaced.
+ */
+fun enableSystemAppearance(plist: File) {
+    val key = "NSRequiresAquaSystemAppearance"
+    val text = plist.readText()
+    if (key in text) return
+    val end = text.lastIndexOf("</dict>")
+    require(end >= 0) { "Unexpected content in ${plist.absolutePath}" }
+    plist.writeText(text.substring(0, end) + "  <key>$key</key>\n  <false/>\n " + text.substring(end))
 }
 
 val createAppImage by tasks.registering {
@@ -399,6 +417,10 @@ val createAppImage by tasks.registering {
 
         exec {
             commandLine(cmd)
+        }
+
+        if (os.isMacOsX) {
+            enableSystemAppearance(File(destDir, "MyLibreLab.app/Contents/Info.plist"))
         }
 
         // Copy elements into the jpackage app directory ($APPDIR/elements)

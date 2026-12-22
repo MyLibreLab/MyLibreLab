@@ -42,7 +42,13 @@ public void SetEnableLF(Boolean EnableLFin){
     this.EnableLF=EnableLFin;
 }
 public void DisposeSerialPort(){
-    serialPort.onDispose();
+    if(serialPort==null) return;
+    try{
+        if(serialPort.isOpened()) serialPort.closePort();
+    }catch(SerialPortException ex){
+        System.out.println("Error closing port "+PortName+" : "+ex);
+    }
+    PortOpened=false;
     serialPort=null;
 }
 public void OpenPort(String PortName) throws SerialPortException, InterruptedException, Exception{

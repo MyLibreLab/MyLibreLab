@@ -8,7 +8,6 @@ VM_DIR_EDITABLE = false
 CLASSCIRCUIT    = Firmata
 CLASSFRONT      = 
 ICON            = bin/icon.png
-ClassPath       = bin/RXTXcomm.jar
 ELEMENTIMAGE    = 
 RESIZESYNCHRON  = TRUE
 SHOWINNERBORDER = TRUE

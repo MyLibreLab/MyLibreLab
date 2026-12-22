@@ -130,7 +130,7 @@ public class Panel extends JVSMain
       String res="";
       while((line = reader.readLine()) != null)
       {
-          res+=line;
+          res+=line+"\n";
           //System.out.println(line);
           
       }

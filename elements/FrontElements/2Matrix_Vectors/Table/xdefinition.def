@@ -5,3 +5,4 @@ CAPTION_ES   = Table
 ClassCircuit = MyTable
 ClassFront   = Panel
 Icon         = bin/icon.png
+REDIRECT     = FrontElements/2Matrix_Vectors/Table_1_1

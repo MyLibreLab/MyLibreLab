@@ -57,8 +57,8 @@ public class OscPanel extends VSMainWithPropertyManager implements PanelIF
      {
        if (inX.isChanged() || inY.isChanged())
        {
-          graph.graph.back.xValues=inX.getValue();
-          graph.graph.back.yValues=inY.getValue();
+          graph.graph.graphRenderer[0].xValues=inX.getValue();
+          graph.graph.graphRenderer[0].yValues=inY.getValue();
           graph.graph.init();
           element.jRepaint();
        }
@@ -73,6 +73,7 @@ public class OscPanel extends VSMainWithPropertyManager implements PanelIF
     element.jSetInnerBorderVisibility(false);
     element.jSetResizable(true);
     setName("2.0 Oscilloscope Version 1.0");
+    graph.graph.generateGraphs(1);
 
 
     
