@@ -4,4 +4,4 @@
 - [Code guidelines](code-guidlines.md)
 - [Software quality standards](software-quality-standards.md)
 
-The project is build using GitHub actions. See https://github.com/MyLibreLab/MyLibreLab/tree/master/.github/workflows for the workflows in use.
+The project is build using GitHub actions. See https://github.com/MyLibreLab/MyLibreLab/tree/dev/.github/workflows for the workflows in use.
