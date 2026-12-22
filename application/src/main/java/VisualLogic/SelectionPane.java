@@ -42,7 +42,8 @@ import javax.swing.JPanel;
 public class SelectionPane extends JPanel implements MouseListener, MouseMotionListener, KeyListener {
     private final Element element;
     private boolean alwaysOnTop = false;
-    private final Color colorSelected = new Color(255, 0, 0, 110);
+    private final Color colorSelected = new Color(38, 117, 191, 45);
+    private final Color colorBorder = new Color(38, 117, 191);
     private final Color colorInavtive = new Color(150, 150, 150, 0);
 
     public Element getElement() {
@@ -214,6 +215,8 @@ public class SelectionPane extends JPanel implements MouseListener, MouseMotionL
          */
 
         if (element.isSelected() && !element.owner.owner.debugMode) {
+            g.setColor(colorBorder);
+            g.drawRect(0, 0, getWidth() - 1, getHeight() - 1);
 
             if (element.isResizeSynchron()) {
                 drawSelectionPin(g, w - d, h - d, d); // Right-Bottom

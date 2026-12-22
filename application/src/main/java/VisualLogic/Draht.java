@@ -59,6 +59,7 @@ public class Draht implements Serializable {
     public List<PolyPoint> polyList = new ArrayList<>();
     public List<Line> lineList = new ArrayList<>();
     private final Stroke strockeStandard = new BasicStroke(1);
+    private static final Color SELECTED = new Color(38, 117, 191);
     private final Stroke strockeDick = new BasicStroke(3);
     private final Stroke strockeExtraDick = new BasicStroke(4);
 
@@ -650,7 +651,7 @@ public class Draht implements Serializable {
 
                 if (selected) {
                     g2.setStroke(strockeExtraDick);
-                    g2.setColor(Color.RED);
+                    g2.setColor(SELECTED);
                 }
                 if (bolOn) {
                     g2.setStroke(strockeExtraDick);

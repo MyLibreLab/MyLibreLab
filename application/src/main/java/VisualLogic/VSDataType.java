@@ -64,7 +64,6 @@ public class VSDataType {
     private static final BasicStroke dashedGrp =
             new BasicStroke(2.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_BEVEL, 2.0f, dash2, 1.0f);
     private static final Stroke standard = new BasicStroke(2);
-    private static Stroke lineStyle = standard;
 
     public static VSObject createPinDataType(int dataType) {
         switch (dataType) {
@@ -360,201 +359,86 @@ public class VSDataType {
             return -1;
     }
 
+    // The colours have a contrast of at least 3 on the white circuit panel. Arrays are dashed.
+    private static final Color BOOLEAN = new Color(0, 150, 0);
+    private static final Color INTEGER = Color.BLUE;
+    private static final Color DOUBLE = new Color(214, 118, 20);
+    private static final Color STRING = new Color(214, 51, 200);
+    private static final Color BYTE = new Color(150, 120, 10);
+    private static final Color GROUP = new Color(0, 150, 150);
+    private static final Color COLOR = new Color(12, 117, 109);
+    private static final Color IMAGE = new Color(252, 58, 131);
+    private static final Color CANVAS = new Color(52, 158, 31);
+    private static final Color FONT = new Color(128, 128, 128);
+    private static final Color FLOW_INFO = new Color(20, 160, 20);
+    private static final Color OBJECT = new Color(0, 158, 120);
+
     public static void setColorStrokeFromDataType(java.awt.Graphics2D g, int dataType) {
-        Color color = Color.black;
+        g.setColor(getCoorFromDataType(dataType));
+        g.setStroke(getStroke(dataType));
+    }
 
-        Color orange = new Color(248, 197, 140);
-        Color pur = new Color(192, 0, 192);
-        Color strColor = new Color(245, 101, 234);
-        Color ObjColor = new Color(51, 254, 204);
-
+    private static Stroke getStroke(int dataType) {
         switch (dataType) {
-            case ExternalIF.C_VARIANT:
-                color = Color.BLACK;
-                lineStyle = standard;
-                break;
             case ExternalIF.C_GROUP:
-                color = new Color(0, 150, 150);
-                lineStyle = dashedGrp;
-                break;
-
-            case ExternalIF.C_BOOLEAN:
-                color = Color.GREEN;
-                lineStyle = standard;
-                break;
-            case ExternalIF.C_INTEGER:
-                color = Color.BLUE;
-                lineStyle = standard;
-                break;
-            case ExternalIF.C_DOUBLE:
-                color = orange;
-                lineStyle = standard;
-                break;
-            case ExternalIF.C_STRING:
-                color = strColor;
-                lineStyle = standard;
-                break;
-            case ExternalIF.C_BYTE:
-                color = new Color(150, 120, 10);
-                lineStyle = standard;
-                break;
-
+                return dashedGrp;
             case ExternalIF.C_ARRAY1D_BOOLEAN:
-                color = Color.GREEN;
-                lineStyle = dashed1D;
-                break;
             case ExternalIF.C_ARRAY1D_INTEGER:
-                color = Color.BLUE;
-                lineStyle = dashed1D;
-                break;
             case ExternalIF.C_ARRAY1D_DOUBLE:
-                color = orange;
-                lineStyle = dashed1D;
-                break;
             case ExternalIF.C_ARRAY1D_STRING:
-                color = strColor;
-                lineStyle = dashed1D;
-                break;
             case ExternalIF.C_ARRAY1D_BYTE:
-                color = new Color(150, 120, 10);
-                lineStyle = dashed1D;
-                break;
-
-            case ExternalIF.C_ARRAY2D_BYTE:
-                color = new Color(150, 120, 10);
-                lineStyle = dashed2D;
-                break;
-            case ExternalIF.C_ARRAY2D_BOOLEAN:
-                color = Color.GREEN;
-                lineStyle = dashed2D;
-                break;
-            case ExternalIF.C_ARRAY2D_INTEGER:
-                color = Color.BLUE;
-                lineStyle = dashed2D;
-                break;
-            case ExternalIF.C_ARRAY2D_DOUBLE:
-                color = orange;
-                lineStyle = dashed2D;
-                break;
-            case ExternalIF.C_ARRAY2D_STRING:
-                color = strColor;
-                lineStyle = dashed2D;
-                break;
-
-            case ExternalIF.C_COLOR:
-                color = new Color(12, 117, 109);
-                lineStyle = standard;
-                break;
-            case ExternalIF.C_IMAGE:
-                color = new Color(252, 58, 131);
-                lineStyle = standard;
-                break;
             case ExternalIF.C_CANVAS:
-                color = new Color(52, 158, 31);
-                lineStyle = dashed1D;
-                break;
-            case ExternalIF.C_FONT:
-                color = new Color(128, 128, 128);
-                lineStyle = standard;
-                break;
             case ExternalIF.C_FLOWINFO:
-                color = new Color(28, 228, 28);
-                lineStyle = dashed1D;
-                break;
-            case ExternalIF.C_OBJECT:
-                color = ObjColor;
-                lineStyle = standard;
-                break;
+                return dashed1D;
+            case ExternalIF.C_ARRAY2D_BYTE:
+            case ExternalIF.C_ARRAY2D_BOOLEAN:
+            case ExternalIF.C_ARRAY2D_INTEGER:
+            case ExternalIF.C_ARRAY2D_DOUBLE:
+            case ExternalIF.C_ARRAY2D_STRING:
+                return dashed2D;
+            default:
+                return standard;
         }
-
-        g.setColor(color);
-        g.setStroke(lineStyle);
     }
 
     public static Color getCoorFromDataType(int dataType) {
-        Color color = Color.black;
-
-        Color orange = new Color(248, 197, 140);
-        Color pur = new Color(192, 0, 192);
-        Color strColor = new Color(245, 101, 234);
-        Color ObjColor = new Color(51, 254, 204);
-
         switch (dataType) {
-            case ExternalIF.C_VARIANT:
-                color = Color.BLACK;
-                break;
             case ExternalIF.C_GROUP:
-                color = new Color(0, 150, 150);
-                break;
-
+                return GROUP;
             case ExternalIF.C_BOOLEAN:
-                color = Color.GREEN;
-                break;
-            case ExternalIF.C_INTEGER:
-                color = Color.BLUE;
-                break;
-            case ExternalIF.C_DOUBLE:
-                color = orange;
-                break;
-            case ExternalIF.C_STRING:
-                color = strColor;
-                break;
-            case ExternalIF.C_BYTE:
-                color = new Color(150, 120, 10);
-                break;
-
             case ExternalIF.C_ARRAY1D_BOOLEAN:
-                color = Color.GREEN;
-                break;
-            case ExternalIF.C_ARRAY1D_INTEGER:
-                color = Color.BLUE;
-                break;
-            case ExternalIF.C_ARRAY1D_DOUBLE:
-                color = orange;
-                break;
-            case ExternalIF.C_ARRAY1D_STRING:
-                color = strColor;
-                break;
-            case ExternalIF.C_ARRAY1D_BYTE:
-                color = new Color(150, 120, 10);
-                break;
-
-            case ExternalIF.C_ARRAY2D_BYTE:
-                color = new Color(150, 120, 10);
-                break;
             case ExternalIF.C_ARRAY2D_BOOLEAN:
-                color = Color.GREEN;
-                break;
+                return BOOLEAN;
+            case ExternalIF.C_INTEGER:
+            case ExternalIF.C_ARRAY1D_INTEGER:
             case ExternalIF.C_ARRAY2D_INTEGER:
-                color = Color.BLUE;
-                break;
+                return INTEGER;
+            case ExternalIF.C_DOUBLE:
+            case ExternalIF.C_ARRAY1D_DOUBLE:
             case ExternalIF.C_ARRAY2D_DOUBLE:
-                color = orange;
-                break;
+                return DOUBLE;
+            case ExternalIF.C_STRING:
+            case ExternalIF.C_ARRAY1D_STRING:
             case ExternalIF.C_ARRAY2D_STRING:
-                color = strColor;
-                break;
-
+                return STRING;
+            case ExternalIF.C_BYTE:
+            case ExternalIF.C_ARRAY1D_BYTE:
+            case ExternalIF.C_ARRAY2D_BYTE:
+                return BYTE;
             case ExternalIF.C_COLOR:
-                color = new Color(12, 117, 109);
-                break;
+                return COLOR;
             case ExternalIF.C_IMAGE:
-                color = new Color(252, 58, 131);
-                break;
+                return IMAGE;
             case ExternalIF.C_CANVAS:
-                color = new Color(52, 158, 31);
-                break;
+                return CANVAS;
             case ExternalIF.C_FONT:
-                color = new Color(128, 128, 128);
-                break;
+                return FONT;
             case ExternalIF.C_FLOWINFO:
-                color = new Color(28, 228, 28);
-                break;
+                return FLOW_INFO;
             case ExternalIF.C_OBJECT:
-                color = ObjColor;
-                break;
+                return OBJECT;
+            default:
+                return Color.BLACK;
         }
-
-        return color;
     }
 }

@@ -865,6 +865,8 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         this.add(layeredPane, 0);
         layeredPane.setVisible(false);
         setCaptionVisible(isCaptionVisible());
+        // The panels have the same light background in all themes.
+        lblName.setForeground(Color.BLACK);
         owner.add(lblName);
     }
 
