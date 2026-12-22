@@ -109,7 +109,7 @@ MyElement/
 - `./gradlew :mylibrelab-application:compileElements` compiles all elements into `application/build/compiled-elements`. The build fails if an element does not compile.
 - `ClassPath` in `definition.def` is only needed for libraries which are not part of MyLibreLab. Missing entries are ignored.
 - `REDIRECT` in `definition.def` refers to another element. Use it if an element is moved, so that existing files still open.
-- Elements which can not be compiled because a library is not available are listed in `elements/unsupported.txt`.
+- If an element can not be compiled because a library is not available, it can be listed with the reason in `elements/unsupported.txt`. At the moment all elements compile.
 
 ## Troubleshooting
 

@@ -1,0 +1,1 @@
+Source code of [jFuzzyLogic](https://github.com/pcingola/jFuzzyLogic) 1.2.1 by Pablo Cingolani, taken unchanged from the library file which MyOpenLab delivered with this element. It is not published to a Maven repository. The package with its tests is left out. License: see LICENSE.txt.

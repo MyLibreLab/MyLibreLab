@@ -28,24 +28,8 @@ import java.awt.geom.AffineTransform;
 import java.awt.geom.*;
 import java.util.*;
 import java.awt.image.MemoryImageSource;
-import java3drobot.*;
 import java.awt.*;
 
-
-class FrameRobot extends javax.swing.JDialog
-{
-  public CanvasRobot3D robot;
-  public FrameRobot(CanvasRobot3D robot)
-  {
-    this.robot=robot;
-    this.setLayout(new BorderLayout());
-    this.getContentPane().add(robot);
-    
-    setResizable(true);
-    this.setSize(500,500);
-    this.setVisible(true);
-  }
-}
 
 
 public class Panel extends JVSMain implements PanelIF
@@ -61,7 +45,6 @@ public class Panel extends JVSMain implements PanelIF
   private double stepAngle=10; // grad!
 
   private CanvasRobot3D panelX=null;
-  private FrameRobot frm=null;
   
   private int posX=0;
   private int posY=0;
@@ -81,14 +64,12 @@ public class Panel extends JVSMain implements PanelIF
 
   public void onDispose()
   {
-   if (frm!=null)
+    if (panelX!=null)
     {
-      frm.robot=null;
-      frm.dispose();
-      frm=null;
+      element.getFrontPanel().remove(panelX);
+      panelX.dispose();
+      panelX=null;
     }
-
-    panelX=null;
   }
 
   public void processPanel(int pinIndex, double value, Object obj)
@@ -193,10 +174,8 @@ public class Panel extends JVSMain implements PanelIF
      {
         g.setColor(Color.BLACK);
         g.setFont(font);
-        g.drawString("Please install Java 3D", 7,30);
-        g.drawString("from https://java3d.dev.java.net/binary-builds.html", 7,45);
-        g.drawString("!* Attention: if you have updated your Java Version ", 7,60);
-        g.drawString("!* you have to reinstall java 3d.", 7,75);
+        g.drawString("The 3D view could not be created.", 7,30);
+        g.drawString("See the log for details.", 7,45);
      }
    }
    
@@ -267,11 +246,10 @@ public class Panel extends JVSMain implements PanelIF
 
     try
     {
-      panelX=new CanvasRobot3D("");
-
-      //frm = new FrameRobot(panelX);
-    } catch(Exception ex)
+      panelX=new CanvasRobot3D(element.jGetSourcePath()+"floor.jpg");
+    } catch (Exception | LinkageError ex)
     {
+      org.tinylog.Logger.error(ex);
     }
     JPanel panel=element.getFrontPanel();
 
