@@ -2612,6 +2612,29 @@ public class VMObject extends JPanel
     }
 
     public void reorderWireFrames() {
+        updateWireFrames();
+        repaint();
+    }
+
+    /**
+     * Lets the wires follow the elements while the user moves them. In contrast to {@link #reorderWireFrames()} only
+     * the wires which have changed are painted again.
+     */
+    public void followWireFrames() {
+        List<Rectangle> before = new ArrayList<>();
+        for (Draht draht : drahtLst) {
+            before.add(draht.getBounds());
+        }
+        updateWireFrames();
+        for (int i = 0; i < drahtLst.size(); i++) {
+            Rectangle now = drahtLst.get(i).getBounds();
+            if (i >= before.size() || !now.equals(before.get(i))) {
+                repaint(i < before.size() ? now.union(before.get(i)) : now);
+            }
+        }
+    }
+
+    private void updateWireFrames() {
         Draht draht;
         Element element;
         int sourcePin;
@@ -2751,9 +2774,6 @@ public class VMObject extends JPanel
             }
             draht.setPoint(draht.getPolySize() - 1, ax, ay);
         }
-
-        // reorderNodes(null);
-        repaint();
     }
 
     public Point ermittleMitteXY(ArrayList pins) {
@@ -2870,17 +2890,20 @@ public class VMObject extends JPanel
 
             Rectangle r = draht.getBounds();
 
+            if (r.isEmpty()) {
+                continue;
+            }
             if (r.x < minX) {
                 minX = r.x;
             }
             if (r.y < minY) {
                 minY = r.y;
             }
-            if (r.width > maxX) {
-                maxX = r.width;
+            if (r.x + r.width > maxX) {
+                maxX = r.x + r.width;
             }
-            if (r.height > maxY) {
-                maxY = r.height;
+            if (r.y + r.height > maxY) {
+                maxY = r.y + r.height;
             }
         }
 
@@ -3664,11 +3687,29 @@ public class VMObject extends JPanel
             }
         }
 
-        for (x = 0; x < getWidth(); x += rasterX) {
-            g.drawRect(x, 0, x, getHeight());
+        // Only the visible lines, most repaints concern a small part of the panel.
+        Rectangle clip = g.getClipBounds();
+        if (clip == null) {
+            clip = new Rectangle(0, 0, getWidth(), getHeight());
         }
-        for (y = 0; y < getHeight(); y += rasterY) {
-            g.drawRect(0, y, getWidth(), y);
+        int stepX = Math.max(1, rasterX);
+        int stepY = Math.max(1, rasterY);
+        int right = Math.min(getWidth(), clip.x + clip.width);
+        int bottom = Math.min(getHeight(), clip.y + clip.height);
+
+        for (x = Math.max(0, clip.x / stepX * stepX); x < right; x += stepX) {
+            g.drawLine(x, clip.y, x, bottom);
+        }
+        for (y = Math.max(0, clip.y / stepY * stepY); y < bottom; y += stepY) {
+            g.drawLine(clip.x, y, right, y);
+        }
+    }
+
+    @Override
+    protected void paintChildren(Graphics g) {
+        super.paintChildren(g);
+        if (status instanceof StatusGummiBand) {
+            ((StatusGummiBand) status).drawOnTop(g);
         }
     }
 

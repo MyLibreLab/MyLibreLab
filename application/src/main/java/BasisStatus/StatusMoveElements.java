@@ -214,7 +214,7 @@ public class StatusMoveElements implements StatusBasisIF {
                         }
                     }
                 }
-                vmobject.reorderWireFrames();
+                vmobject.followWireFrames();
             }
         }
     }

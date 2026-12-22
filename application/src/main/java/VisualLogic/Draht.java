@@ -316,7 +316,10 @@ public class Draht implements Serializable {
             if (line.getEndPoint().y > maxY) maxY = line.getEndPoint().y;
         }
 
-        return new Rectangle(minX - 10, minY - 10, maxX + 10, maxY + 10);
+        if (lineList.isEmpty()) {
+            return new Rectangle();
+        }
+        return new Rectangle(minX - 10, minY - 10, maxX - minX + 20, maxY - minY + 20);
     }
 
     public void refresh() {

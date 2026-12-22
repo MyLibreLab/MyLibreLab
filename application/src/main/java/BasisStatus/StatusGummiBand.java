@@ -20,12 +20,13 @@
 
 package BasisStatus;
 
-import java.awt.BasicStroke;
+import java.awt.Color;
 import java.awt.Graphics;
-import java.awt.Graphics2D;
-import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
+
+import javax.swing.UIManager;
 
 import VisualLogic.VMObject;
 
@@ -34,11 +35,12 @@ import VisualLogic.VMObject;
  */
 public class StatusGummiBand implements StatusBasisIF {
 
+    private static final int FILL_ALPHA = 40;
+
     private final VMObject vmObject;
     private final int startX;
     private final int startY;
-    private int oldX, oldY;
-    private boolean first = true;
+    private Rectangle area = new Rectangle();
 
     /**
      * Creates a new instance of GummiBand
@@ -70,54 +72,18 @@ public class StatusGummiBand implements StatusBasisIF {
 
     }
 
-    private Point drawRectangle(Graphics2D g2, int x, int y, int xx, int yy) {
-        Point p = new Point();
-        int temp = 0;
-        p.x = xx;
+    private static Rectangle rectangle(int x1, int y1, int x2, int y2) {
+        return new Rectangle(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    }
 
-        p.y = yy;
-
-        if (xx < x) {
-            temp = x;
-            x = xx;
-            xx = temp;
-            p.x = x;
-        }
-        if (yy < y) {
-            temp = y;
-            y = yy;
-            yy = temp;
-            p.y = y;
-        }
-
-        float[] dash = {1.0f, 1.0f};
-        g2.setStroke(new BasicStroke(1.0f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 3.0f, dash, 0.0f));
-
-        g2.drawRect(x, y, xx - x, yy - y);
-
-        return p;
+    private void repaint(Rectangle area) {
+        vmObject.repaint(area.x - 1, area.y - 1, area.width + 3, area.height + 3);
     }
 
     public void mouseDragged(MouseEvent e) {
-        Graphics g = vmObject.getGraphics();
-
-        Graphics2D g2 = (Graphics2D) g;
-
-        g.setXORMode(java.awt.Color.white);
-
-        int x = e.getX();
-        int y = e.getY();
-
-        Point p;
-        if (!first) {
-            drawRectangle(g2, startX, startY, oldX, oldY);
-        }
-        first = false;
-
-        p = drawRectangle(g2, startX, startY, x, y);
-        oldX = p.x;
-        oldY = p.y;
-
+        repaint(area);
+        area = rectangle(startX, startY, e.getX(), e.getY());
+        repaint(area);
     }
 
     /*
@@ -128,24 +94,8 @@ public class StatusGummiBand implements StatusBasisIF {
     }
 
     public void mouseReleased(MouseEvent e) {
-        int x = startX;
-        int y = startY;
-        int xx = e.getX();
-        int yy = e.getY();
-        int temp = 0;
-
-        if (xx < x) {
-            temp = x;
-            x = xx;
-            xx = temp;
-        }
-
-        if (yy < y) {
-            temp = y;
-            y = yy;
-            yy = temp;
-        }
-        vmObject.markAllinRect(x, y, xx, yy);
+        area = rectangle(startX, startY, e.getX(), e.getY());
+        vmObject.markAllinRect(area.x, area.y, area.x + area.width, area.y + area.height);
         vmObject.repaint();
         vmObject.setModusIdle();
     }
@@ -166,7 +116,17 @@ public class StatusGummiBand implements StatusBasisIF {
 
     }
 
-    public void draw(Graphics g) {
+    /** The band is painted by {@link #drawOnTop}, otherwise it would be hidden by the elements. */
+    public void draw(Graphics g) {}
 
+    public void drawOnTop(Graphics g) {
+        Color color = UIManager.getColor("Component.focusColor");
+        if (color == null) {
+            color = Color.BLUE;
+        }
+        g.setColor(new Color(color.getRed(), color.getGreen(), color.getBlue(), FILL_ALPHA));
+        g.fillRect(area.x, area.y, area.width, area.height);
+        g.setColor(new Color(color.getRGB()));
+        g.drawRect(area.x, area.y, area.width, area.height);
     }
 }

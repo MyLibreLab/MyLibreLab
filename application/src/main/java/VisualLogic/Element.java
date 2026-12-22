@@ -1452,7 +1452,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
 
         if (lblName != null && owner != null) {
             Point p = lblName.getLocation();
-            owner.repaint(p.x, p.y + 10, lblName.getWidth(), lblName.getHeight());
+            owner.repaint(p.x, p.y, lblName.getWidth(), lblName.getHeight());
         }
 
         if (subElemente != null && owner != null) {
@@ -1461,7 +1461,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
                 if (o instanceof JPanel) {
                     JPanel panel = (JPanel) o;
                     Point p = panel.getLocation();
-                    owner.repaint(p.x - 20, p.y - 20, panel.getWidth() + 20, panel.getHeight() + 20);
+                    owner.repaint(p.x - 20, p.y - 20, panel.getWidth() + 40, panel.getHeight() + 40);
                 }
             }
         }
@@ -1469,7 +1469,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         super.redimLabel();
         if (owner != null) {
             int ed = elementRefreshDifferenz;
-            owner.repaint(getX() - ed, getY() - ed, getX() + getWidth() + 2 * ed, getX() + getHeight() + 2 * ed);
+            owner.repaint(getX() - ed, getY() - ed, getWidth() + 2 * ed, getHeight() + 2 * ed);
         } else {
             super.repaint();
         }
