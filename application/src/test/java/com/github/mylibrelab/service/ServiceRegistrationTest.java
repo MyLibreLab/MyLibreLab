@@ -33,6 +33,28 @@ class ServiceRegistrationTest {
     }
 
     @Test
+    void testConcurrentRequestsReturnEveryServiceOnce() throws Exception {
+        java.util.concurrent.ExecutorService threads = java.util.concurrent.Executors.newFixedThreadPool(8);
+        try {
+            java.util.List<java.util.concurrent.Future<java.util.Set<Class<?>>>> results = new java.util.ArrayList<>();
+            for (int i = 0; i < 8; i++) {
+                results.add(threads.submit(() -> {
+                    java.util.Set<Class<?>> types = new java.util.HashSet<>();
+                    for (AnAction action : ServiceManager.getAllServices(AnAction.class)) {
+                        Assertions.assertTrue(types.add(action.getClass()), "Created twice: " + action.getClass());
+                    }
+                    return types;
+                }));
+            }
+            for (var result : results) {
+                Assertions.assertEquals(results.get(0).get(), result.get());
+            }
+        } finally {
+            threads.shutdownNow();
+        }
+    }
+
+    @Test
     void testActionManagerTopicInitDoesNotCycle() {
         Assertions.assertNotNull(ActionManager.createTopic());
         Assertions.assertNotNull(ActionManager.INSTANCE);
