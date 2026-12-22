@@ -4,7 +4,9 @@ The diagram `Main.vlogic` is a proportional controller. It reads a temperature s
 
 ## Run it with the simulator
 
-1. Install PyVSM, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project and start `Main.vlogic`.
+PyVSM and SimulIDE can simulate the board. The elements use PyVSM (`plant.json`). For SimulIDE, double-click both elements and choose `plant.sim1` as the plant. The values below are the same with both.
+
+1. Install PyVSM or SimulIDE 2, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project and start `Main.vlogic`.
 2. Wait for *Connected* (5 to 25 seconds). With the set point 35 the temperature goes to about 32.2 degrees. A proportional controller needs a remaining difference; here it is 2.8 degrees.
 3. Select *Open the window*. More heat is lost, the heating rises from 0.57 to about 0.83 and the temperature falls to about 30.8 degrees.
 4. Close the window and change the set point to 25. The temperature goes to about 23.5 degrees.
@@ -30,6 +32,7 @@ If the connection is lost, the heater keeps its last power. A real heater needs 
 | File | Content |
 |---|---|
 | `plant.json` | the circuit for PyVSM: Uno, heating, room, window |
+| `plant.sim1` | the same circuit for SimulIDE |
 | `plant.link.json` | names of its signals |
 | `firmware/` | StandardFirmata and its licence |
 | `program/` | the program created from `Standalone.vlogic` |

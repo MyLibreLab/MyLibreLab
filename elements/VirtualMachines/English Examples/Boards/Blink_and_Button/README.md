@@ -4,7 +4,9 @@ The LED at D13 blinks and stays on while the button at D2 is pressed. The diagra
 
 ## Run it with the simulator
 
-1. Install PyVSM, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project and start `Main.vlogic`.
+PyVSM and SimulIDE can simulate the board. The elements use PyVSM (`plant.json`). For SimulIDE, double-click both elements and choose `plant.sim1` as the plant. The values below are the same with both.
+
+1. Install PyVSM or SimulIDE 2, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project and start `Main.vlogic`.
 2. Wait for *Connected*. This takes 5 to 25 seconds, because the simulator starts and StandardFirmata begins with a pause.
 3. The lamp shows the LED of the simulated circuit. Hold *Press the button*: the LED stays on.
 
@@ -29,6 +31,7 @@ Connect a button between D2 and ground. Double-click *Board* and replace `simula
 | File | Content |
 |---|---|
 | `plant.json` | the circuit for PyVSM: Uno, LED with resistor, button |
+| `plant.sim1` | the same circuit for SimulIDE |
 | `plant.link.json` | names of its signals |
 | `firmware/` | StandardFirmata and its licence |
 | `program/` | the program created from `Standalone.vlogic` |
