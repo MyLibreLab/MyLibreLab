@@ -114,3 +114,7 @@ These earlier decisions were changed:
 The firmware is the real binary and the circuit is solved by ngspice or SimulIDE, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with a simulator and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.
 
 With PyVSM, GPIO, ADC and circuit exchange values once per step (10 ms by default). Effects within a step, such as the ripple of a filtered PWM signal, are not simulated; the circuit sees the mean value of the PWM output.
+
+## KTechLab
+
+KTechLab was examined as a further simulator and is not connected: a simulated microcontroller hardly runs in its release 0.51.0. [KTechLab as a simulator](ktechlab-coupling.md) has the evidence, the possible ways and the recommendation.
