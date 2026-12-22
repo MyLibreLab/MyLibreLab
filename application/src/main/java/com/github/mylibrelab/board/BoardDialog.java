@@ -112,7 +112,7 @@ public final class BoardDialog extends JDialog {
         JPanel form = new JPanel(new MigLayout("fillx, wrap 3", "[190::, shrink 0, fill][grow, fill][]", "[]"));
         form.add(new JLabel(Resources.getString("board.connection")));
         form.add(connection, WIDE);
-        addFile(form, "board.plant", plant, "PyVSM (*.json)", "json");
+        addFile(form, "board.plant", plant, "PyVSM (*.json), SimulIDE (*.sim1, *.sim2)", "json", "sim1", "sim2");
         addFile(form, "board.firmware", firmware, "Firmware (*.hex, *.elf)", "hex", "elf");
         addFile(form, "board.pyvsm", pyvsm, null);
         form.add(new JLabel(Resources.getString("board.pins")), "top");

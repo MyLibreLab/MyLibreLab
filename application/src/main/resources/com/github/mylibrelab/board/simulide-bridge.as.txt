@@ -1,0 +1,354 @@
+// Connects a circuit in SimulIDE 2 with MyLibreLab. MyLibreLab adds this part to a copy of the circuit.
+//
+// Threads: SimulIDE calls received(), tcpConnected() and tcpDisconnected() in the thread of its window
+// while voltChanged() and runEvent() may run in the thread of the simulation. received() therefore only
+// stores the text. updateStep() runs while the simulation waits, so both sides meet only there.
+//
+// Messages to MyLibreLab, one per line:
+//   H 1 <token>                                  after connecting
+//   R                                            the circuit was switched off and on again
+//   S <time in ps> <ack> <value>;<value>;.. <hex>  once per frame: the measured pins and the bytes of the UART
+// Messages to SimulIDE:
+//   Q <number>                 returned as <ack> when everything before it was done
+//   B <baud>                   speed of the UART
+//   T <hex>                    bytes for the board
+//   W <pin>                    report the duty cycle of a measured pin instead of its voltage
+//   D <pin> 0|1|Z              set or release a driven pin
+//   L <pin>                    pull a driven pin low for one frame
+//   V <link> <value>           operate a linked part
+//   P <link> <property> <text> change a property of a linked part
+
+const int PORT = @PORT@;
+const string TOKEN = "@TOKEN@";
+const uint MEASURED = @MEASURED@;
+const uint DRIVEN = @DRIVEN@;
+
+const uint INPUT = 1;
+const uint OUTPUT = 3;
+const uint64 SECOND = 1000000000000;
+const int RETRY_FRAMES = 20;
+
+array<IoPin@> measured(MEASURED);
+array<IoPin@> driven(DRIVEN);
+IoPin@ rxd = component.getPin("RXD");
+IoPin@ txd = component.getPin("TXD");
+
+string inbox;
+string acknowledged = "0";
+bool connected = false;
+bool restarted = false;
+int wait = 0;
+int released = -1;
+
+// pulse width: the full periods which ended since the last message
+array<bool> pulse(MEASURED);
+array<bool> level(MEASURED);
+array<double> duty(MEASURED);
+array<uint64> rise(MEASURED);
+array<uint64> fall(MEASURED);
+array<uint64> edge(MEASURED);
+array<uint64> high(MEASURED);
+array<uint64> period(MEASURED);
+array<uint64> lastPeriod(MEASURED);
+
+// UART with 8 data bits, no parity. A byte is only sent while the board sends nothing: a firmware often
+// waits until its line is sent and doesn't read meanwhile. A real AVR keeps three bytes for it. SimulIDE 2
+// (R261223) keeps two and the third one overwrites the counter behind them (UartRx::byteReceived).
+// A board which never stops sending gets a byte after WAIT_BITS.
+const uint WAIT_BITS = 2000;
+uint64 bitTime = SECOND/@BAUD@;
+bool receiving = false;
+uint receivedBits = 0;
+uint receivedByte = 0;
+uint64 receiveAt = 0;
+string output;
+bool sending = false;
+uint sentBits = 0;
+uint sentFrame = 0;
+uint64 sendAt = 0;
+uint64 sendLatest = 0;
+uint64 quietAt = 0;
+array<uint> queue;
+uint queueStart = 0;
+
+void setup()
+{
+    for( uint i=0; i<MEASURED; i++ ) @measured[i] = component.getPin( "PORTM"+i );
+    for( uint i=0; i<DRIVEN; i++ ) @driven[i] = component.getPin( "PORTD"+i );
+}
+
+void reset()
+{
+    for( uint i=0; i<MEASURED; i++ )
+    {
+        measured[i].setPinMode( INPUT );
+        pulse[i] = false;
+        rise[i] = 0;
+        fall[i] = 0;
+        edge[i] = 0;
+        high[i] = 0;
+        period[i] = 0;
+        lastPeriod[i] = 0;
+    }
+    for( uint i=0; i<DRIVEN; i++ ) driven[i].setPinMode( INPUT );
+    rxd.setPinMode( INPUT );
+    rxd.changeCallBack( element, true );
+    txd.setPinMode( OUTPUT );
+    txd.setOutState( true );
+    receiving = false;
+    quietAt = 0;
+    sending = false;
+    queue.resize( 0 );
+    queueStart = 0;
+    output = "";
+    released = -1;
+    restarted = connected;
+}
+
+// ------------------------------------------------------------ thread of the window
+void tcpConnected( int link )
+{
+    inbox = "";
+    restarted = false;
+    connected = true;
+    Tcp.sendMsgToHost( "H 1 "+TOKEN, 0 );
+}
+
+void tcpDisconnected( int link )
+{
+    connected = false;
+    wait = RETRY_FRAMES;
+}
+
+void received( string text, int link )
+{
+    inbox += text;
+}
+
+// -------------------------------------------------------- while the simulation waits
+void updateStep()
+{
+    if( !connected )
+    {
+        if( wait <= 0 )
+        {
+            Tcp.connectToHost( 0, "127.0.0.1", PORT );
+            wait = RETRY_FRAMES;
+        }
+        wait--;
+        return;
+    }
+    if( restarted )
+    {
+        restarted = false;
+        Tcp.sendMsgToHost( "R", 0 );
+    }
+    if( released >= 0 )
+    {
+        driven[released].setPinMode( INPUT );
+        released = -1;
+    }
+    string text = inbox;
+    inbox = "";
+    int end = text.findFirst( "\n" );
+    int start = 0;
+    while( end >= 0 )
+    {
+        command( text.substr( start, end-start ) );
+        start = end+1;
+        end = text.findFirst( "\n", start );
+    }
+    if( uint( start ) < text.length() ) inbox = text.substr( start );
+    send();
+}
+
+/** Returns the word at a position of a line. The last word may contain spaces. */
+string word( string line, int index, bool last )
+{
+    int start = 0;
+    for( int i=0; i<index; i++ ) start = line.findFirst( " ", start )+1;
+    int end = last ? -1 : line.findFirst( " ", start );
+    return end < 0 ? line.substr( start ) : line.substr( start, end-start );
+}
+
+void command( string line )
+{
+    string name = word( line, 0, false );
+    if( name == "Q" ) acknowledged = word( line, 1, true );
+    else if( name == "T" ) transmit( word( line, 1, true ) );
+    else if( name == "B" ) bitTime = SECOND/parseInt( word( line, 1, true ) );
+    else if( name == "V" )
+        component.setLinkedValue( parseInt( word( line, 1, false ) ), parseFloat( word( line, 2, true ) ), 0 );
+    else if( name == "P" )
+        component.setPropStr( parseInt( word( line, 1, false ) ), word( line, 2, false ), word( line, 3, true ) );
+    else if( name == "W" ) watch( parseInt( word( line, 1, true ) ) );
+    else if( name == "D" ) drive( parseInt( word( line, 1, false ) ), word( line, 2, true ) );
+    else if( name == "L" )
+    {
+        released = parseInt( word( line, 1, true ) );
+        drive( released, "0" );
+    }
+}
+
+void watch( uint i )
+{
+    pulse[i] = true;
+    level[i] = measured[i].getInpState();
+    duty[i] = level[i] ? 1.0 : 0.0;
+    measured[i].changeCallBack( element, true );
+}
+
+void drive( uint i, string state )
+{
+    if( state == "Z" )
+    {
+        driven[i].setPinMode( INPUT );
+        return;
+    }
+    driven[i].setPinMode( OUTPUT );
+    driven[i].setOutState( state == "1" );
+}
+
+void send()
+{
+    uint64 now = component.circTime();
+    string text = "S "+now+" "+acknowledged+" ";
+    for( uint i=0; i<MEASURED; i++ )
+    {
+        if( pulse[i] ) text += takeDuty( i, now )+";";
+        else text += measured[i].getVoltage()+";";
+    }
+    Tcp.sendMsgToHost( text+" "+output, 0 );
+    output = "";
+}
+
+double takeDuty( uint i, uint64 now )
+{
+    if( period[i] > 0 )
+    {
+        duty[i] = double( high[i] )/double( period[i] );
+        lastPeriod[i] = period[i];
+        high[i] = 0;
+        period[i] = 0;
+    }
+    else if( now > edge[i]+2*lastPeriod[i] ) duty[i] = level[i] ? 1.0 : 0.0;
+    return duty[i];
+}
+
+void transmit( string hex )
+{
+    if( queueStart > 0 )
+    {
+        queue.removeRange( 0, queueStart );
+        queueStart = 0;
+    }
+    for( uint i=0; i+1<hex.length(); i+=2 ) queue.insertLast( digit( hex[i] )*16+digit( hex[i+1] ) );
+    if( !sending && queue.length() > 0 )
+    {
+        sending = true;
+        nextByte( component.circTime()+1 );
+        schedule();
+    }
+}
+
+uint digit( uint8 c )
+{
+    return c >= 97 ? c-87 : c-48;
+}
+
+// ------------------------------------------------------------ thread of the simulation
+// These two functions must only call another one. SimulIDE 2 (R261223) doesn't clear the variables for
+// objects of the functions which it calls itself in this thread (asCContext::executeJit0). AngelScript
+// keeps a reference to an array in such a variable, so using an array here releases a random address
+// and SimulIDE crashes.
+void voltChanged() { inputChanged(); }
+void runEvent() { timeReached(); }
+
+void nextByte( uint64 time )
+{
+    sentFrame = (queue[queueStart] << 1) | 0x200;
+    queueStart++;
+    sentBits = 0;
+    sendAt = time;
+    sendLatest = time+WAIT_BITS*bitTime;
+}
+
+void schedule()
+{
+    uint64 next = 0;
+    if( receiving ) next = receiveAt;
+    if( sending && (next == 0 || sendAt < next) ) next = sendAt;
+    component.cancelEvents();
+    uint64 now = component.circTime();
+    if( next > 0 ) component.addEvent( next > now ? next-now : uint64( 1 ) );
+}
+
+void inputChanged()
+{
+    uint64 now = component.circTime();
+    if( !receiving && !rxd.getInpState() )
+    {
+        receiving = true;
+        receivedBits = 0;
+        receivedByte = 0;
+        receiveAt = now+bitTime+bitTime/2;
+        schedule();
+    }
+    for( uint i=0; i<MEASURED; i++ )
+    {
+        if( !pulse[i] ) continue;
+        bool state = measured[i].getInpState();
+        if( state == level[i] ) continue;
+        level[i] = state;
+        edge[i] = now;
+        if( !state ) fall[i] = now;
+        else
+        {
+            if( rise[i] > 0 && fall[i] > rise[i] )
+            {
+                high[i] += fall[i]-rise[i];
+                period[i] += now-rise[i];
+            }
+            rise[i] = now;
+        }
+    }
+}
+
+const string DIGITS = "0123456789abcdef";
+
+void timeReached()
+{
+    uint64 now = component.circTime();
+    if( receiving && now >= receiveAt )
+    {
+        if( receivedBits < 8 )
+        {
+            if( rxd.getInpState() ) receivedByte |= 1 << receivedBits;
+            receivedBits++;
+            receiveAt += bitTime;
+        }
+        else
+        {
+            if( rxd.getInpState() ) output += DIGITS.substr( receivedByte >> 4, 1 )+DIGITS.substr( receivedByte & 15, 1 );
+            receiving = false;
+            // This is the middle of the stop bit.
+            quietAt = now+3*bitTime;
+        }
+    }
+    if( sending && now >= sendAt )
+    {
+        if( sentBits == 0 && (receiving || now < quietAt) && now < sendLatest ) sendAt = now+bitTime;
+        else if( sentBits < 10 )
+        {
+            txd.setOutState( (sentFrame & (1 << sentBits)) != 0 );
+            sentBits++;
+            sendAt += bitTime;
+        }
+        else if( queueStart < queue.length() )
+        {
+            nextByte( now );
+        }
+        else sending = false;
+    }
+    schedule();
+}

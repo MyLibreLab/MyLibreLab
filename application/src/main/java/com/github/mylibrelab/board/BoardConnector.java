@@ -31,10 +31,13 @@ import org.jetbrains.annotations.Nullable;
  */
 public class BoardConnector implements Closeable {
 
+    /** The speed of StandardFirmata. */
+    private static final int FIRMATA_BAUD = 57600;
+
     private final BoardAddress address;
     private final BoardDescription description;
     private final Simulator.Settings settings;
-    private Simulator simulator;
+    private SimulatedBoard simulator;
 
     /**
      * Creates a connector.
@@ -60,21 +63,19 @@ public class BoardConnector implements Closeable {
      * @throws BoardException if the board can't be used.
      */
     public BoardConnection open(final Consumer<String> progress) throws IOException, BoardException {
-        String host = address.getTarget();
-        int port = address.getPort();
         if (address.isSimulator()) {
             if (simulator == null) {
-                simulator = Simulator.open(settings, progress);
+                simulator = SimulideCircuit.isCircuit(settings.plant()) ? Simulide.open(settings, progress)
+                        : Simulator.open(settings, progress);
             }
             simulator.check();
-            host = simulator.getHost();
-            port = address.getProtocol() == BoardAddress.Protocol.LINK ? simulator.getPort() : simulator.getUartPort();
         }
         progress.accept("Connecting...");
         if (address.getProtocol() == BoardAddress.Protocol.LINK) {
-            return new LinkConnection(host, port);
+            return address.isSimulator() ? simulator.openLink()
+                    : new LinkConnection(address.getTarget(), address.getPort());
         }
-        Transport transport = openTransport(host, port);
+        Transport transport = openTransport();
         if (address.getProtocol() == BoardAddress.Protocol.FIRMATA) {
             return new FirmataConnection(transport, description, address.isSerial());
         }
@@ -86,11 +87,16 @@ public class BoardConnector implements Closeable {
         }
     }
 
-    private Transport openTransport(final String host, final int port) throws IOException {
+    private Transport openTransport() throws IOException, BoardException {
+        if (address.isSimulator()) {
+            return simulator.openUart(address.getProtocol() == BoardAddress.Protocol.FIRMATA ? FIRMATA_BAUD
+                    : simulator.getBaud());
+        }
         if (address.isSerial()) {
+            SerialPorts.check(address.getTarget());
             return new SerialTransport(address.getTarget(), address.getBaud());
         }
-        return new TcpTransport(host, port);
+        return new TcpTransport(address.getTarget(), address.getPort());
     }
 
     /**

@@ -226,7 +226,9 @@ public class Board extends JVSMain implements BoardElement {
         setup.setText("...");
         plant.clearExtensions();
         plant.addExtension("json");
-        plant.setDescription("PyVSM schematic");
+        plant.addExtension("sim1");
+        plant.addExtension("sim2");
+        plant.setDescription("PyVSM or SimulIDE");
         firmware.clearExtensions();
         firmware.addExtension("hex");
         firmware.addExtension("elf");
@@ -235,12 +237,12 @@ public class Board extends JVSMain implements BoardElement {
         element.jAddPEItem("Connection", connection, 0, 0);
         element.jAddPEItem("Plant (Simulator)", plant, 0, 0);
         element.jAddPEItem("Firmware (Simulator)", firmware, 0, 0);
-        element.jAddPEItem("PyVSM", pyvsm, 0, 0);
+        element.jAddPEItem("Simulator", pyvsm, 0, 0);
         element.jAddPEItem("Pins", pins, 0, 0);
         element.jAddPEItem("Interval (ms)", interval, 1, 5000);
         String[][] texts = {
-                {"Board einrichten", "Verbindung", "Schaltung (Simulator)", "Firmware (Simulator)", "PyVSM", "Pins", "Intervall (ms)"},
-                {"Configurar placa", "Conexion", "Circuito (simulador)", "Firmware (simulador)", "PyVSM", "Pines", "Intervalo (ms)"}};
+                {"Board einrichten", "Verbindung", "Schaltung (Simulator)", "Firmware (Simulator)", "Simulator", "Pins", "Intervall (ms)"},
+                {"Configurar placa", "Conexion", "Circuito (simulador)", "Firmware (simulador)", "Simulador", "Pines", "Intervalo (ms)"}};
         for (int i = 0; i < texts[0].length; i++) {
             element.jSetPEItemLocale(6 + i, "de_DE", texts[0][i]);
             element.jSetPEItemLocale(6 + i, "es_ES", texts[1][i]);

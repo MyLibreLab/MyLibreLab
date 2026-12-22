@@ -32,8 +32,6 @@ import javax.swing.*;
 
 import com.github.mylibrelab.resources.Resources;
 
-import jssc.SerialPortList;
-
 /**
  * Shows the program created from a diagram, compiles it and writes it to a board.
  */
@@ -99,7 +97,7 @@ final class ProgramDialog extends JDialog {
      * chosen device is overwritten.
      */
     private void flash() {
-        JComboBox<String> ports = new JComboBox<>(SerialPortList.getPortNames());
+        JComboBox<String> ports = new JComboBox<>(SerialPorts.boards());
         ports.setEditable(true);
         ports.setSelectedItem("");
         JPanel panel = new JPanel(new BorderLayout(0, 8));
@@ -113,8 +111,10 @@ final class ProgramDialog extends JDialog {
             return;
         }
         message.setText("...");
-        BoardDialog.run(progress -> AvrToolchain.run(toolchain.flashCommand(hex, port.toString()), hex.getParentFile()),
-                message,
+        BoardDialog.run(progress -> {
+            SerialPorts.check(port.toString());
+            return AvrToolchain.run(toolchain.flashCommand(hex, port.toString()), hex.getParentFile());
+        }, message,
                 output -> message.setText(Resources.getString("board.program.flashed") + "\n" + output), () -> {
                 });
     }

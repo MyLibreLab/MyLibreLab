@@ -1,0 +1,27 @@
+<circuit version="" rev="2208" stepSize="1000000" stepsPS="1000000" NLsteps="100000" reaStep="1000000" animate="0" >
+
+<item itemtype="Subcircuit" CircId="Mega-1" mainComp="false" Show_id="false" Show_Val="true" Pos="0,0" rotation="0" hflip="1" vflip="1" label="Arduino Mega" Logic_Symbol="false" >
+<mainCompProps MainCompId="mega2560-63" Frequency="16 MHz" Program="mega_io.hex" Auto_Load="false" saveEepr="true" />
+</item>
+
+<item itemtype="Switch" CircId="Switch-2" mainComp="false" Show_id="false" Show_Val="true" Pos="-88,136" rotation="0" hflip="1" vflip="1" label="SW1" />
+
+<item itemtype="Ground" CircId="Ground-3" mainComp="false" Show_id="false" Show_Val="true" Pos="-136,160" rotation="0" hflip="1" vflip="1" label="Ground-3" />
+
+<item itemtype="Potentiometer" CircId="Potentiometer-4" mainComp="false" Show_id="false" Show_Val="true" Pos="256,136" rotation="0" hflip="1" vflip="1" label="POT1" Resistance="10 kΩ" Value_Ohm="5000 Ω" />
+
+<item itemtype="Ground" CircId="Ground-5" mainComp="false" Show_id="false" Show_Val="true" Pos="208,232" rotation="0" hflip="1" vflip="1" label="Ground-5" />
+
+<item itemtype="Rail" CircId="Rail-6" mainComp="false" Show_id="false" Show_Val="true" Pos="336,136" rotation="180" hflip="1" vflip="1" label="5 V" Voltage="5 V" />
+
+<item itemtype="Connector" uid="Connector-1" startpinid="Mega-1-2" endpinid="Switch-2-switch0pinN" pointList="8,136,-72,136" />
+
+<item itemtype="Connector" uid="Connector-2" startpinid="Switch-2-pinP0" endpinid="Ground-3-Gnd" pointList="-104,136,-120,136,-120,144,-136,144" />
+
+<item itemtype="Connector" uid="Connector-3" startpinid="Potentiometer-4-PinM" endpinid="Mega-1-A0" pointList="256,152,204,152,204,168,152,168" />
+
+<item itemtype="Connector" uid="Connector-4" startpinid="Potentiometer-4-PinA" endpinid="Ground-5-Gnd" pointList="240,136,224,136,224,216,208,216" />
+
+<item itemtype="Connector" uid="Connector-5" startpinid="Potentiometer-4-PinB" endpinid="Rail-6-outnod" pointList="272,136,320,136" />
+
+</circuit>

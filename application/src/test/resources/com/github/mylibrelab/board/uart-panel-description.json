@@ -1,0 +1,206 @@
+{
+  "format": "board-link-description/1",
+  "title": "Arduino Uno I/O",
+  "board": {
+    "id": "arduino-uno",
+    "name": "Arduino Uno R3",
+    "mcu": "ATMEGA328P",
+    "clock_hz": 16000000,
+    "supply_v": 5.0
+  },
+  "plant": "plant.json",
+  "firmware": {
+    "name": "uno_io.hex",
+    "sha256": "19d678a2399a97ecd7e6bcfdd95796d90a0675957232db75a40082064b09c34b"
+  },
+  "execution": "firmware in the loop: real firmware, simulated controller and circuit, not real time",
+  "backend": "libsimavr + libngspice",
+  "step_s": 0.01,
+  "capabilities": [
+    "gpio",
+    "adc",
+    "pwm",
+    "uart",
+    "time",
+    "control"
+  ],
+  "uart": {
+    "baud": 38400,
+    "line": {
+      "prefix": "B=",
+      "separator": ",",
+      "assign": "="
+    }
+  },
+  "signals": [
+    {
+      "name": "button",
+      "direction": "in",
+      "type": "bool",
+      "initial": false,
+      "description": "Press the simulated button"
+    },
+    {
+      "name": "knob",
+      "direction": "in",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "initial": 0.5,
+      "description": "Turn the simulated potentiometer"
+    },
+    {
+      "name": "force_led",
+      "direction": "in",
+      "type": "bool",
+      "description": "Command to the firmware",
+      "uart": {
+        "sinks": [
+          {
+            "map": {
+              "true": [
+                {
+                  "uart": "L1\n"
+                }
+              ],
+              "false": [
+                {
+                  "uart": "L0\n"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "reset_count",
+      "direction": "in",
+      "type": "bool",
+      "description": "true resets the count of the firmware",
+      "uart": {
+        "sinks": [
+          {
+            "map": {
+              "true": [
+                {
+                  "uart": "R\n"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "uart.rx",
+      "direction": "in",
+      "type": "bytes",
+      "description": "Bytes received by the board",
+      "uart": {
+        "sinks": [
+          {
+            "uart_bytes": true
+          }
+        ]
+      }
+    },
+    {
+      "name": "led",
+      "direction": "out",
+      "type": "bool",
+      "initial": false,
+      "description": "Level of D13",
+      "pin": "D13",
+      "mode": "output"
+    },
+    {
+      "name": "knob_v",
+      "direction": "out",
+      "type": "float",
+      "unit": "V",
+      "initial": 0.0,
+      "description": "Voltage at A0",
+      "pin": "A0",
+      "mode": "analog"
+    },
+    {
+      "name": "duty",
+      "direction": "out",
+      "type": "float",
+      "min": 0,
+      "max": 1,
+      "initial": 0.0,
+      "description": "Duty cycle of D9",
+      "pin": "D9",
+      "mode": "pwm"
+    },
+    {
+      "name": "filtered_v",
+      "direction": "out",
+      "type": "float",
+      "unit": "V",
+      "initial": 0.0,
+      "description": "D9 behind the RC filter"
+    },
+    {
+      "name": "button",
+      "direction": "out",
+      "type": "bool",
+      "initial": false,
+      "description": "Button read by the firmware",
+      "uart": {
+        "uart": {
+          "type": "bool",
+          "key": "B"
+        }
+      }
+    },
+    {
+      "name": "adc",
+      "direction": "out",
+      "type": "int",
+      "min": 0,
+      "max": 1023,
+      "initial": 0,
+      "description": "Potentiometer read by the firmware",
+      "uart": {
+        "uart": {
+          "type": "int",
+          "key": "A"
+        }
+      }
+    },
+    {
+      "name": "count",
+      "direction": "out",
+      "type": "int",
+      "initial": 0,
+      "description": "Number of lines sent by the firmware",
+      "uart": {
+        "uart": {
+          "type": "int",
+          "key": "N"
+        }
+      }
+    },
+    {
+      "name": "line",
+      "direction": "out",
+      "type": "string",
+      "description": "Last line of the firmware",
+      "uart": {
+        "uart_line": true
+      }
+    },
+    {
+      "name": "uart.tx",
+      "direction": "out",
+      "type": "bytes",
+      "description": "Bytes sent by the board",
+      "uart": {
+        "uart_bytes": true
+      }
+    }
+  ]
+}

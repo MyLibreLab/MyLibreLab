@@ -21,7 +21,6 @@
 package com.github.mylibrelab.board;
 
 import java.io.BufferedReader;
-import java.io.Closeable;
 import java.io.File;
 import java.io.IOException;
 import java.io.InputStream;
@@ -50,7 +49,7 @@ import org.tinylog.Logger;
  * Elements with the same plant share one server. It ends when the last one closes it, and also when
  * MyLibreLab ends without closing it, because PyVSM watches its standard input.
  */
-public final class Simulator implements Closeable {
+public final class Simulator implements SimulatedBoard {
 
     private static final long START_SECONDS = 90;
     private static final long STOP_SECONDS = 10;
@@ -59,25 +58,12 @@ public final class Simulator implements Closeable {
 
     /**
      * What to simulate.
+     *
+     * @param plant the schematic of PyVSM or the circuit of SimulIDE.
+     * @param firmware a HEX or ELF file to use instead of the one in the schematic, or null.
+     * @param location the folder or program of the simulator, or an empty string to search for it.
      */
-    public static final class Settings {
-        private final File plant;
-        private final File firmware;
-        private final String location;
-
-        /**
-         * Creates the settings.
-         *
-         * @param plant the schematic of PyVSM.
-         * @param firmware a HEX or ELF file to use instead of the one in the schematic, or null.
-         * @param location the folder or program of PyVSM, or an empty string to search for it.
-         */
-        public Settings(final File plant, @Nullable final File firmware, final String location) {
-            this.plant = plant;
-            this.firmware = firmware;
-            this.location = location;
-        }
-    }
+    public record Settings(File plant, @Nullable File firmware, String location) {}
 
     private final Server server;
     private boolean closed;
@@ -95,33 +81,33 @@ public final class Simulator implements Closeable {
      * @throws BoardException if it can't be started. The message contains the reason.
      */
     public static Simulator open(final Settings settings, final Consumer<String> progress) throws BoardException {
-        for (File file : new File[] {settings.plant, settings.firmware}) {
+        for (File file : new File[] {settings.plant(), settings.firmware()}) {
             if (file != null && !file.isFile()) {
                 throw new BoardException(BoardException.SIMULATOR, "The file " + file + " doesn't exist.");
             }
         }
         File key;
         try {
-            key = settings.plant.getCanonicalFile();
+            key = settings.plant().getCanonicalFile();
         } catch (IOException e) {
-            throw new BoardException(BoardException.SIMULATOR, "The file " + settings.plant + " can't be read.");
+            throw new BoardException(BoardException.SIMULATOR, "The file " + settings.plant() + " can't be read.");
         }
         Server server;
         synchronized (SERVERS) {
             server = SERVERS.get(key);
-            if (server != null && !server.sameFirmware(settings.firmware)) {
+            if (server != null && !server.sameFirmware(settings.firmware())) {
                 throw new BoardException(BoardException.SETTINGS, "Another element already simulates " + key.getName()
                         + " with another firmware. Use the same firmware in both.");
             }
             if (server == null || server.hasEnded()) {
-                server = new Server(key, settings.firmware);
+                server = new Server(key, settings.firmware());
                 SERVERS.put(key, server);
             }
             server.users++;
         }
         Simulator simulator = new Simulator(server);
         try {
-            server.start(settings.location, progress);
+            server.start(settings.location(), progress);
             return simulator;
         } catch (BoardException e) {
             simulator.close();
@@ -144,6 +130,22 @@ public final class Simulator implements Closeable {
         return server.ready.getInt("uart_port");
     }
 
+    @Override
+    public BoardConnection openLink() throws IOException, BoardException {
+        return new LinkConnection(getHost(), getPort());
+    }
+
+    /** PyVSM passes the bytes on, so the speed doesn't matter. */
+    @Override
+    public Transport openUart(final int baud) throws IOException {
+        return new TcpTransport(getHost(), getUartPort());
+    }
+
+    @Override
+    public int getBaud() {
+        return 0;
+    }
+
     long getPid() {
         return server.process.pid();
     }
@@ -153,6 +155,7 @@ public final class Simulator implements Closeable {
      *
      * @throws BoardException if it has ended. The message contains its last output.
      */
+    @Override
     public void check() throws BoardException {
         if (server.hasEnded()) {
             throw server.failure("PyVSM has ended");
