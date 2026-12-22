@@ -23,7 +23,6 @@ package BasisStatus;
 import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Point;
-import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -36,6 +35,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
+import com.github.mylibrelab.ui.canvas.PinConnection;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import VisualLogic.DFProperties;
@@ -351,14 +351,14 @@ public class StatusIdle implements StatusBasisIF {
         }
         // wenn auf Pin die Maustaste losgelassen wurde, dann Wireframe ziehen
         JPin xpin = ((Element) vmObject.getObjectWithID(elementID)).getPin(pin);
-        if (xpin != null && xpin.draht == null
-                && (xpin.pinIO == JPin.PIN_OUTPUT || xpin.pinIO == JPin.PIN_INPUT_OUTPUT)) // if (xpin!=null &&
-                                                                                           // xpin.draht==null &&
-                                                                                           // xpin.pinIO==JPin.PIN_OUTPUT)
-        {
+        if (xpin == null) {
+            return;
+        }
+        String problem = PinConnection.getStartProblem(xpin);
+        if (problem == null) {
             vmObject.setModusAddWireFrame(elementID, pin);
         } else {
-            Toolkit.getDefaultToolkit().beep();
+            getBasis().owner.frameCircuit.showPinDescription(xpin, problem);
         }
     }
 

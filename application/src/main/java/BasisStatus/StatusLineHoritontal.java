@@ -36,9 +36,10 @@ import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.ui.canvas.PinConnection;
+
 import VisualLogic.Draht;
 import VisualLogic.Element;
-import VisualLogic.ExternalIF;
 import VisualLogic.JPin;
 import VisualLogic.Line;
 import VisualLogic.Tools;
@@ -238,10 +239,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
                 if (pan != null) {
                     JPin apin = pan;
 
-                    if ((sourceDataType == apin.dataType || sourceDataType == ExternalIF.C_VARIANT
-                            || apin.dataType == ExternalIF.C_VARIANT)
-                            && (apin.pinIO == JPin.PIN_INPUT || apin.pinIO == JPin.PIN_INPUT_OUTPUT)
-                            && apin.draht == null) {
+                    if (PinConnection.canEndAt(sourceDataType, apin)) {
                         abschliessen(pan.element.getID(), pan.pinIndex);
                     }
                     return;
@@ -364,11 +362,10 @@ public class StatusLineHoritontal implements StatusBasisIF {
 
         pan = vmobject.getNearstPin(x, y, 10);
         if (pan != null) {
-            vmobject.owner.frameCircuit.showPinDescription(pan);
+            String problem = PinConnection.getEndProblem(sourceDataType, pan);
+            vmobject.owner.frameCircuit.showPinDescription(pan, problem);
 
-            if ((sourceDataType == pan.dataType || sourceDataType == ExternalIF.C_VARIANT
-                    || pan.dataType == ExternalIF.C_VARIANT)
-                    && ((pan.pinIO == JPin.PIN_INPUT || pan.pinIO == JPin.PIN_INPUT_OUTPUT) && pan.draht == null)) {
+            if (problem == null) {
                 vmobject.setCursor(CheckCursor);
             } else {
                 vmobject.setCursor(CrossCursor);
@@ -428,9 +425,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
         Element sourceElement = (Element) vmobject.getObjectWithID(elementID);
         JPin apin = sourceElement.getPin(pin);
 
-        if ((sourceDataType == apin.dataType || sourceDataType == ExternalIF.C_VARIANT
-                || apin.dataType == ExternalIF.C_VARIANT)
-                && ((apin.pinIO == JPin.PIN_INPUT || pan.pinIO == JPin.PIN_INPUT_OUTPUT) && apin.draht == null)) {
+        if (PinConnection.canEndAt(sourceDataType, apin)) {
             abschliessen(elementID, pin);
         }
 

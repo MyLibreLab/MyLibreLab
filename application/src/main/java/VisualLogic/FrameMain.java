@@ -1747,18 +1747,32 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void showPinDescription(JPin pin) {
+        showPinDescription(pin, null);
+    }
 
-        String desc = pin.getDescription();
-        desc += " (" + VSDataType.getDataTypeShortCut(pin.dataType) + ")";
+    /**
+     * Shows the name of a pin beside the mouse.
+     *
+     * @param problem why the pin can not be connected or null.
+     */
+    public void showPinDescription(JPin pin, String problem) {
+        VMObject panel = getVMObject();
+        Point p = panel == null ? null : panel.getPointer();
+        if (p == null) {
+            return;
+        }
+        String desc = " " + pin.getDescription() + " (" + VSDataType.getDataTypeShortCut(pin.dataType) + ") ";
+        if (problem != null) {
+            desc += "\u2013 " + problem + " ";
+        }
         JLabel lbl = layedLabel;
 
         lbl.setText(desc);
 
-        Point p = getMousePosition();
-
         FontMetrics fm = lbl.getFontMetrics(lbl.getFont());
         int xx = fm.stringWidth(desc);
-        lbl.setLocation(p.x + 10, p.y - fm.getHeight() * 2);
+        p = SwingUtilities.convertPoint(panel, p, getLayeredPane());
+        lbl.setLocation(Math.max(0, Math.min(p.x + 10, getLayeredPane().getWidth() - xx)), p.y - fm.getHeight() * 2);
         lbl.setSize(xx, fm.getHeight());
         lbl.setOpaque(true);
 

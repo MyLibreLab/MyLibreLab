@@ -2155,6 +2155,7 @@ public class VMObject extends JPanel
         if (owner.isEditable()) {
             status = leerLauf;
             if (owner.frameCircuit != null) {
+                owner.frameCircuit.removePinDescription();
                 owner.frameCircuit.listeAllElements();
             }
         }
@@ -2171,6 +2172,7 @@ public class VMObject extends JPanel
             addWireFrame = new StatusAddWire(this, getGraphics(), elementID, pin);
             status = addWireFrame;
             owner.setChanged(true);
+            repaint();
         }
     }
 
@@ -3811,6 +3813,8 @@ public class VMObject extends JPanel
         super.paintChildren(g);
         if (status instanceof StatusGummiBand) {
             ((StatusGummiBand) status).drawOnTop(g);
+        } else if (status instanceof StatusAddWire) {
+            ((StatusAddWire) status).drawOnTop(g);
         }
     }
 

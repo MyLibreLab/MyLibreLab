@@ -68,11 +68,23 @@ public final class DataTypeLegend extends JPanel {
         for (int type : TYPES) {
             JPanel row = new JPanel(new BorderLayout(GAP, 0));
             row.add(new Line(type), BorderLayout.WEST);
-            String shortcut = VSDataType.getDataTypeShortCut(type);
-            row.add(new JLabel(Resources.getString("dataType." + shortcut) + " (" + shortcut + ")"),
+            row.add(new JLabel(getName(type) + " (" + VSDataType.getDataTypeShortCut(type) + ")"),
                     BorderLayout.CENTER);
             add(row);
         }
+    }
+
+    /**
+     * Returns the readable name of a data type of a pin.
+     */
+    @NotNull
+    public static String getName(final int type) {
+        for (int known : TYPES) {
+            if (known == type) {
+                return Resources.getString("dataType." + VSDataType.getDataTypeShortCut(type));
+            }
+        }
+        return VSDataType.getDataTypeShortCut(type);
     }
 
     /**
