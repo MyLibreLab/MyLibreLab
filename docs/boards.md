@@ -110,7 +110,7 @@ The numbers for both simulators come from the same hour on the same fully loaded
 
 ## Virtual serial ports
 
-The *Board* element does not need them. They connect programs which only know serial ports: the elements *RS232* and *Firmata* of MyLibreLab, SimulIDE 1.1, KTechLab or a terminal. Two ports are connected with each other, and each program opens one of them.
+The *Board* element does not need them. They connect programs which only know serial ports: the elements *RS232* and *Firmata* of MyLibreLab, SimulIDE 1.1 or a terminal. Two ports are connected with each other, and each program opens one of them.
 
 In SimulIDE, add the part *Serial Port* (*Peripherals*), connect its Tx to pin 0 (RX) and its Rx to pin 1 (TX) of the Arduino, and set *Port Name*, *Baudrate* and *Auto Open*. In the other program choose the second port with the same baud rate. In a *Board* element that is `uart://COM7?baud=38400` or `firmata://COM7?baud=57600`. Start the circuit in SimulIDE first.
 
