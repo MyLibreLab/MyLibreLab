@@ -953,6 +953,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         updatePalette();
 
         listeAllElements();
+        activate_DocFrame(getVMObject().getSelectedElement());
     }
 
     // ------- END INTERFACES Implementation ---------------------

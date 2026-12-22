@@ -74,7 +74,12 @@ public class StartPageView extends JPanel {
 
     private final transient StartPageModule model;
     private final JPanel recent = column();
-    private final JPanel topics = new JPanel(new GridLayout(0, 1, LARGE_GAP, LARGE_GAP));
+    private final JPanel topics = new JPanel(new GridLayout(0, 1, LARGE_GAP, LARGE_GAP)) {
+        @Override
+        public Dimension getMaximumSize() {
+            return new Dimension(MAXIMUM_WIDTH, getPreferredSize().height);
+        }
+    };
 
     /**
      * @param model the content.
