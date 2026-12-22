@@ -14,7 +14,7 @@ Download the file for your platform from the [releases page](https://github.com/
 - **Linux:** `chmod +x MyLibreLab-*-linux-*`, then run the file.
 - **macOS:** `chmod +x MyLibreLab-*-macos-*`, then run the file from a terminal. The binaries are not notarized by Apple. If macOS refuses to run a file which you downloaded from the releases page, allow it under *System Settings > Privacy & Security*.
 
-Settings, the list of projects and the log files (`logs`) are stored in the directory `VisualLogic` in your home directory. At the first start you are asked where to put your own elements.
+Settings, the list of projects and the log files (`logs`) are stored in the directory `VisualLogic` in your home directory. Your own elements are in `MyLibreLab/UserElements` in your home directory, *Options* can change this. How the user interface is arranged is described in the [guidelines](ui-guidelines.md#what-has-moved).
 
 ### Keyboard shortcuts
 
@@ -26,6 +26,9 @@ Settings, the list of projects and the log files (`logs`) are stored in the dire
 | Save / save as / print | `Ctrl+S` / `Ctrl+Shift+S` / `Ctrl+P` |
 | Undo / redo | `Ctrl+Z` / `Ctrl+Y` |
 | Cut / copy / paste / select all | `Ctrl+X` / `Ctrl+C` / `Ctrl+V` / `Ctrl+A` |
+| Search and insert an element | `Ctrl+Space` in a panel |
+| Cancel inserting or connecting | `Esc` |
+| Add a branch to a wire | `Ctrl` + click the wire |
 | Start / stop | `F5` / `Shift+F5` |
 | Pause / step / resume | `F6` / `F7` / `F8` |
 
