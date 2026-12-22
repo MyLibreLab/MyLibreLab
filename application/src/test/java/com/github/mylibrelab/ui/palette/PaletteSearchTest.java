@@ -1,0 +1,138 @@
+/*
+ * Copyright (C) 2020 MyLibreLab
+ * Based on MyOpenLab by Carmelo Salafia www.myopenlab.de
+ * Copyright (C) 2004 Carmelo Salafia cswi@gmx.de
+ *
+ * This program is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program. If not, see <http://www.gnu.org/licenses/>.
+ *
+ */
+
+package com.github.mylibrelab.ui.palette;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+
+class PaletteSearchTest {
+
+    private static final String ELEMENTS = Path.of("..", "elements").toAbsolutePath().normalize().toString();
+
+    private static PaletteEntry circuit;
+    private static PaletteEntry front;
+
+    @BeforeAll
+    static void loadCatalog() {
+        circuit = PaletteCatalog.load(ELEMENTS, PaletteCatalog.CIRCUIT);
+        front = PaletteCatalog.load(ELEMENTS, PaletteCatalog.FRONT);
+    }
+
+    private static List<String> ids(final PaletteEntry root, final String query) {
+        return new PaletteSearch(root).find(query).stream().map(PaletteEntry::getId).collect(Collectors.toList());
+    }
+
+    private static void assertAmongFirst(final PaletteEntry root, final String query, final String id) {
+        List<String> found = ids(root, query);
+        List<String> first = found.subList(0, Math.min(5, found.size()));
+        assertTrue(first.contains(id), query + " finds " + first + " instead of " + id);
+    }
+
+    @Test
+    void catalogContainsCategoriesAndElements() {
+        assertTrue(circuit.elements().count() > 300);
+        assertTrue(front.elements().count() > 200);
+        PaletteEntry and = PaletteCatalog.find(circuit, "/CircuitElements/Boolean/AND");
+        assertNotNull(and);
+        assertFalse(and.isCategory());
+        assertEquals("AND-Gate", and.getName());
+        assertEquals(List.of("Boolean"), and.getCategoryNames());
+        assertEquals("NORMAL", and.getParameters()[5]);
+        assertEquals("/CircuitElements/Boolean/AND", and.getParameters()[0]);
+    }
+
+    @Test
+    void trailingSlashAndUnknownPaths() {
+        assertNotNull(PaletteCatalog.find(circuit, "/CircuitElements/MCU/StackInterpreter/"));
+        assertNull(PaletteCatalog.find(circuit, "/CircuitElements/DoesNotExist"));
+        assertTrue(PaletteCatalog.load(ELEMENTS, "/DoesNotExist").getChildren().isEmpty());
+    }
+
+    @Test
+    void findsNames() {
+        assertAmongFirst(circuit, "and", "AND");
+        assertAmongFirst(circuit, "random", "Random");
+        assertAmongFirst(circuit, "flip flop", "DFlipFlop");
+        assertAmongFirst(front, "oscillo", "Oscilloscope_3_0");
+        assertAmongFirst(front, "LED", "LED");
+    }
+
+    @Test
+    void ignoresCaseAccentsAndOrder() {
+        assertEquals(ids(front, "led red"), ids(front, "RED Led"));
+        assertFalse(ids(front, "movil").isEmpty());
+    }
+
+    @Test
+    void allWordsHaveToMatch() {
+        assertTrue(ids(circuit, "and zzz").isEmpty());
+        assertTrue(ids(circuit, "  ").isEmpty());
+        assertTrue(ids(circuit, "?!").isEmpty());
+    }
+
+    @Test
+    void findsLabViewTerms() {
+        assertAmongFirst(circuit, "While Loop", "While");
+        assertAmongFirst(circuit, "Case Structure", "Decision");
+        assertAmongFirst(circuit, "formula node", "Math Calc");
+        assertAmongFirst(circuit, "wait (ms)", "Delay");
+        assertAmongFirst(circuit, "shift register", "Speicher");
+        assertAmongFirst(circuit, "Concatenate Strings", "Concat");
+        assertAmongFirst(front, "waveform chart", "TimeGraph");
+        assertAmongFirst(front, "waveform graph", "Oscilloscope_3_0");
+        assertAmongFirst(front, "knob", "Regler");
+    }
+
+    @Test
+    void synonymsAreFoundWhileTyping() {
+        assertAmongFirst(circuit, "case str", "Decision");
+    }
+
+    @Test
+    void everySynonymFindsSomething() {
+        PaletteSearch circuitSearch = new PaletteSearch(circuit);
+        PaletteSearch frontSearch = new PaletteSearch(front);
+        List<String> useless = new ArrayList<>();
+        for (Map.Entry<String, List<String>> synonym : PaletteSearch.getSynonyms().entrySet()) {
+            for (String alternative : synonym.getValue()) {
+                if (circuitSearch.find(alternative).isEmpty() && frontSearch.find(alternative).isEmpty()) {
+                    useless.add(synonym.getKey() + " = " + alternative);
+                }
+            }
+        }
+        assertEquals(List.of(), useless);
+    }
+
+    @Test
+    void namesAreReadable() {
+        assertEquals("Tank", PaletteEntry.readableName("Tank_JV"));
+        assertEquals("Air Compass", PaletteEntry.readableName("Air_Compass_JV"));
+        assertEquals("JV", PaletteEntry.readableName("JV"));
+    }
+}
