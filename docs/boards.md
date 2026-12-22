@@ -107,7 +107,7 @@ The numbers were measured on a notebook (Intel Core i7-11850H, Windows 11, PyVSM
 | Button to LED through the firmware, seen by a program | 70 ms | 88 ms | 101 ms |
 | Button on the panel to LED in the diagram | 84 ms | 110 ms | 118 ms |
 
-Use it for panels and slow control loops with up to about 10 changes per second. Nothing here is real time: the simulation ran at 40 to 60 % of real time in these measurements and at 15 to 25 % on a fully loaded computer, and neither Windows nor the virtual machine of MyLibreLab guarantees a reaction time. The element shows the present speed in `status` if it is below real time. Timing with a real board was not measured.
+With 50 to 60 % load the last line became 114 ms, 158 ms and 252 ms. Use it for panels and slow control loops with up to about 5 changes per second, or 10 on a computer with little load. Nothing here is real time: the simulation ran at 40 to 60 % of real time in these measurements and at 15 to 25 % on a fully loaded computer, and neither Windows nor the virtual machine of MyLibreLab guarantees a reaction time. The element shows the present speed in `status` if it is below real time. Timing with a real board was not measured.
 
 These are the correct names: a simulated board with its firmware is *firmware in the loop*, a tethered diagram with a simulated board is *software in the loop*. It is *hardware in the loop* only with a real board.
 
