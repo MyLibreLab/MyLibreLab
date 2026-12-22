@@ -137,6 +137,58 @@ class ProjectTest {
     }
 
     @Test
+    void renamedMainVmStaysTheMainVm() throws IOException {
+        Files.writeString(dir.resolve(Project.FILE_NAME), "MAINVM          = MAIN.vlogic\r\nFUTURE= x\r\n");
+        Files.writeString(dir.resolve("Main.vlogic"), "content");
+        Project project = Project.load(dir).renameVm("Main.vlogic", "Start.vlogic");
+        assertEquals("Start.vlogic", mainVm(project));
+        assertEquals("MAINVM          = Start.vlogic\r\nFUTURE= x\r\n", projectFile());
+        assertEquals("content", Files.readString(dir.resolve("Start.vlogic")));
+        assertFalse(Files.exists(dir.resolve("Main.vlogic")));
+    }
+
+    @Test
+    void deletedMainVmIsRemovedFromTheProject() throws IOException {
+        Files.writeString(dir.resolve(Project.FILE_NAME), "MAINVM= Main.vlogic\nPROJECTTYPE= SPS\n");
+        Files.createFile(dir.resolve("Main.vlogic"));
+        assertNull(mainVm(Project.load(dir).deleteVm("Main.vlogic")));
+        assertEquals("MAINVM= \nPROJECTTYPE= SPS\n", projectFile());
+        assertFalse(Files.exists(dir.resolve("Main.vlogic")));
+    }
+
+    @Test
+    void changingOtherVmsKeepsTheProjectFile() throws IOException {
+        String content = "MAINVM= Main.vlogic\n";
+        Files.writeString(dir.resolve(Project.FILE_NAME), content);
+        for (String name : List.of("Main.vlogic", "a.vlogic", "b.vlogic")) {
+            Files.createFile(dir.resolve(name));
+        }
+        Project.load(dir).renameVm("a.vlogic", "c.vlogic").deleteVm("b.vlogic");
+        assertEquals(content, projectFile());
+        assertEquals(2, Project.load(dir).getVirtualMachines().size());
+    }
+
+    @Test
+    void failedRenameChangesNothing() throws IOException {
+        String content = "MAINVM= Main.vlogic\n";
+        Files.writeString(dir.resolve(Project.FILE_NAME), content);
+        Files.createFile(dir.resolve("Main.vlogic"));
+        Files.createFile(dir.resolve("a.vlogic"));
+        Project project = Project.load(dir);
+        assertThrows(FileAlreadyExistsException.class, () -> project.renameVm("Main.vlogic", "a.vlogic"));
+        assertThrows(IOException.class, () -> project.renameVm("Main.vlogic", "a\0.vlogic"));
+        assertEquals(content, projectFile());
+        assertTrue(Files.exists(dir.resolve("Main.vlogic")));
+    }
+
+    @Test
+    void vmWithoutProjectFileDoesNotCreateOne() throws IOException {
+        Files.createFile(dir.resolve("Main.vlogic"));
+        Project.load(dir).renameVm("Main.vlogic", "a.vlogic").deleteVm("a.vlogic");
+        assertFalse(Project.isProject(dir.toFile()));
+    }
+
+    @Test
     void propertiesAreImmutable() throws IOException {
         Project project = Project.load(dir);
         project.withMainVm("Main.vlogic").withType(ProjectType.SPS);

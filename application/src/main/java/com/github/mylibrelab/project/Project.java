@@ -181,6 +181,55 @@ public final class Project {
     }
 
     /**
+     * Renames the file of a VM. If it is the main VM the project file is updated.
+     *
+     * @param name the current {@link VirtualMachine#getName() name} of the VM.
+     * @param newName the new name.
+     * @return the project after the change.
+     * @throws IOException if the file can not be renamed, e.g. because the new name is already used, or
+     *         the project file can not be written.
+     */
+    @NotNull
+    public Project renameVm(@NotNull final String name, @NotNull final String newName) throws IOException {
+        boolean isMainVm = isMainVm(name);
+        Files.move(resolve(name), resolve(newName));
+        return isMainVm ? saveMainVm(newName) : this;
+    }
+
+    /**
+     * Deletes the file of a VM. If it is the main VM the project has none afterwards.
+     *
+     * @param name the {@link VirtualMachine#getName() name} of the VM.
+     * @return the project after the change.
+     * @throws IOException if the file can not be deleted or the project file can not be written.
+     */
+    @NotNull
+    public Project deleteVm(@NotNull final String name) throws IOException {
+        boolean isMainVm = isMainVm(name);
+        Files.delete(resolve(name));
+        return isMainVm ? saveMainVm("") : this;
+    }
+
+    private boolean isMainVm(final String name) throws IOException {
+        Path vm = resolve(name);
+        return getMainVm().filter(mainVm -> mainVm.getFile().equals(vm)).isPresent();
+    }
+
+    private Project saveMainVm(final String name) throws IOException {
+        Project project = withMainVm(name);
+        project.save();
+        return project;
+    }
+
+    private Path resolve(final String name) throws IOException {
+        try {
+            return directory.resolve(name);
+        } catch (final InvalidPathException e) {
+            throw new IOException("Invalid name of a VM: " + name, e);
+        }
+    }
+
+    /**
      * Returns the VMs which are located directly in the directory of the project. The ones of
      * subdirectories are parts of other VMs or belong to nested projects.
      *

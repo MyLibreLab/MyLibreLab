@@ -112,6 +112,16 @@ class ExampleProjectsTest {
 
     @ParameterizedTest
     @MethodSource("projects")
+    void mainVmExists(final Path example) throws IOException {
+        // The exact name is compared because older versions depend on the case on some file systems.
+        String mainVm = readLikeOlderVersions(example).getOrDefault("MAINVM", "");
+        List<String> names = Project.load(example).getVirtualMachines().stream().map(VirtualMachine::getName)
+                .collect(Collectors.toList());
+        assertTrue(mainVm.isEmpty() || names.contains(mainVm), mainVm + " is not one of " + names);
+    }
+
+    @ParameterizedTest
+    @MethodSource("projects")
     void changesCanBeReadByOlderVersionsAndReverted(final Path example) throws IOException {
         Project project = copy(example);
         byte[] original = savedBytes();

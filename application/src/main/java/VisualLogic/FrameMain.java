@@ -688,9 +688,16 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             File file = new File(node.projectPath + node.relativePath);
             if (Tools.setQuestionDialog(this, java.util.ResourceBundle.getBundle("VisualLogic/Messages")
                     .getString("Do you really want to delete the VM") + " : \"" + file.getName() + "\"")) {
-                file.delete();
+                try {
+                    Project.load(file.toPath().getParent()).deleteVm(file.getName());
+                } catch (IOException ex) {
+                    org.tinylog.Logger.error(ex);
+                    Tools.showMessage(this, ex.toString());
+                }
 
-                removeTab(file.getPath());
+                if (!file.exists()) {
+                    removeTab(file.getPath());
+                }
                 reloadProjectPanel();
             }
         }
@@ -715,10 +722,15 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                 if (!new File(std).exists()) {
 
-                    file.renameTo(new File(std));
+                    try {
+                        Project.load(file.toPath().getParent()).renameVm(nm, DialogRename.newName + "." + ext);
+                    } catch (IOException ex) {
+                        org.tinylog.Logger.error(ex);
+                        Tools.showMessage(this, ex.toString());
+                    }
 
                     Basis basis = isBasisInDesktop(file.getAbsolutePath());
-                    if (basis != null) {
+                    if (basis != null && !file.exists()) {
                         basis.fileName = std;
                         basis.vmFilename = std;
 
