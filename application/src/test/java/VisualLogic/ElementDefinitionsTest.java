@@ -3,9 +3,13 @@ package VisualLogic;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -18,6 +22,11 @@ import org.junit.jupiter.api.io.TempDir;
 class ElementDefinitionsTest {
 
     private static final Path ELEMENTS = Path.of("..", "elements");
+
+    private static final Pattern COMMENT = Pattern.compile("//[^\\n]*|/\\*.*?\\*/", Pattern.DOTALL);
+    private static final Pattern INPUT_PIN = Pattern.compile("\\bsetPin\\(\\s*(\\d+)\\s*,[^;]*?PIN_INPUT");
+    private static final Pattern OUTPUT_PIN = Pattern.compile("\\bsetPin\\(\\s*(\\d+)\\s*,[^;]*?PIN_OUTPUT");
+    private static final Pattern NOTIFIED_PIN = Pattern.compile("\\bnotifyPin\\(\\s*(\\d+)\\s*\\)");
 
     @TempDir
     Path dir;
@@ -58,5 +67,29 @@ class ElementDefinitionsTest {
         DFProperties saved = Tools.getProertiesFromDefinitionFile(dir.toFile());
         assertEquals(definition.captionEN, saved.captionEN);
         assertEquals(definition.vm, saved.vm);
+    }
+
+    /** An element which notifies its own input sends the same value to itself again and again. */
+    @Test
+    void noElementNotifiesItsOwnInputPin() throws IOException {
+        List<String> endless = new ArrayList<>();
+        List<Path> sources;
+        try (Stream<Path> files = Files.walk(ELEMENTS)) {
+            sources = files.filter(file -> file.toString().endsWith(".java")).collect(Collectors.toList());
+        }
+        for (Path source : sources) {
+            String code = COMMENT.matcher(Files.readString(source, StandardCharsets.ISO_8859_1)).replaceAll("");
+            Set<String> outputs = pins(OUTPUT_PIN, code);
+            for (String pin : pins(NOTIFIED_PIN, code)) {
+                if (pins(INPUT_PIN, code).contains(pin) && !outputs.contains(pin)) {
+                    endless.add(source + " pin " + pin);
+                }
+            }
+        }
+        assertEquals(List.of(), endless);
+    }
+
+    private static Set<String> pins(Pattern pattern, String code) {
+        return pattern.matcher(code).results().map(match -> match.group(1)).collect(Collectors.toSet());
     }
 }
