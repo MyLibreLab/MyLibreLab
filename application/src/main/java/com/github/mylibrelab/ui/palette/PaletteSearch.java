@@ -38,14 +38,16 @@ import org.jetbrains.annotations.NotNull;
 import org.tinylog.Logger;
 
 /**
- * Finds elements by their name, the name of their category and by other words for the same thing, such as the names
+ * Finds elements by their name, the name of their category and by other words for the same thing,
+ * such as the names
  * which are used in LabVIEW.
  */
 public final class PaletteSearch {
 
     private static final String SYNONYMS_FILE = "palette-synonyms.properties";
     private static final int SYNONYM_PENALTY = 45;
-    private static final int OUTDATED_PENALTY = 15;
+    private static final int PHRASE_BONUS = 10;
+    private static final int OUTDATED_PENALTY = 30;
     private static final int MIN_SYNONYM_LENGTH = 3;
     private static final int JOINED_SCORE = 80;
 
@@ -67,8 +69,9 @@ public final class PaletteSearch {
             joinedName = String.join("", name);
             id = normalize(entry.getId());
             categories = words(String.join(" ", entry.getCategoryNames()));
-            // Kept for existing VMs, there is a newer version of these elements.
-            outdated = entry.getPath().contains("/old") || entry.getPath().contains("/jmr-") || entry.getPath().contains("/user-defined")
+            // Kept for existing VMs, or only of use in programs for microcontrollers.
+            outdated = entry.getPath().contains("/MCU/") || entry.getPath().contains("/old")
+                    || entry.getPath().contains("/jmr-") || entry.getPath().contains("/user-defined")
                     || entry.getId().toLowerCase(Locale.ROOT).contains("old") || entry.getId().startsWith("_");
         }
     }
@@ -103,11 +106,17 @@ public final class PaletteSearch {
             return Collections.emptyList();
         }
         List<String> alternatives = alternatives(text);
+        // Terms like "while loop" are listed because exactly these elements are meant.
+        int penalty = text.contains(" ") && SYNONYMS.containsKey(text) ? -PHRASE_BONUS : SYNONYM_PENALTY;
         List<Hit> hits = new ArrayList<>();
         for (Item item : items) {
             int score = Math.max(score(item, words(text)), scoreJoined(item, text));
             for (String alternative : alternatives) {
-                score = Math.max(score, score(item, words(alternative)) - SYNONYM_PENALTY);
+                int found = score(item, words(alternative));
+                score = Math.max(score, found == 0 ? 0 : found - penalty);
+            }
+            if (score <= 0) {
+                score = scoreWithSynonyms(item, words(text)) - SYNONYM_PENALTY;
             }
             if (score > 0) {
                 hits.add(new Hit(item.entry, item.outdated ? score - OUTDATED_PENALTY : score));
@@ -142,6 +151,22 @@ public final class PaletteSearch {
         int sum = 0;
         for (String word : words) {
             int score = score(item, word);
+            if (score == 0) {
+                return 0;
+            }
+            sum += score;
+        }
+        return words.isEmpty() ? 0 : sum / words.size();
+    }
+
+    /** "constant double" also has to find "Constant (dbl)". */
+    private static int scoreWithSynonyms(final Item item, final List<String> words) {
+        int sum = 0;
+        for (String word : words) {
+            int score = score(item, word);
+            for (String alternative : SYNONYMS.getOrDefault(word, Collections.emptyList())) {
+                score = Math.max(score, score(item, words(alternative)));
+            }
             if (score == 0) {
                 return 0;
             }

@@ -118,6 +118,21 @@ class PaletteSearchTest {
     }
 
     @Test
+    void synonymsReplaceSingleWords() {
+        assertAmongFirst(circuit, "constant double", "Const");
+        assertAmongFirst(circuit, "integer constant", "IntConst");
+        assertAmongFirst(circuit, "double to string", "DBL2STR");
+    }
+
+    @Test
+    void commonElementsComeFirst() {
+        assertEquals("addierer", ids(circuit, "add").get(0));
+        assertEquals("DBL2STR", ids(circuit, "double to string").get(0));
+        assertEquals("While", ids(circuit, "while loop").get(0));
+        assertTrue(ids(circuit, "double to string").size() < 20);
+    }
+
+    @Test
     void everySynonymFindsSomething() {
         PaletteSearch circuitSearch = new PaletteSearch(circuit);
         PaletteSearch frontSearch = new PaletteSearch(front);
@@ -144,7 +159,8 @@ class PaletteSearchTest {
         FontMetrics metrics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics()
                 .getFontMetrics(new Font(Font.DIALOG, Font.PLAIN, 12));
         assertEquals(List.of("AND"), PaletteEntryRenderer.wrap("AND", metrics, 80, 2));
-        for (String name : List.of("Counter and Time Functions and even more", "Donaudampfschifffahrtsgesellschaft x")) {
+        for (String name : List.of("Counter and Time Functions and even more",
+                "Donaudampfschifffahrtsgesellschaft x")) {
             List<String> lines = PaletteEntryRenderer.wrap(name, metrics, 80, 2);
             assertTrue(lines.size() <= 2);
             lines.forEach(line -> assertTrue(metrics.stringWidth(line) <= 80, line));
