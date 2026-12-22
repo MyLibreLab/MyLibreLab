@@ -132,7 +132,8 @@ public class ServiceProcessor extends ProcessorBase {
 
     private void generateConfigFiles() {
         var serviceDefPath = getServiceDefPath();
-        if (serviceDefPath != null) {
+        // The directory doesn't exist if there are no services, e.g. in the tests.
+        if (serviceDefPath != null && Files.isDirectory(serviceDefPath)) {
             try (var files = Files.list(serviceDefPath)) {
                 files.filter(Files::isDirectory).forEach(d -> {
                     var serviceName = d.getFileName().toString();

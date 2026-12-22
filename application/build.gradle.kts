@@ -6,6 +6,7 @@ import java.util.TreeMap
 import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentLinkedQueue
 import java.util.concurrent.Executors
+import javax.inject.Inject
 import javax.tools.StandardJavaFileManager
 import javax.tools.ToolProvider
 import org.gradle.internal.os.OperatingSystem
@@ -109,6 +110,13 @@ val jlinkModules = listOf(
     "jdk.unsupported"
 ).joinToString(",")
 
+interface ExecOperationsProvider {
+    @get:Inject
+    val execOperations: ExecOperations
+}
+
+val execOperations = objects.newInstance<ExecOperationsProvider>().execOperations
+
 fun resolveToolchainJdkHome(): File {
     val launcher = javaToolchains.launcherFor(java.toolchain).get()
     return launcher.metadata.installationPath.asFile
@@ -174,7 +182,7 @@ fun createLaunchers(outputDir: File, os: OperatingSystem) {
     }
 }
 
-val createCustomRuntime by tasks.registering {
+val createCustomRuntime = tasks.register("createCustomRuntime") {
     group = "distribution"
     description = "Create a minimal jlink Java 17 runtime image for MyLibreLab"
 
@@ -190,7 +198,7 @@ val createCustomRuntime by tasks.registering {
         if (runtimeDir.exists()) {
             runtimeDir.deleteRecursively()
         }
-        exec {
+        execOperations.exec {
             commandLine(
                 jlinkExe.absolutePath,
                 "--add-modules", jlinkModules,
@@ -204,7 +212,7 @@ val createCustomRuntime by tasks.registering {
     }
 }
 
-val compileElements by tasks.registering {
+val compileElements = tasks.register("compileElements") {
     group = "distribution"
     description = "Compile the elements and hardware drivers into application/build/compiled-elements"
 
@@ -307,7 +315,7 @@ val compileElements by tasks.registering {
     }
 }
 
-val createPortableApp by tasks.registering {
+val createPortableApp = tasks.register("createPortableApp") {
     group = "distribution"
     description = "Create a relocatable portable app directory with custom JRE and elements"
     dependsOn(tasks.named("installDist"), createCustomRuntime, compileElements)
@@ -361,7 +369,7 @@ fun enableSystemAppearance(plist: File) {
     plist.writeText(text.substring(0, end) + "  <key>$key</key>\n  <false/>\n " + text.substring(end))
 }
 
-val createAppImage by tasks.registering {
+val createAppImage = tasks.register("createAppImage") {
     group = "distribution"
     description = "Create a native jpackage app-image with bundled Java 17 runtime and elements"
     dependsOn(tasks.named("installDist"), createCustomRuntime, compileElements)
@@ -418,7 +426,7 @@ val createAppImage by tasks.registering {
             cmd.addAll(listOf("--icon", iconFile.absolutePath))
         }
 
-        exec {
+        execOperations.exec {
             commandLine(cmd)
         }
 
@@ -446,7 +454,7 @@ val createAppImage by tasks.registering {
     }
 }
 
-val createMonolith by tasks.registering {
+val createMonolith = tasks.register("createMonolith") {
     group = "distribution"
     description = "Create a single-file monolithic portable native executable embedding the JRE, app JARs, and compiled elements"
     dependsOn(createPortableApp)
@@ -484,7 +492,7 @@ val createMonolith by tasks.registering {
                 packArgs.addAll(listOf("-icns", icns.absolutePath))
             }
         }
-        exec {
+        execOperations.exec {
             workingDir = srcDir
             commandLine(packArgs)
         }
@@ -502,7 +510,7 @@ val createMonolith by tasks.registering {
             os.isMacOsX -> "darwin" to if (archTag == "arm64") "arm64" else "amd64"
             else -> "linux" to if (archTag == "aarch64") "arm64" else "amd64"
         }
-        exec {
+        execOperations.exec {
             workingDir = srcDir
             environment("CGO_ENABLED", "0")
             environment("GOOS", goOs)
@@ -511,12 +519,12 @@ val createMonolith by tasks.registering {
         }
 
         if (os.isMacOsX) {
-            exec {
+            execOperations.exec {
                 commandLine("codesign", "--force", "--sign", "-", outBin.absolutePath)
             }
         }
 
-        exec {
+        execOperations.exec {
             commandLine(outBin.absolutePath, "--verify")
         }
         println("Monolithic portable binary created & verified: ${outBin.absolutePath} (${outBin.length() / (1024 * 1024)} MB)")

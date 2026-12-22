@@ -65,15 +65,15 @@ echo location of your Java installation.
 goto fail
 
 :checkJava
-@rem Gradle 8.14 fails with a misleading message if the Java version is not supported.
+@rem Gradle fails with a misleading message if the Java version is not supported.
 set JAVA_MAJOR=17
 for /f tokens^=2^ delims^=.^" %%v in ('""%JAVA_EXE%" -version 2>&1 | findstr /i /c:" version ""') do set JAVA_MAJOR=%%v
-if %JAVA_MAJOR% GEQ 17 if %JAVA_MAJOR% LEQ 24 goto execute
+if %JAVA_MAJOR% GEQ 17 if %JAVA_MAJOR% LEQ 25 goto execute
 
 echo.
 echo ERROR: Java %JAVA_MAJOR% can not build MyLibreLab: %JAVA_EXE%
 echo.
-echo Please install a JDK from 17 to 24 and set the JAVA_HOME variable to its location.
+echo Please install a JDK from 17 to 25 and set the JAVA_HOME variable to its location.
 echo See docs\setup-guide.md for details.
 
 goto fail

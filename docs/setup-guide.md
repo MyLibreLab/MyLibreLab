@@ -61,7 +61,7 @@ The elements for the Velleman K8047 and K8055 and the CompuLAB-USB board call th
 
 ### Requirements
 
-- **JDK 17**, for example [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17). `JAVA_HOME` has to point to it. A newer JDK up to version 24 works as well, Gradle 8.14 does not run with Java 25. MyLibreLab itself is always compiled with a JDK 17. Gradle uses an installed one or downloads it.
+- **JDK 17**, for example [Eclipse Temurin](https://adoptium.net/temurin/releases/?version=17). `JAVA_HOME` has to point to it. A newer JDK up to version 25 works as well. MyLibreLab itself is always compiled with a JDK 17. Gradle uses an installed one or downloads it.
 - **Git**
 - **Go 1.21** or newer, only for the single file executable (`createMonolith`)
 
@@ -84,8 +84,8 @@ cd MyLibreLab
 
 The project is a plain Gradle project and does not depend on an IDE. The user interface is written in Java code, there are no files of a GUI builder.
 
-- **IntelliJ IDEA:** *File > Open* and select the root directory. Choose the JDK 17 (or up to 24) as *Gradle JVM* in *Settings > Build, Execution, Deployment > Build Tools > Gradle*.
-- **Eclipse:** *File > Import > Gradle > Existing Gradle Project*. Choose the JDK 17 (or up to 24) in the import options.
+- **IntelliJ IDEA:** *File > Open* and select the root directory. Choose the JDK 17 (or up to 25) as *Gradle JVM* in *Settings > Build, Execution, Deployment > Build Tools > Gradle*.
+- **Eclipse:** *File > Import > Gradle > Existing Gradle Project*. Choose the JDK 17 (or up to 25) in the import options.
 - **NetBeans:** *File > Open Project* and select the root directory.
 - **VS Code:** install the *Extension Pack for Java* and open the root directory.
 
@@ -115,7 +115,7 @@ MyElement/
 
 | Problem | Solution |
 |---|---|
-| `Java xx can not build MyLibreLab` | Install a JDK from 17 to 24 and set `JAVA_HOME`. |
+| `Java xx can not build MyLibreLab` | Install a JDK from 17 to 25 and set `JAVA_HOME`. |
 | An element is shown as missing | Look for the name of the element in the log file. If you run from the sources, run the task `compileElements` first. |
 | There is no serial port in the list | See [Serial ports](#serial-ports-arduino-firmata-rs232). |
 | Anything else | [Open an issue](https://github.com/MyLibreLab/MyLibreLab/issues) and attach the log file from `VisualLogic/logs`. |

@@ -15,6 +15,9 @@
 /buildSrc/build/
 /buildSrc/.gradle/
 
+# Ignore the session files of the Kotlin compiler.
+.kotlin/
+
 # ############################################################################
 # ## Legacy & Custom Build Artifacts
 # ############################################################################
