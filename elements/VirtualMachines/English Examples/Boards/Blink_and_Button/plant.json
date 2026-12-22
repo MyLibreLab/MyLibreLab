@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "generator": "pyvsm",
+  "components": [
+    {
+      "ref": "U1",
+      "kind": "ATMEGA328P",
+      "grid_pos": [
+        40,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "firmware": "firmware/StandardFirmata.hex",
+        "clock_hz": "16e6"
+      }
+    },
+    {
+      "ref": "VCC",
+      "kind": "V_SOURCE",
+      "grid_pos": [
+        -6,
+        -4
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "dc": "5",
+        "waveform": "DC",
+        "offset": "0",
+        "amplitude": "1",
+        "frequency": "1k",
+        "phase": "0",
+        "delay": "0",
+        "low": "0",
+        "high": "5",
+        "rise": "1u",
+        "fall": "1u",
+        "width": "0.5m",
+        "period": "1m"
+      }
+    },
+    {
+      "ref": "GND1",
+      "kind": "GND",
+      "grid_pos": [
+        -6,
+        0
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "GND2",
+      "kind": "GND",
+      "grid_pos": [
+        30,
+        14
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "LED1",
+      "kind": "LED",
+      "grid_pos": [
+        28,
+        26
+      ],
+      "rotation_deg": 180,
+      "params": {}
+    },
+    {
+      "ref": "R1",
+      "kind": "RESISTOR",
+      "grid_pos": [
+        22,
+        26
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "value": "330"
+      }
+    },
+    {
+      "ref": "GND3",
+      "kind": "GND",
+      "grid_pos": [
+        18,
+        26
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "SW1",
+      "kind": "SWITCH",
+      "grid_pos": [
+        52,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "closed": false
+      }
+    },
+    {
+      "ref": "GND4",
+      "kind": "GND",
+      "grid_pos": [
+        57,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "wire_id": "W1",
+      "start": [
+        -6,
+        -2
+      ],
+      "end": [
+        -6,
+        0
+      ]
+    },
+    {
+      "wire_id": "W2",
+      "start": [
+        -6,
+        -6
+      ],
+      "end": [
+        32,
+        -6
+      ]
+    },
+    {
+      "wire_id": "W3",
+      "start": [
+        32,
+        -6
+      ],
+      "end": [
+        32,
+        12
+      ]
+    },
+    {
+      "wire_id": "W4",
+      "start": [
+        32,
+        12
+      ],
+      "end": [
+        36,
+        12
+      ]
+    },
+    {
+      "wire_id": "W5",
+      "start": [
+        36,
+        14
+      ],
+      "end": [
+        30,
+        14
+      ]
+    },
+    {
+      "wire_id": "W6",
+      "start": [
+        36,
+        26
+      ],
+      "end": [
+        30,
+        26
+      ]
+    },
+    {
+      "wire_id": "W7",
+      "start": [
+        26,
+        26
+      ],
+      "end": [
+        24,
+        26
+      ]
+    },
+    {
+      "wire_id": "W8",
+      "start": [
+        20,
+        26
+      ],
+      "end": [
+        18,
+        26
+      ]
+    },
+    {
+      "wire_id": "W9",
+      "start": [
+        44,
+        24
+      ],
+      "end": [
+        50,
+        24
+      ]
+    },
+    {
+      "wire_id": "W10",
+      "start": [
+        54,
+        24
+      ],
+      "end": [
+        57,
+        24
+      ]
+    }
+  ],
+  "probes": [],
+  "current_probes": [],
+  "simulation": {},
+  "wire_counter": 10
+}

@@ -21,6 +21,8 @@
 package com.github.mylibrelab.board;
 
 import java.io.File;
+import java.io.IOException;
+import java.util.function.Consumer;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -84,6 +86,37 @@ public final class BoardSettings {
         }
         return new BoardConnector(address, getSignals(),
                 new Simulator.Settings(resolve(plant), firmware.isBlank() ? null : resolve(firmware), pyvsm));
+    }
+
+    /**
+     * Connects to the board and asks for its signals.
+     *
+     * @param progress is told what is going on.
+     * @return the description. If the pins are used by the diagram it consists of these pins.
+     * @throws IOException if there is no connection.
+     * @throws BoardException if the settings are wrong or the board can't describe itself.
+     */
+    public BoardDescription readDescription(final Consumer<String> progress) throws IOException, BoardException {
+        BoardAddress address = BoardAddress.parse(connection);
+        BoardSettings used = new BoardSettings();
+        used.connection = connection;
+        used.plant = plant;
+        used.firmware = firmware;
+        used.pyvsm = pyvsm;
+        used.pins = pins;
+        used.folder = folder;
+        if (address.getProtocol() == BoardAddress.Protocol.UART) {
+            if (!address.isSimulator()) {
+                throw new BoardException(BoardException.SETTINGS,
+                        "A board with its own firmware can't describe its signals. "
+                                + "Read them from the simulator first, then change the connection.");
+            }
+            // The lines of the firmware are part of the description sent by the simulator.
+            used.connection = "simulator";
+        }
+        try (BoardConnector connector = used.createConnector(); BoardConnection board = connector.open(progress)) {
+            return board.getDescription();
+        }
     }
 
     private File resolve(final String name) {

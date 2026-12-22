@@ -1,0 +1,389 @@
+{
+  "schema": 1,
+  "generator": "pyvsm",
+  "components": [
+    {
+      "ref": "U1",
+      "kind": "ATMEGA328P",
+      "grid_pos": [
+        40,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "firmware": "firmware/uno_io.hex",
+        "clock_hz": "16e6"
+      }
+    },
+    {
+      "ref": "VCC",
+      "kind": "V_SOURCE",
+      "grid_pos": [
+        -6,
+        -4
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "dc": "5",
+        "waveform": "DC",
+        "offset": "0",
+        "amplitude": "1",
+        "frequency": "1k",
+        "phase": "0",
+        "delay": "0",
+        "low": "0",
+        "high": "5",
+        "rise": "1u",
+        "fall": "1u",
+        "width": "0.5m",
+        "period": "1m"
+      }
+    },
+    {
+      "ref": "GND1",
+      "kind": "GND",
+      "grid_pos": [
+        -6,
+        0
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "GND2",
+      "kind": "GND",
+      "grid_pos": [
+        30,
+        14
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "LED1",
+      "kind": "LED",
+      "grid_pos": [
+        28,
+        26
+      ],
+      "rotation_deg": 180,
+      "params": {}
+    },
+    {
+      "ref": "R1",
+      "kind": "RESISTOR",
+      "grid_pos": [
+        22,
+        26
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "value": "330"
+      }
+    },
+    {
+      "ref": "GND3",
+      "kind": "GND",
+      "grid_pos": [
+        18,
+        26
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "SW1",
+      "kind": "SWITCH",
+      "grid_pos": [
+        52,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "closed": false
+      }
+    },
+    {
+      "ref": "GND4",
+      "kind": "GND",
+      "grid_pos": [
+        57,
+        24
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "POT1",
+      "kind": "POTENTIOMETER",
+      "grid_pos": [
+        14,
+        32
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "value": "10k",
+        "alpha": 0.5
+      }
+    },
+    {
+      "ref": "VREF",
+      "kind": "V_SOURCE",
+      "grid_pos": [
+        8,
+        32
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "dc": "5",
+        "waveform": "DC",
+        "offset": "0",
+        "amplitude": "1",
+        "frequency": "1k",
+        "phase": "0",
+        "delay": "0",
+        "low": "0",
+        "high": "5",
+        "rise": "1u",
+        "fall": "1u",
+        "width": "0.5m",
+        "period": "1m"
+      }
+    },
+    {
+      "ref": "GND5",
+      "kind": "GND",
+      "grid_pos": [
+        8,
+        36
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    },
+    {
+      "ref": "R2",
+      "kind": "RESISTOR",
+      "grid_pos": [
+        28,
+        18
+      ],
+      "rotation_deg": 180,
+      "params": {
+        "value": "10k"
+      }
+    },
+    {
+      "ref": "C1",
+      "kind": "CAPACITOR",
+      "grid_pos": [
+        20,
+        18
+      ],
+      "rotation_deg": 0,
+      "params": {
+        "value": "1u"
+      }
+    },
+    {
+      "ref": "GND6",
+      "kind": "GND",
+      "grid_pos": [
+        18,
+        18
+      ],
+      "rotation_deg": 0,
+      "params": {}
+    }
+  ],
+  "wires": [
+    {
+      "wire_id": "W1",
+      "start": [
+        -6,
+        -2
+      ],
+      "end": [
+        -6,
+        0
+      ]
+    },
+    {
+      "wire_id": "W2",
+      "start": [
+        -6,
+        -6
+      ],
+      "end": [
+        32,
+        -6
+      ]
+    },
+    {
+      "wire_id": "W3",
+      "start": [
+        32,
+        -6
+      ],
+      "end": [
+        32,
+        12
+      ]
+    },
+    {
+      "wire_id": "W4",
+      "start": [
+        32,
+        12
+      ],
+      "end": [
+        36,
+        12
+      ]
+    },
+    {
+      "wire_id": "W5",
+      "start": [
+        36,
+        14
+      ],
+      "end": [
+        30,
+        14
+      ]
+    },
+    {
+      "wire_id": "W6",
+      "start": [
+        36,
+        26
+      ],
+      "end": [
+        30,
+        26
+      ]
+    },
+    {
+      "wire_id": "W7",
+      "start": [
+        26,
+        26
+      ],
+      "end": [
+        24,
+        26
+      ]
+    },
+    {
+      "wire_id": "W8",
+      "start": [
+        20,
+        26
+      ],
+      "end": [
+        18,
+        26
+      ]
+    },
+    {
+      "wire_id": "W9",
+      "start": [
+        44,
+        24
+      ],
+      "end": [
+        50,
+        24
+      ]
+    },
+    {
+      "wire_id": "W10",
+      "start": [
+        54,
+        24
+      ],
+      "end": [
+        57,
+        24
+      ]
+    },
+    {
+      "wire_id": "W11",
+      "start": [
+        36,
+        32
+      ],
+      "end": [
+        16,
+        32
+      ]
+    },
+    {
+      "wire_id": "W12",
+      "start": [
+        8,
+        30
+      ],
+      "end": [
+        14,
+        30
+      ]
+    },
+    {
+      "wire_id": "W13",
+      "start": [
+        8,
+        34
+      ],
+      "end": [
+        14,
+        34
+      ]
+    },
+    {
+      "wire_id": "W14",
+      "start": [
+        8,
+        34
+      ],
+      "end": [
+        8,
+        36
+      ]
+    },
+    {
+      "wire_id": "W15",
+      "start": [
+        36,
+        18
+      ],
+      "end": [
+        30,
+        18
+      ]
+    },
+    {
+      "wire_id": "W16",
+      "start": [
+        26,
+        18
+      ],
+      "end": [
+        22,
+        18
+      ]
+    }
+  ],
+  "probes": [
+    {
+      "probe_id": "P1",
+      "label": "FILTERED",
+      "grid_pos": [
+        24,
+        18
+      ]
+    }
+  ],
+  "current_probes": [],
+  "simulation": {},
+  "wire_counter": 16
+}

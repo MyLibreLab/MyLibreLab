@@ -92,7 +92,7 @@ public final class LinkConnection implements BoardConnection {
         request(new JSONObject().put("op", "control").put("action", action.name().toLowerCase(Locale.ROOT)));
     }
 
-    private JSONObject request(final JSONObject request) throws IOException, BoardException {
+    JSONObject request(final JSONObject request) throws IOException, BoardException {
         JSONObject reply = lines.request(request, TIMEOUT);
         if (reply.optBoolean("ok")) {
             return reply;

@@ -1,0 +1,10 @@
+{
+  "format": "board-link-profile/1",
+  "title": "Heated room at an Arduino Uno",
+  "board": "arduino-uno",
+  "signals": [
+    {"name": "window", "direction": "in", "type": "bool", "initial": false, "sink": {"param": "WINDOW.closed"}, "description": "Open the window"},
+    {"name": "sensor", "direction": "out", "type": "float", "unit": "V", "source": {"pin": "A0"}, "description": "Voltage of the sensor, 1 V = 20 degrees Celsius"},
+    {"name": "heating", "direction": "out", "type": "float", "min": 0, "max": 1, "source": {"pwm": "D9"}, "description": "Power of the heating, 0..1"}
+  ]
+}

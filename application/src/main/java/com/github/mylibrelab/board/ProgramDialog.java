@@ -27,7 +27,6 @@ import java.awt.FlowLayout;
 import java.awt.Font;
 import java.io.File;
 import java.util.List;
-import java.util.function.Consumer;
 
 import javax.swing.*;
 
@@ -44,12 +43,10 @@ final class ProgramDialog extends JDialog {
 
     private final transient AvrToolchain toolchain = new AvrToolchain(System.getenv());
     private final JTextArea message = new JTextArea(5, 60);
-    private final JButton simulate = new JButton(Resources.getString("board.program.simulate"));
     private final JButton flash = new JButton(Resources.getString("board.program.flash"));
     private transient File hex;
 
-    private ProgramDialog(final Dialog owner, final String source, final File folder,
-            final Consumer<File> useInSimulator) {
+    private ProgramDialog(final Dialog owner, final String source, final File folder) {
         super(owner, Resources.getString("board.program.title"), true);
         JTextArea code = new JTextArea(source);
         code.setEditable(false);
@@ -59,6 +56,7 @@ final class ProgramDialog extends JDialog {
         pane.setPreferredSize(new Dimension(760, 420));
         message.setEditable(false);
         message.setLineWrap(true);
+        message.setWrapStyleWord(true);
 
         JButton compile = new JButton(Resources.getString("board.program.compile"));
         compile.addActionListener(e -> {
@@ -66,17 +64,12 @@ final class ProgramDialog extends JDialog {
             BoardDialog.run(progress -> toolchain.compile(source, folder).getPath(), message, this::compiled, () -> {
             });
         });
-        simulate.setEnabled(false);
-        simulate.addActionListener(e -> {
-            useInSimulator.accept(hex);
-            dispose();
-        });
         flash.setEnabled(false);
         flash.addActionListener(e -> flash());
         JButton close = new JButton(Resources.getString("board.program.close"));
         close.addActionListener(e -> dispose());
         JPanel buttons = new JPanel(new FlowLayout(FlowLayout.TRAILING));
-        for (JButton button : List.of(compile, simulate, flash, close)) {
+        for (JButton button : List.of(compile, flash, close)) {
             buttons.add(button);
         }
         JPanel bottom = new JPanel(new BorderLayout());
@@ -90,14 +83,14 @@ final class ProgramDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    static void show(final Dialog owner, final String source, final File folder, final Consumer<File> useInSimulator) {
-        new ProgramDialog(owner, source, folder, useInSimulator).setVisible(true);
+    static void show(final Dialog owner, final String source, final File folder) {
+        new ProgramDialog(owner, source, folder).setVisible(true);
     }
 
     private void compiled(final String file) {
         hex = new File(file);
-        message.setText(Resources.getString("board.program.compiled") + " " + file);
-        simulate.setEnabled(true);
+        message.setText(Resources.getString("board.program.compiled") + " " + file + "\n"
+                + Resources.getString("board.program.simulate"));
         flash.setEnabled(true);
     }
 

@@ -22,10 +22,12 @@ package com.github.mylibrelab.board;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.Nullable;
@@ -231,8 +233,9 @@ final class AvrProgram {
             boolean analog = name.matches("A[0-7]");
             int number = analog || name.matches("D([0-9]|1[0-3])") ? Integer.parseInt(name.substring(1)) : -1;
             if (number < 0 || signal.getMode().isEmpty()) {
-                throw error("A program for the ATmega328P can't use the signal " + signal.getName()
-                        + ". It needs a pin D0 to D13 or A0 to A7 in the list of pins.");
+                throw error(
+                        "A program for the ATmega328P can't use the signal " + signal.getName() + " at \"" + name + "\""
+                                + ". It needs a pin D0 to D13 or A0 to A7 in the list of pins.");
             }
             if (analog && number > 5 && !"analog".equals(signal.getMode())) {
                 throw error("The pin " + name + " is an analog input only.");
@@ -266,13 +269,52 @@ final class AvrProgram {
         return name(wire.source, wire.sourcePin);
     }
 
-    private static Diagram.Type output(final Diagram.Node node, final int pin) throws BoardException {
-        Diagram.Type type = pin < node.pins.size() ? node.pins.get(pin) : Diagram.Type.OTHER;
+    private Diagram.Type output(final Diagram.Node node, final int pin) throws BoardException {
+        Diagram.Type type = infer(node, pin, new HashSet<>());
         if (type == Diagram.Type.OTHER) {
             throw error("The type of an output of " + node
                     + " is unknown or not supported. Programs use boolean, integer and double.");
         }
         return type;
+    }
+
+    /**
+     * Returns the type of an output. It follows from the elements and not from the colours of the
+     * wires,
+     * because the editor doesn't know the types in a loop.
+     */
+    private Diagram.Type infer(final Diagram.Node node, final int pin, final Set<Diagram.Node> visited) {
+        if (node.board != null) {
+            return pin < node.pins.size() ? node.pins.get(pin) : Diagram.Type.OTHER;
+        }
+        if (gate(node) != null || COMPARISONS.containsKey(node.kind) || node.kind.startsWith("Boolean/")) {
+            return Diagram.Type.BOOL;
+        }
+        if (!visited.add(node)) {
+            return Diagram.Type.OTHER;
+        }
+        switch (node.kind) {
+            case "Numerik/Const":
+            case "Numerik/INT2DBL":
+                return Diagram.Type.FLOAT;
+            case "Numerik/IntConst":
+            case "Numerik/DBL2INT":
+                return Diagram.Type.INT;
+            default:
+                List<Diagram.Type> types = new ArrayList<>();
+                for (Diagram.Wire wire : diagram.wires) {
+                    if (wire.target == node) {
+                        types.add(infer(wire.source, wire.sourcePin, visited));
+                    }
+                }
+                if (types.contains(Diagram.Type.FLOAT)) {
+                    return Diagram.Type.FLOAT;
+                }
+                if (types.contains(Diagram.Type.INT)) {
+                    return Diagram.Type.INT;
+                }
+                return types.contains(Diagram.Type.BOOL) ? Diagram.Type.BOOL : Diagram.Type.OTHER;
+        }
     }
 
     private Diagram.Type inputType(final Diagram.Node node, final int pin) throws BoardException {
@@ -309,7 +351,11 @@ final class AvrProgram {
                 assign(node, Diagram.Type.BOOL, "!" + input(node, 1, Diagram.Type.BOOL, "false"));
                 break;
             case "Numerik/Const":
-                assign(node, Diagram.Type.FLOAT, number((Double) node.properties.get(0)));
+                double value = (Double) node.properties.get(0);
+                if (Math.abs(value) > Float.MAX_VALUE || Double.isNaN(value)) {
+                    throw error("The value of " + node + " is outside the range of the board.");
+                }
+                assign(node, Diagram.Type.FLOAT, number(value));
                 break;
             case "Numerik/IntConst":
                 assign(node, Diagram.Type.INT, node.properties.get(0) + "L");

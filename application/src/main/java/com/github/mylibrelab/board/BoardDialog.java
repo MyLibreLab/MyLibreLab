@@ -108,7 +108,7 @@ public final class BoardDialog extends JDialog {
     }
 
     private void createContent() {
-        JPanel form = new JPanel(new MigLayout("fillx, wrap 3", "[][grow, fill][]", "[]"));
+        JPanel form = new JPanel(new MigLayout("fillx, wrap 3", "[190::, shrink 0, fill][grow, fill][]", "[]"));
         form.add(new JLabel(Resources.getString("board.connection")));
         form.add(connection, "span 2, growx");
         addFile(form, "board.plant", plant, "PyVSM (*.json)", "json");
@@ -202,24 +202,18 @@ public final class BoardDialog extends JDialog {
         read.setEnabled(false);
         BoardSettings used = current();
         inBackground(progress -> {
-            // The own description isn't needed to read a new one.
-            if (!used.usesPins()) {
-                used.description = "";
+            BoardDescription found = used.readDescription(progress);
+            String text = found.toText();
+            if (text.length() > MAX_DESCRIPTION) {
+                throw new BoardException(BoardException.SETTINGS, "The description of the board is too long.");
             }
-            try (BoardConnector connector = used.createConnector(); BoardConnection board = connector.open(progress)) {
-                board.exchange(java.util.Map.of());
-                String text = board.getDescription().toText();
-                if (text.length() > MAX_DESCRIPTION) {
-                    throw new BoardException(BoardException.SETTINGS, "The description of the board is too long.");
+            SwingUtilities.invokeLater(() -> {
+                if (!used.isPinConnection()) {
+                    description = text;
                 }
-                SwingUtilities.invokeLater(() -> {
-                    if (!used.isPinConnection()) {
-                        description = text;
-                    }
-                    showSignals();
-                });
-                return board.getDescription().getTitle();
-            }
+                showSignals();
+            });
+            return found.getTitle();
         }, title -> {
             message.setText(Resources.getString("board.connected") + " " + title);
             read.setEnabled(true);
@@ -233,10 +227,7 @@ public final class BoardDialog extends JDialog {
             Diagram content = DiagramReader.read(diagram);
             File folder = new File(used.folder, "program");
             String source = AvrProgram.generate(content, "Program of a diagram");
-            ProgramDialog.show(this, source, folder, hex -> {
-                connection.setSelectedItem("simulator");
-                firmware.setText(BoardSettings.relativize(used.folder, hex));
-            });
+            ProgramDialog.show(this, source, folder);
         } catch (BoardException e) {
             message.setText(e.getMessage());
         }

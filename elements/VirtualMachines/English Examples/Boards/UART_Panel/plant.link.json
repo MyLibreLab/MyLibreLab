@@ -1,0 +1,24 @@
+{
+  "format": "board-link-profile/1",
+  "title": "Arduino Uno I/O",
+  "board": "arduino-uno",
+  "timing": {"step_s": 0.01},
+  "uart": {"baud": 38400, "line": {"prefix": "B=", "separator": ",", "assign": "="}},
+  "signals": [
+    {"name": "button", "direction": "in", "type": "bool", "initial": false, "sink": {"param": "SW1.closed"}, "description": "Press the simulated button"},
+    {"name": "knob", "direction": "in", "type": "float", "min": 0, "max": 1, "initial": 0.5, "sink": {"param": "POT1.alpha"}, "description": "Turn the simulated potentiometer"},
+    {"name": "force_led", "direction": "in", "type": "bool", "sink": {"map": {"true": {"uart": "L1\n"}, "false": {"uart": "L0\n"}}}, "description": "Command to the firmware"},
+    {"name": "reset_count", "direction": "in", "type": "bool", "sink": {"map": {"true": {"uart": "R\n"}}}, "description": "true resets the count of the firmware"},
+    {"name": "uart.rx", "direction": "in", "type": "bytes", "sink": {"uart_bytes": true}, "description": "Bytes received by the board"},
+
+    {"name": "led", "direction": "out", "type": "bool", "source": {"pin": "D13"}, "description": "Level of D13"},
+    {"name": "knob_v", "direction": "out", "type": "float", "unit": "V", "source": {"pin": "A0"}, "description": "Voltage at A0"},
+    {"name": "duty", "direction": "out", "type": "float", "min": 0, "max": 1, "source": {"pwm": "D9"}, "description": "Duty cycle of D9"},
+    {"name": "filtered_v", "direction": "out", "type": "float", "unit": "V", "source": {"probe": "FILTERED"}, "description": "D9 behind the RC filter"},
+    {"name": "button", "direction": "out", "type": "bool", "source": {"uart": {"key": "B"}}, "description": "Button read by the firmware"},
+    {"name": "adc", "direction": "out", "type": "int", "min": 0, "max": 1023, "source": {"uart": {"key": "A"}}, "description": "Potentiometer read by the firmware"},
+    {"name": "count", "direction": "out", "type": "int", "source": {"uart": {"key": "N"}}, "description": "Number of lines sent by the firmware"},
+    {"name": "line", "direction": "out", "type": "string", "source": {"uart_line": true}, "description": "Last line of the firmware"},
+    {"name": "uart.tx", "direction": "out", "type": "bytes", "source": {"uart_bytes": true}, "description": "Bytes sent by the board"}
+  ]
+}

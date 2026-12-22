@@ -157,9 +157,9 @@ class ConformanceTest {
     }
 
     /**
-     * Replays the answers of the specification to the client, for all sessions which consist of
-     * requests
-     * the client can send.
+     * Replays the answers of the specification. Requests which the client sends itself are made with
+     * its
+     * methods and compared with the specification, the others are sent as they are.
      */
     @TestFactory
     Stream<DynamicTest> sessions() {
@@ -167,10 +167,7 @@ class ConformanceTest {
             JSONArray exchanges = item.getJSONArray("exchanges");
             Deque<JSONObject> replies = new ArrayDeque<>();
             for (int i = 0; i < exchanges.length(); i++) {
-                JSONObject exchange = exchanges.getJSONObject(i);
-                assumeTrue(exchange.optJSONObject("send") != null && isSentByClient(exchange.getJSONObject("send")),
-                        "The client doesn't send such a request");
-                JSONObject reply = new JSONObject(exchange.getJSONObject("reply").toString());
+                JSONObject reply = new JSONObject(exchanges.getJSONObject(i).getJSONObject("reply").toString());
                 if (reply.has("description")) {
                     reply.put("description", CASES.getJSONObject("description"));
                 }
@@ -178,61 +175,73 @@ class ConformanceTest {
             }
             try (ScriptedServer server = new ScriptedServer(0, request -> replies.remove())) {
                 replay(exchanges, server);
-                for (int i = 0; i < exchanges.length(); i++) {
-                    JSONObject expected = new JSONObject(exchanges.getJSONObject(i).getJSONObject("send").toString());
-                    expected.remove("id");
-                    expected.remove("client");
-                    server.requests.get(i).remove("client");
-                    assertTrue(expected.similar(server.requests.get(i)), expected + " != " + server.requests.get(i));
-                }
+                boolean refused = !exchanges.getJSONObject(0).getJSONObject("reply").getBoolean("ok");
+                assertTrue(refused || replies.isEmpty(), "not replayed: " + replies);
             }
         });
     }
 
     private static boolean isSentByClient(final JSONObject request) {
-        switch (request.optString("op")) {
-            case "hello":
-                return LinkConnection.VERSION.equals(request.optString("version"))
-                        && "board-link".equals(request.optString("protocol"));
-            case "exchange":
-                return request.optJSONObject("set") != null && !request.has("get") && !request.has("sync");
-            case "control":
-                return List.of("run", "pause", "reset").contains(request.optString("action"));
-            default:
-                return false;
-        }
+        return "exchange".equals(request.opt("op")) && request.opt("set") instanceof JSONObject && !request.has("get")
+                && !request.has("sync")
+                || "control".equals(request.opt("op"))
+                        && List.of("run", "pause", "reset").contains(request.optString("action"));
     }
 
     private static void replay(final JSONArray exchanges, final ScriptedServer server) throws Exception {
+        JSONObject first = exchanges.getJSONObject(0).getJSONObject("reply");
+        if (!first.getBoolean("ok")) {
+            // The client always greets correctly, but it must understand a refusal.
+            assertCode(first, assertThrows(BoardException.class,
+                    () -> new LinkConnection("127.0.0.1", server.getPort()).close()));
+            return;
+        }
         try (LinkConnection connection = new LinkConnection("127.0.0.1", server.getPort())) {
             assertEquals(CASES.getJSONObject("description").getJSONArray("signals").length(),
                     connection.getDescription().getSignals().size());
+            assertEquals("hello", server.requests.get(0).getString("op"));
             for (int i = 1; i < exchanges.length(); i++) {
                 JSONObject send = exchanges.getJSONObject(i).getJSONObject("send");
                 JSONObject reply = exchanges.getJSONObject(i).getJSONObject("reply");
                 try {
-                    if ("control".equals(send.getString("op"))) {
-                        connection.control(BoardConnection.Action
-                                .valueOf(send.getString("action").toUpperCase(java.util.Locale.ROOT)));
+                    if (isSentByClient(send)) {
+                        exchange(connection, send, reply);
                     } else {
-                        Map<String, Object> inputs = new LinkedHashMap<>();
-                        JSONObject set = send.getJSONObject("set");
-                        for (String name : set.keySet()) {
-                            Object value = java(set.get(name));
-                            inputs.put(name,
-                                    "serial".equals(name) && value instanceof String && !((String) value).contains("*")
-                                            ? Base64.getDecoder().decode((String) value)
-                                            : value);
-                        }
-                        BoardConnection.State state = connection.exchange(inputs);
-                        assertEquals(values(reply.getJSONObject("values")), normalize(state.getValues()));
-                        assertEquals(reply.getJSONObject("time").getDouble("sim_s"), state.getSeconds());
+                        assertTrue(reply.similar(connection.request(send)));
                     }
                     assertTrue(reply.getBoolean("ok"));
                 } catch (BoardException e) {
-                    assertEquals(reply.getJSONObject("error").getString("code"), e.getCode());
+                    assertCode(reply, e);
                 }
+                JSONObject expected = new JSONObject(send.toString());
+                JSONObject actual = new JSONObject(server.requests.get(i).toString());
+                expected.remove("id");
+                actual.remove("id");
+                assertTrue(expected.similar(actual), expected + " != " + actual);
             }
         }
+    }
+
+    private static void assertCode(final JSONObject reply, final BoardException actual) {
+        assertFalse(reply.getBoolean("ok"), actual.getMessage());
+        assertEquals(reply.getJSONObject("error").getString("code"), actual.getCode());
+    }
+
+    private static void exchange(final LinkConnection connection, final JSONObject send, final JSONObject reply)
+            throws Exception {
+        if ("control".equals(send.getString("op"))) {
+            connection.control(
+                    BoardConnection.Action.valueOf(send.getString("action").toUpperCase(java.util.Locale.ROOT)));
+            return;
+        }
+        Map<String, Object> inputs = new LinkedHashMap<>();
+        JSONObject set = send.getJSONObject("set");
+        set.keySet().forEach(name -> inputs.put(name, java(set.get(name))));
+        if (inputs.containsKey("serial") && reply.getBoolean("ok")) {
+            inputs.put("serial", Base64.getDecoder().decode((String) inputs.get("serial")));
+        }
+        BoardConnection.State state = connection.exchange(inputs);
+        assertEquals(values(reply.getJSONObject("values")), normalize(state.getValues()));
+        assertEquals(reply.getJSONObject("time").getDouble("sim_s"), state.getSeconds());
     }
 }
