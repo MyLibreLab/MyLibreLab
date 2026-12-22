@@ -31,7 +31,7 @@ At this point, you're ready to make your changes! Feel free to ask for help; eve
 
 ## Getting started
 
-1. Create your own fork of the code.
+1. Create your own fork of the code and follow the [setup guide](docs/setup-guide.md#developing-mylibrelab).
 2. Run the tests. We only take pull requests with passing tests, and it's great to know that you have a clean slate.
 3. To comply with our style guidelines use `./gradlew autostyleApply`. PRs should not include commits with autostyle runs. Instead, fix any style violations before committing changes.
 4. Each pull request should be clear, concise and informative: Please consider checking these resources: [writing a great pull request](https://www.pullrequest.com/blog/writing-a-great-pull-request-description/) and [unwritten guide to pull requests](https://www.atlassian.com/blog/git/written-unwritten-guide-pull-requests)

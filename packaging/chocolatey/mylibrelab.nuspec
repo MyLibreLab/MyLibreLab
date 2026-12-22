@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<package xmlns="http://schemas.microsoft.com/packaging/2015/06/nuspec.xsd">
+  <metadata>
+    <id>mylibrelab</id>
+    <version>0.0.0</version>
+    <title>MyLibreLab</title>
+    <authors>MyLibreLab contributors</authors>
+    <projectUrl>https://github.com/MyLibreLab/MyLibreLab</projectUrl>
+    <packageSourceUrl>https://github.com/MyLibreLab/MyLibreLab/tree/dev/packaging/chocolatey</packageSourceUrl>
+    <projectSourceUrl>https://github.com/MyLibreLab/MyLibreLab</projectSourceUrl>
+    <bugTrackerUrl>https://github.com/MyLibreLab/MyLibreLab/issues</bugTrackerUrl>
+    <licenseUrl>https://github.com/MyLibreLab/MyLibreLab/blob/dev/LICENSE</licenseUrl>
+    <requireLicenseAcceptance>false</requireLicenseAcceptance>
+    <tags>mylibrelab myopenlab electronics simulation automation visual-programming arduino</tags>
+    <summary>Visual programming environment for electronics, control and hardware.</summary>
+    <description>MyLibreLab is a free, cross-platform environment for modelling and simulating electronics, control and automation systems by connecting blocks. It can access hardware such as Arduino boards using serial ports.
+
+The package contains everything needed to run, no Java installation is required.</description>
+    <releaseNotes>https://github.com/MyLibreLab/MyLibreLab/releases</releaseNotes>
+  </metadata>
+  <files>
+    <file src="tools\**" target="tools" />
+  </files>
+</package>

@@ -290,6 +290,8 @@ func buildJavaArgs(cacheDir string, userArgs []string) []string {
 	}
 	if runtime.GOOS == "darwin" {
 		args = append(args, "-Xdock:name=MyLibreLab")
+		// There is no application bundle and therefore no Info.plist: follow the light/dark setting of the system.
+		args = append(args, "-Dapple.awt.application.appearance=system")
 		icns := filepath.Join(cacheDir, "MyLibreLab.icns")
 		if _, err := os.Stat(icns); err == nil {
 			args = append(args, "-Xdock:icon="+icns)

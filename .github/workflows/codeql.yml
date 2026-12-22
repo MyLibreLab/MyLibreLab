@@ -29,7 +29,8 @@ jobs:
       - name: Build for analysis
         run: |
           chmod +x gradlew
-          ./gradlew assemble --no-daemon
+          # CodeQL has to see the compiler, results from the build cache are not analysed.
+          ./gradlew assemble --no-daemon --no-build-cache --rerun-tasks
       - uses: github/codeql-action/analyze@v3
         with:
           category: "/language:java"
