@@ -53,6 +53,8 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
@@ -180,6 +182,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
+    /** The project types by directory. The type is needed several times per second. */
+    private final Map<String, Boolean> spsProjects = new ConcurrentHashMap<>();
+
     /**
      * Whether the VM is part of a project for a programmable logic controller.
      */
@@ -187,8 +192,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         if (basis.projectPath == null || basis.projectPath.isBlank()) {
             return false;
         }
+        Boolean isSps = spsProjects.get(basis.projectPath);
+        if (isSps == null) {
+            isSps = loadIsSpsProject(basis.projectPath);
+            spsProjects.put(basis.projectPath, isSps);
+        }
+        return isSps;
+    }
+
+    private boolean loadIsSpsProject(String projectPath) {
         try {
-            return Project.load(Path.of(basis.projectPath)).getType() == ProjectType.SPS;
+            return Project.load(Path.of(projectPath)).getType() == ProjectType.SPS;
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
             Tools.showMessage(this, ex.toString());
@@ -664,6 +678,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
 
             DialogProjectProperties.execute(this, file.getAbsolutePath());
+            spsProjects.clear();
         }
     }
 
