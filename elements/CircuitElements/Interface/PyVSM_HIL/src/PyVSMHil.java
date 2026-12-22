@@ -2,10 +2,10 @@ import VisualLogic.*;
 import VisualLogic.variables.*;
 import java.awt.*;
 import java.io.*;
-import java.net.*;
-import org.json.JSONObject;
+import com.github.mylibrelab.board.HilBridge;
 import tools.*;
 
+/** The CHC-102WR simulated by PyVSM. New diagrams should use the element Board. */
 public class PyVSMHil extends JVSMain {
     private Image image;
 
@@ -24,24 +24,20 @@ public class PyVSMHil extends JVSMain {
     private VSDouble inSetupTemp;
     private VSDouble inTempOffset;
 
-    private final VSDouble outCurrentTemp = new VSDouble(74.5);
-    private final VSBoolean outHeaterOn = new VSBoolean(false);
-    private final VSString outStatusText = new VSString("Now Loading...");
-    private final VSBoolean outConnected = new VSBoolean(false);
-    private final VSDouble outTempV = new VSDouble(2.125);
-    private final VSDouble outOut34V = new VSDouble(0.0);
-    private final VSDouble outOut35V = new VSDouble(0.0);
+    private static final String NO_CONNECTION = "Now Loading...";
+    private static final int STATUS_TEXT = 2;
 
-    private volatile boolean running = false;
-    private volatile boolean dirty = true;
-    private volatile String pendingMode = "MANUAL";
-    private volatile boolean pendingP30 = false;
-    private volatile boolean pendingP31 = false;
-    private volatile double pendingOut34 = 30.0;
-    private volatile double pendingOut35 = 30.0;
-    private volatile double pendingSetupTemp = 78.0;
-    private volatile double pendingTempOffset = 0.0;
-    private Thread worker;
+    private final HilBridge bridge = new HilBridge()
+            .output(0, "temp_f", 74.5)
+            .output(1, "heater_on", false)
+            .output(STATUS_TEXT, "status_text", NO_CONNECTION)
+            .connected(3)
+            .output(4, "temp_v", 2.125)
+            .output(5, "out34_v", 0.0)
+            .output(6, "out35_v", 0.0)
+            .input("mode", "string").input("p30", "bool").input("p31", "bool")
+            .input("out34", "float").input("out35", "float")
+            .input("setup_temp_f", "float").input("temp_offset_f", "float");
 
     public void onDispose() {
         stop();
@@ -149,124 +145,44 @@ public class PyVSMHil extends JVSMain {
     }
 
     public void initOutputPins() {
-        element.setPinOutputReference(0, outCurrentTemp);
-        element.setPinOutputReference(1, outHeaterOn);
-        element.setPinOutputReference(2, outStatusText);
-        element.setPinOutputReference(3, outConnected);
-        element.setPinOutputReference(4, outTempV);
-        element.setPinOutputReference(5, outOut34V);
-        element.setPinOutputReference(6, outOut35V);
+        bridge.initOutputPins(element);
     }
 
     public void process() {
-        boolean any = false;
-        if (inManual.isChanged() && inManual.getValue()) { pendingMode = "MANUAL"; any = true; }
-        if (inRun.isChanged() && inRun.getValue()) { pendingMode = "RUN"; any = true; }
-        if (inReset.isChanged() && inReset.getValue()) { pendingMode = "RESET"; any = true; }
-        if (inTimer.isChanged() && inTimer.getValue()) { pendingMode = "TIMER"; any = true; }
-        if (inP30.isChanged()) { pendingP30 = inP30.getValue(); any = true; }
-        if (inP31.isChanged()) { pendingP31 = inP31.getValue(); any = true; }
-        if (inOut34.isChanged()) { pendingOut34 = inOut34.getValue(); any = true; }
-        if (inOut35.isChanged()) { pendingOut35 = inOut35.getValue(); any = true; }
-        if (inSetupTemp.isChanged()) { pendingSetupTemp = inSetupTemp.getValue(); any = true; }
-        if (inTempOffset.isChanged()) { pendingTempOffset = inTempOffset.getValue(); any = true; }
-        if (any) {
-            dirty = true;
-        }
+        if (inManual.isChanged() && inManual.getValue()) bridge.write("mode", "MANUAL");
+        if (inRun.isChanged() && inRun.getValue()) bridge.write("mode", "RUN");
+        if (inReset.isChanged() && inReset.getValue()) bridge.write("mode", "RESET");
+        if (inTimer.isChanged() && inTimer.getValue()) bridge.write("mode", "TIMER");
+        if (inP30.isChanged()) bridge.write("p30", inP30.getValue());
+        if (inP31.isChanged()) bridge.write("p31", inP31.getValue());
+        if (inOut34.isChanged()) bridge.write("out34", inOut34.getValue());
+        if (inOut35.isChanged()) bridge.write("out35", inOut35.getValue());
+        if (inSetupTemp.isChanged()) bridge.write("setup_temp_f", inSetupTemp.getValue());
+        if (inTempOffset.isChanged()) bridge.write("temp_offset_f", inTempOffset.getValue());
     }
 
     public void start() {
-        running = true;
-        dirty = true;
-        worker = new Thread(this::pollLoop, "PyVSM-HIL-Bridge");
-        worker.setDaemon(true);
-        worker.start();
+        bridge.start(element, host.getValue(), port.getValue(), pollMs.getValue());
+        bridge.write("mode", "MANUAL");
+        bridge.write("p30", false);
+        bridge.write("p31", false);
+        bridge.write("out34", 30.0);
+        bridge.write("out35", 30.0);
+        bridge.write("setup_temp_f", 78.0);
+        bridge.write("temp_offset_f", 0.0);
+        bridge.open();
     }
 
     public void stop() {
-        running = false;
-        if (worker != null) {
-            worker.interrupt();
-            worker = null;
-        }
+        bridge.stop();
     }
 
-    private void pollLoop() {
-        while (running) {
-            try (Socket sock = new Socket()) {
-                sock.connect(new InetSocketAddress(host.getValue(), port.getValue()), 1500);
-                sock.setSoTimeout(3000);
-                BufferedReader in = new BufferedReader(new InputStreamReader(sock.getInputStream(), "UTF-8"));
-                BufferedWriter out = new BufferedWriter(new OutputStreamWriter(sock.getOutputStream(), "UTF-8"));
-                publishConnected(true);
-                while (running && !sock.isClosed()) {
-                    JSONObject req = new JSONObject();
-                    if (dirty) {
-                        dirty = false;
-                        req.put("cmd", "update");
-                        req.put("mode", pendingMode);
-                        req.put("p30", pendingP30);
-                        req.put("p31", pendingP31);
-                        req.put("out34", pendingOut34);
-                        req.put("out35", pendingOut35);
-                        req.put("setup_temp_f", pendingSetupTemp);
-                        req.put("temp_offset_f", pendingTempOffset);
-                    } else {
-                        req.put("cmd", "state");
-                    }
-                    out.write(req.toString());
-                    out.write('\n');
-                    out.flush();
-                    String respLine = in.readLine();
-                    if (respLine == null) {
-                        break;
-                    }
-                    applyTelemetry(new JSONObject(respLine));
-                    Thread.sleep(Math.max(20, pollMs.getValue()));
-                }
-            } catch (InterruptedException ie) {
-                Thread.currentThread().interrupt();
-                break;
-            } catch (Exception ex) {
-                publishConnected(false);
-                try {
-                    Thread.sleep(500);
-                } catch (InterruptedException ie) {
-                    Thread.currentThread().interrupt();
-                    break;
-                }
-            }
+    public void processClock() {
+        boolean before = bridge.isConnected();
+        bridge.processClock(element);
+        if (before && !bridge.isConnected()) {
+            ((VSString) bridge.getOutput(STATUS_TEXT)).setValue(NO_CONNECTION);
+            element.notifyPin(STATUS_TEXT);
         }
-        publishConnected(false);
-    }
-
-    private void publishConnected(boolean conn) {
-        if (outConnected.getValue() != conn) {
-            outConnected.setValue(conn);
-            outConnected.setChanged(true);
-            element.notifyPin(3);
-            if (!conn) {
-                outStatusText.setValue("Now Loading...");
-                outStatusText.setChanged(true);
-                element.notifyPin(2);
-            }
-        }
-    }
-
-    private void applyTelemetry(JSONObject obj) {
-        if (!obj.optBoolean("ok", false)) return;
-        double tempF = obj.optDouble("temp_f", outCurrentTemp.getValue());
-        boolean heat = obj.optBoolean("heater_on", false);
-        String status = obj.optString("status_text", "Now Loading...");
-        double tv = obj.optDouble("temp_v", 0.0);
-        double o34v = obj.optDouble("out34_v", 0.0);
-        double o35v = obj.optDouble("out35_v", 0.0);
-
-        outCurrentTemp.setValue(tempF); outCurrentTemp.setChanged(true); element.notifyPin(0);
-        outHeaterOn.setValue(heat); outHeaterOn.setChanged(true); element.notifyPin(1);
-        outStatusText.setValue(status); outStatusText.setChanged(true); element.notifyPin(2);
-        outTempV.setValue(tv); outTempV.setChanged(true); element.notifyPin(4);
-        outOut34V.setValue(o34v); outOut34V.setChanged(true); element.notifyPin(5);
-        outOut35V.setValue(o35v); outOut35V.setChanged(true); element.notifyPin(6);
     }
 }

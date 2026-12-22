@@ -1,0 +1,179 @@
+{
+  "format": "board-link-conformance/1",
+  "protocol": "board-link",
+  "version": "1.0",
+  "description": {
+    "format": "board-link-description/1",
+    "title": "Loopback board",
+    "board": {"id": "loopback", "name": "Loopback", "mcu": "NONE", "clock_hz": 1, "supply_v": 5.0},
+    "step_s": 0.01,
+    "capabilities": ["gpio", "uart", "time", "control"],
+    "signals": [
+      {"name": "lamp", "direction": "in", "type": "bool", "initial": false, "description": "Lamp", "pin": "D13", "mode": "input"},
+      {"name": "speed", "direction": "in", "type": "float", "unit": "%", "min": 0, "max": 100, "initial": 0.0},
+      {"name": "count", "direction": "in", "type": "int", "min": -10, "max": 10},
+      {"name": "mode", "direction": "in", "type": "string", "initial": "AUTO", "choices": ["AUTO", "HAND"]},
+      {"name": "serial", "direction": "in", "type": "bytes"},
+      {"name": "lamp", "direction": "out", "type": "bool", "initial": false, "pin": "D13", "mode": "output"},
+      {"name": "speed", "direction": "out", "type": "float", "unit": "%", "min": 0, "max": 100, "initial": 0.0},
+      {"name": "count", "direction": "out", "type": "int", "initial": 0},
+      {"name": "mode", "direction": "out", "type": "string", "initial": "AUTO"},
+      {"name": "steps", "direction": "out", "type": "int", "initial": 0, "description": "Steps since the last reset"},
+      {"name": "serial", "direction": "out", "type": "bytes"}
+    ]
+  },
+  "sessions": [
+    {"name": "values are applied by the next step and read back", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": false, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 0, "serial": ""}, "id": 2}},
+      {"send": {"id": 3, "op": "exchange", "set": {"lamp": true, "speed": 42.5, "count": -3, "mode": "HAND", "serial": "aGk="}},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": false, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 0, "serial": ""}, "id": 3}},
+      {"send": {"id": 4, "op": "control", "action": "step"},
+       "reply": {"ok": true, "time": {"sim_s": 0.01, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 4}},
+      {"send": {"id": 5, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0.01, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": true, "speed": 42.5, "count": -3, "mode": "HAND", "steps": 1, "serial": "aGk="}, "id": 5}},
+      {"send": {"id": 6, "op": "exchange", "set": {"speed": 250}},
+       "reply": {"ok": true, "time": {"sim_s": 0.01, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": true, "speed": 42.5, "count": -3, "mode": "HAND", "steps": 1, "serial": ""}, "id": 6}},
+      {"send": {"id": 7, "op": "control", "action": "step"},
+       "reply": {"ok": true, "time": {"sim_s": 0.02, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 7}},
+      {"send": {"id": 8, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0.02, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": true, "speed": 100.0, "count": -3, "mode": "HAND", "steps": 2, "serial": ""}, "id": 8}}
+    ]},
+    {"name": "selected outputs", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "exchange", "set": {}, "get": ["steps", "lamp"]},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"steps": 0, "lamp": false}, "id": 2}}
+    ]},
+    {"name": "reset restores the initial values", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "exchange", "set": {"lamp": true}},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": false, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 0, "serial": ""}, "id": 2}},
+      {"send": {"id": 3, "op": "control", "action": "step", "duration_s": 0.03},
+       "reply": {"ok": true, "time": {"sim_s": 0.03, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 3}},
+      {"send": {"id": 4, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0.03, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": true, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 3, "serial": ""}, "id": 4}},
+      {"send": {"id": 5, "op": "control", "action": "reset"},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 5}},
+      {"send": {"id": 6, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": false, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 0, "serial": ""}, "id": 6}}
+    ]},
+    {"name": "a request without hello is refused", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "exchange"},
+       "reply": {"ok": false, "error": {"code": "hello_required", "message": "the first request must be `hello`"}, "id": 1}},
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}}
+    ]},
+    {"name": "another major version is refused", "closes": true, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "2.0", "client": "conformance"},
+       "reply": {"ok": false, "error": {"code": "version_mismatch", "message": "this server speaks board-link 1.0, the client 2.0", "supported": "1.0"}, "id": 1}}
+    ]},
+    {"name": "a newer minor version is accepted", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.7", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}}
+    ]},
+    {"name": "another protocol is refused", "closes": true, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "modbus", "version": "1.0"},
+       "reply": {"ok": false, "error": {"code": "bad_request", "message": "protocol must be 'board-link'"}, "id": 1}}
+    ]},
+    {"name": "a wrong value changes nothing", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "exchange", "set": {"lamp": true, "speed": "fast"}},
+       "reply": {"ok": false, "error": {"code": "bad_value", "message": "speed expects a finite number, got 'fast'", "signal": "speed"}, "id": 2}},
+      {"send": {"id": 3, "op": "exchange", "set": {"lamp": 1}},
+       "reply": {"ok": false, "error": {"code": "bad_value", "message": "lamp expects true or false, got 1", "signal": "lamp"}, "id": 3}},
+      {"send": {"id": 4, "op": "exchange", "set": {"count": 1.5}},
+       "reply": {"ok": false, "error": {"code": "bad_value", "message": "count expects an integer, got 1.5", "signal": "count"}, "id": 4}},
+      {"send": {"id": 5, "op": "exchange", "set": {"mode": "OFF"}},
+       "reply": {"ok": false, "error": {"code": "bad_value", "message": "mode expects one of AUTO, HAND, got 'OFF'", "signal": "mode"}, "id": 5}},
+      {"send": {"id": 6, "op": "exchange", "set": {"serial": "%"}},
+       "reply": {"ok": false, "error": {"code": "bad_value", "message": "serial expects base64, got '%'", "signal": "serial"}, "id": 6}},
+      {"send": {"id": 7, "op": "control", "action": "step"},
+       "reply": {"ok": true, "time": {"sim_s": 0.01, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 7}},
+      {"send": {"id": 8, "op": "exchange", "set": {}},
+       "reply": {"ok": true, "time": {"sim_s": 0.01, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "values": {"lamp": false, "speed": 0.0, "count": 0, "mode": "AUTO", "steps": 1, "serial": ""}, "id": 8}}
+    ]},
+    {"name": "unknown names", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "exchange", "set": {"pump": true}},
+       "reply": {"ok": false, "error": {"code": "unknown_signal", "message": "there is no input 'pump'", "signal": "pump"}, "id": 2}},
+      {"send": {"id": 3, "op": "exchange", "set": {"steps": 1}},
+       "reply": {"ok": false, "error": {"code": "read_only", "message": "steps is an output of the board", "signal": "steps"}, "id": 3}},
+      {"send": {"id": 4, "op": "exchange", "get": ["pump"]},
+       "reply": {"ok": false, "error": {"code": "unknown_signal", "message": "there is no output 'pump'", "signal": "pump"}, "id": 4}},
+      {"send": {"id": 5, "op": "dance"},
+       "reply": {"ok": false, "error": {"code": "unknown_op", "message": "unknown operation 'dance'"}, "id": 5}},
+      {"send": {"id": 6, "op": "control", "action": "dance"},
+       "reply": {"ok": false, "error": {"code": "bad_request", "message": "unknown action 'dance'"}, "id": 6}}
+    ]},
+    {"name": "run and pause", "closes": false, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "control", "action": "run"},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "running", "realtime_factor": null}, "id": 2}},
+      {"send": {"id": 3, "op": "control", "action": "step"},
+       "reply": {"ok": false, "error": {"code": "not_paused", "message": "single steps need a paused simulation"}, "id": 3}},
+      {"send": {"id": 4, "op": "control", "action": "pause"},
+       "reply": {"ok": true, "time": {"sim_s": 0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 4}}
+    ]},
+    {"name": "bye ends the connection", "closes": true, "exchanges": [
+      {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+       "reply": {"ok": true, "protocol": "board-link", "version": "1.0", "server": {"name": "PyVSM", "version": "0"}, "description": "$description", "time": {"sim_s": 0.0, "step_s": 0.01, "state": "paused", "realtime_factor": null}, "id": 1}},
+      {"send": {"id": 2, "op": "bye"},
+       "reply": {"ok": true, "id": 2}}
+    ]}
+  ],
+  "commands": [
+    {"template": "S{value:d}\n", "value": 78.0, "scale": 10, "expect": "S780\n"},
+    {"template": "T{value:d}\n", "value": 9.55, "scale": 10, "expect": "T96\n"},
+    {"template": "O{value:d}\n", "value": -1.25, "scale": 10, "expect": "O-12\n"},
+    {"template": "A{value:d}\n", "value": 0.5, "expect": "A0\n"},
+    {"template": "A{value:d}\n", "value": 1.5, "expect": "A2\n"},
+    {"template": "I{value:02X}\n", "value": 9, "expect": "I09\n"},
+    {"template": "I{value:X}", "value": 255, "expect": "IFF"},
+    {"template": "V{value:.2f};", "value": 3.14159, "expect": "V3.14;"},
+    {"template": "{value}", "value": true, "expect": "1"},
+    {"template": "{value}", "value": 7, "expect": "7"},
+    {"template": "{value}\r\n", "value": "start", "expect": "start\r\n"},
+    {"template": "M{value};{ticks:d}\n", "value": "T", "values": {"ticks": 60}, "expect": "MT;60\n"},
+    {"template": "{value}", "value": 1.5, "expect": null},
+    {"template": "{other:d}", "value": 1, "expect": null}
+  ],
+  "fields": [
+    {"raw": "745", "field": {"type": "float", "scale": 0.1, "digits": 1}, "expect": 74.5},
+    {"raw": "-3", "field": {"type": "float", "scale": 0.1, "digits": 1}, "expect": -0.3},
+    {"raw": "2.5", "field": {"type": "float"}, "expect": 2.5},
+    {"raw": "4", "field": {"type": "float", "scale": 2}, "expect": 8.0},
+    {"raw": "12", "field": {"type": "int"}, "expect": 12},
+    {"raw": "1F", "field": {"type": "int", "base": 16}, "expect": 31},
+    {"raw": "1", "field": {"type": "bool"}, "expect": true},
+    {"raw": "0", "field": {"type": "bool"}, "expect": false},
+    {"raw": "01", "field": {"type": "bool", "index": 1, "equals": "1"}, "expect": true},
+    {"raw": "0", "field": {"type": "bool", "index": 1, "equals": "1"}, "expect": false},
+    {"raw": "H", "field": {"type": "bool", "equals": "H"}, "expect": true},
+    {"raw": "L", "field": {"type": "string", "map": {"H": "HIGH", "L": "LOW"}}, "expect": "LOW"},
+    {"raw": "RUN", "field": {"type": "string"}, "expect": "RUN"},
+    {"raw": "X", "field": {"type": "string", "map": {"H": "HIGH"}}, "expect": null},
+    {"raw": "abc", "field": {"type": "int"}, "expect": null},
+    {"raw": "", "field": {"type": "float"}, "expect": null}
+  ],
+  "lines": [
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "T=745,H=1,P=3\r", "expect": {"t": 74.5, "on": true, "p": 3}},
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "T=745, H = 1", "expect": {"t": 74.5, "on": true, "p": 5}},
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "T=745", "expect": null},
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "H=1,T=745", "expect": null},
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "T=x,H=1", "expect": null},
+    {"line": {"prefix": "T=", "separator": ",", "assign": "="}, "fields": {"t": {"type": "float", "key": "T", "scale": 0.1, "digits": 1}, "on": {"type": "bool", "key": "H"}, "p": {"type": "int", "key": "P", "default": "5"}}, "text": "", "expect": null}
+  ],
+  "rules": [
+    {"rules": [{"when": {"alarm": true}, "text": "ALARM"}, {"when": {"mode": "TMR", "ticks": 0}, "text": "Done"}, {"when": {"mode": "TMR"}, "text": "Active ({ticks}s)"}, {"text": "Ready"}], "values": {"alarm": true, "mode": "TMR", "ticks": 1}, "expect": "ALARM"},
+    {"rules": [{"when": {"alarm": true}, "text": "ALARM"}, {"when": {"mode": "TMR", "ticks": 0}, "text": "Done"}, {"when": {"mode": "TMR"}, "text": "Active ({ticks}s)"}, {"text": "Ready"}], "values": {"alarm": false, "mode": "TMR", "ticks": 0}, "expect": "Done"},
+    {"rules": [{"when": {"alarm": true}, "text": "ALARM"}, {"when": {"mode": "TMR", "ticks": 0}, "text": "Done"}, {"when": {"mode": "TMR"}, "text": "Active ({ticks}s)"}, {"text": "Ready"}], "values": {"alarm": false, "mode": "TMR", "ticks": 12}, "expect": "Active (12s)"},
+    {"rules": [{"when": {"alarm": true}, "text": "ALARM"}, {"when": {"mode": "TMR", "ticks": 0}, "text": "Done"}, {"when": {"mode": "TMR"}, "text": "Active ({ticks}s)"}, {"text": "Ready"}], "values": {"mode": "MAN"}, "expect": "Ready"}
+  ]
+}

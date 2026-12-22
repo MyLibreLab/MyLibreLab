@@ -1,0 +1,9 @@
+{
+  "format": "board-link-profile/1",
+  "title": "LED and button at an Arduino Uno",
+  "board": "arduino-uno",
+  "signals": [
+    {"name": "press", "direction": "in", "type": "bool", "initial": false, "sink": {"param": "SW1.closed"}, "description": "Press the button of the circuit"},
+    {"name": "led", "direction": "out", "type": "bool", "source": {"pin": "D13"}, "description": "The LED of the circuit is on"}
+  ]
+}
