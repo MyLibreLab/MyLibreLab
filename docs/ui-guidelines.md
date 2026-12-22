@@ -30,7 +30,7 @@ The main tasks were done in the real program at 1280x800, before and after the c
 | Measurement (median of 4 alternating runs) | Before | After |
 |---|---|---|
 | Opening a small / large VM | 560 / 1130 ms | 360 / 760 ms |
-| Changing between circuit and front panel and back, small / large VM | 335 / 315 ms | 9 / 11 ms |
+| Changing between circuit and front panel and back with a selected element, small / large VM | 335 / 315 ms | 30 / 31 ms |
 | Repainted area if one element changes, small / large VM | 58 / 74 times its size | 2 / 3 times its size |
 | Selecting an element with a click, small / large VM | 24 / 22 ms | 18 / 17 ms |
 | Start until the window is ready | 3.9 s, longest block 1.9 s | 4.0 s, longest block 2.0 s |
@@ -38,7 +38,7 @@ The main tasks were done in the real program at 1280x800, before and after the c
 | Painting the visible part of a circuit, small / large VM | 2.2 / 3.8 ms | 2.4 / 3.7 ms |
 | Work of the periodic timer (every 300 ms), small / large VM | 2.3 / 8.8 ms | 2.0 / 7.5 ms |
 
-The last four are not better, the differences are within the variation. While a VM is opened, the longest block of the UI thread is 40 to 110 ms (before 20 to 40 ms), because the tab is now created on the UI thread as Swing demands and not in the background.
+The last four are not better, the differences are within the variation. Changing the panel was measured in three further runs after the properties of the selected element are shown at once. While a VM is opened, the longest block of the UI thread is 40 to 110 ms (before 20 to 40 ms), because the tab is now created on the UI thread as Swing demands and not in the background.
 Open, the most valuable first:
 
 1. Zoom, fit to window and panning with the mouse. The elements are Swing components with their own mouse handling, so this belongs to the new editor view (issue 75).
