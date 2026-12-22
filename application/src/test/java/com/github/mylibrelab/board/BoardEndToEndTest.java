@@ -82,14 +82,20 @@ class BoardEndToEndTest {
 
     private ElementRunner board(final String example, final String connection, final String firmware, final String pins)
             throws Exception {
+        return board(new File(EXAMPLES, example).getAbsoluteFile(), connection, firmware, pins);
+    }
+
+    private ElementRunner board(final File project, final String connection, final String firmware, final String pins)
+            throws Exception {
         locate();
         Path classes = Files.createDirectory(temporary.resolve("classes" + count++));
         ElementRunner board = new ElementRunner("CircuitElements/Interface/Board", "Board", classes,
-                new File(EXAMPLES, example + "/Main.vlogic").getAbsoluteFile());
+                new File(project, "Main.vlogic"));
         BoardSettings settings = new BoardSettings();
         settings.connection = connection;
         settings.plant = "plant.json";
-        settings.folder = new File(EXAMPLES, example).getAbsoluteFile();
+        settings.folder = project;
+        settings.firmware = firmware;
         if (pins.isEmpty()) {
             try {
                 board.set("description", settings.readDescription(text -> {
@@ -279,6 +285,34 @@ class BoardEndToEndTest {
         assertTrue(ElementRunner.until(REACTION, () -> board.get("led").equals(true), board), "on");
         board.send("button", false);
         assertTrue(ElementRunner.until(REACTION, () -> board.get("led").equals(false), board), "off");
+    }
+
+    /** Follows the steps of docs/boards.md. */
+    @Test
+    void aNewBoardNeedsNoCode() throws Exception {
+        locate();
+        Path project = Files.createDirectory(temporary.resolve("project"));
+        Files.copy(EXAMPLES.toPath().resolve("Blink_and_Button/plant.json"), project.resolve("plant.json"));
+        Files.writeString(project.resolve("my-board.json"),
+                "{\"format\": \"board-link-board/1\", \"id\": \"my-board\", \"name\": \"My board\","
+                        + "\"mcu\": \"ATMEGA328P\", \"clock_hz\": 16000000, \"pins\": ["
+                        + "{\"name\": \"LAMP\", \"mcu\": \"PB5\", \"modes\": [\"input\", \"output\"]},"
+                        + "{\"name\": \"KEY\", \"mcu\": \"PD2\", \"modes\": [\"input\", \"output\", \"pullup\"]}]}");
+        Files.writeString(project.resolve("plant.link.json"),
+                "{\"format\": \"board-link-profile/1\", \"title\": \"Lamp and key\", \"board\": \"my-board.json\","
+                        + "\"signals\": [{\"name\": \"key\", \"direction\": \"in\", \"type\": \"bool\","
+                        + "\"sink\": {\"param\": \"SW1.closed\"}},"
+                        + "{\"name\": \"lamp\", \"direction\": \"out\", \"type\": \"bool\", \"source\": {\"pin\": \"LAMP\"}}]}");
+        File program = new File(EXAMPLES, "Blink_and_Button/program/program.hex").getAbsoluteFile();
+        ElementRunner board = board(project.toFile(), "simulator", program.getPath(), "");
+        start(board);
+        board.send("key", false);
+        for (boolean value : new boolean[] {true, false, true}) {
+            assertTrue(ElementRunner.until(REACTION, () -> board.get("lamp").equals(value), board), "blinks");
+        }
+        board.send("key", true);
+        ElementRunner.until(1, () -> false, board);
+        assertFalse(ElementRunner.until(2, () -> board.get("lamp").equals(false), board), "stays on");
     }
 
     /** The element for the CHC-102WR as it is used in existing diagrams. */

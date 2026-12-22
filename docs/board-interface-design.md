@@ -42,7 +42,7 @@ A *board* (for example `arduino-uno.json`) names the pins of a board and says wh
 
 The simulated board with `simulator:firmata` runs the unmodified StandardFirmata, so the same bytes are exchanged as with a real Uno. Going to hardware replaces `simulator:firmata` by `firmata://COM5`. Signals which exist in the simulated plant only, such as the position of a simulated switch, are not available on a real board; the element reports them by name. They belong in a second element with the connection `simulator`.
 
-The existing Firmata and RS232 elements select their port by its position in the list of ports. Adding simulated ports to that list would let a saved file open another, real port. They get a separate address field instead, which is empty in existing files.
+The existing Firmata and RS232 elements stay as they are. They save the position of the port in the list of ports, so simulated ports in that list could let a saved file open another, real port. A separate address field was considered and rejected, because it would change the file format of these elements for something the *Board* element does already. The old Firmata element remains the way to use servos, which the *Board* element does not support.
 
 ### 4. Threads
 
@@ -50,7 +50,7 @@ Network and serial traffic run in a worker. The element exchanges values with it
 
 ### 5. The simulator is a child process
 
-The element starts PyVSM with free ports, waits for its ready line and stops only this process. PyVSM also ends when its standard input closes, so it does not survive a crash of MyLibreLab. The search order is: property of the element, `PYVSM_HOME`, a `pyvsm` checkout next to MyLibreLab, a `pyvsm` program or portable binary on the `PATH`, the Python package. If nothing is found, the message lists what was tried.
+The element starts PyVSM with free ports, waits for its ready line and stops only this process. PyVSM also ends when its standard input closes, so it does not survive a crash of MyLibreLab. The search order is: property of the element, `PYVSM_HOME`, a `pyvsm` checkout next to MyLibreLab, a `pyvsm` program or portable binary on the `PATH`. If nothing is found, the message lists what was tried.
 
 ### 6. Programming
 
