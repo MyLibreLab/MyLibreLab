@@ -195,8 +195,8 @@ public class ElementPaletteView extends JPanel {
             }
             menu.addSeparator();
         }
-        PaletteEntry category = entry == null ? model.getOpenCategory()
-                : entry.isCategory() ? entry : entry.getParent();
+        PaletteEntry parent = entry == null ? model.getOpenCategory() : entry.getParent();
+        PaletteEntry category = entry != null && entry.isCategory() ? entry : parent;
         menu.add(item("palette.manage", () -> model.getHandler().manage(category)));
         menu.add(item("palette.reload", model::reload));
         menu.show(list, e.getX(), e.getY());
@@ -248,42 +248,55 @@ public class ElementPaletteView extends JPanel {
         }
         String query = search.getText().trim();
         boolean searching = !query.isEmpty() && root != null;
-        PaletteEntry category = model.getOpenCategory();
-        String name =
-                Resources.getString(model.isFrontPanel() ? "palette.frontElements" : "palette.circuitElements");
-        List<PaletteEntry> entries;
-        String empty = "";
         if (root == null) {
-            entries = Collections.emptyList();
-            empty = Resources.getString(model.hasPanel() ? "palette.loading" : "palette.noPanel");
-            name = model.hasPanel() ? name : " ";
+            showNothing();
         } else if (searching) {
-            if (paletteSearch == null) {
-                paletteSearch = new PaletteSearch(root);
-            }
-            entries = paletteSearch.find(query);
-            empty = entries.isEmpty() ? model.getNothingFoundText(query) : "";
-            name = Resources.getString("palette.results").replace("{0}", Integer.toString(entries.size()));
+            showResults(root, query);
         } else {
-            entries = category.getChildren();
-            empty = Resources.getString("palette.emptyCategory");
-            if (category != root) {
-                name = category.getCategoryNames().stream().map(n -> n + " \u203a ").collect(Collectors.joining())
-                        + category.getName();
-            }
+            showCategory(root, model.getOpenCategory());
         }
-        title.setText(name);
-        title.setToolTipText(name);
-        back.setEnabled(searching || category != root);
+        back.setEnabled(searching || model.getOpenCategory() != root);
         manage.setEnabled(root != null);
         search.setEnabled(root != null);
-        if (list.isRows() != searching) {
-            list.setRows(searching);
+        list.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, 1));
+    }
+
+    private void showNothing() {
+        boolean loading = model.hasPanel();
+        showEntries(loading ? getRootName() : " ", false, Collections.emptyList(),
+                Resources.getString(loading ? "palette.loading" : "palette.noPanel"));
+    }
+
+    private void showResults(final PaletteEntry root, final String query) {
+        if (paletteSearch == null) {
+            paletteSearch = new PaletteSearch(root);
         }
-        list.setEntries(entries, empty);
-        if (searching && !entries.isEmpty()) {
+        List<PaletteEntry> found = paletteSearch.find(query);
+        showEntries(Resources.getString("palette.results").replace("{0}", Integer.toString(found.size())), true, found,
+                found.isEmpty() ? model.getNothingFoundText(query) : "");
+        if (!found.isEmpty()) {
             list.setSelectedIndex(0);
         }
-        list.scrollRectToVisible(new java.awt.Rectangle(0, 0, 1, 1));
+    }
+
+    private void showCategory(final PaletteEntry root, final PaletteEntry category) {
+        String name = category == root ? getRootName()
+                : category.getCategoryNames().stream().map(n -> n + " \u203a ").collect(Collectors.joining())
+                        + category.getName();
+        showEntries(name, false, category.getChildren(), Resources.getString("palette.emptyCategory"));
+    }
+
+    private String getRootName() {
+        return Resources.getString(model.isFrontPanel() ? "palette.frontElements" : "palette.circuitElements");
+    }
+
+    private void showEntries(final String name, final boolean rows, final List<PaletteEntry> entries,
+            final String empty) {
+        title.setText(name);
+        title.setToolTipText(name);
+        if (list.isRows() != rows) {
+            list.setRows(rows);
+        }
+        list.setEntries(entries, empty);
     }
 }

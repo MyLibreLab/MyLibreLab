@@ -47,6 +47,7 @@ public final class PaletteSearch {
     private static final String SYNONYMS_FILE = "palette-synonyms.properties";
     private static final int SYNONYM_PENALTY = 45;
     private static final int PHRASE_BONUS = 10;
+    private static final int NO_MATCH = -1000;
     private static final int OUTDATED_PENALTY = 30;
     private static final int MIN_SYNONYM_LENGTH = 3;
     private static final int JOINED_SCORE = 80;
@@ -110,11 +111,8 @@ public final class PaletteSearch {
         int penalty = text.contains(" ") && SYNONYMS.containsKey(text) ? -PHRASE_BONUS : SYNONYM_PENALTY;
         List<Hit> hits = new ArrayList<>();
         for (Item item : items) {
-            int score = Math.max(score(item, words(text)), scoreJoined(item, text));
-            for (String alternative : alternatives) {
-                int found = score(item, words(alternative));
-                score = Math.max(score, found == 0 ? 0 : found - penalty);
-            }
+            int score = Math.max(Math.max(score(item, words(text)), scoreJoined(item, text)),
+                    scoreAlternatives(item, alternatives) - penalty);
             if (score <= 0) {
                 score = scoreWithSynonyms(item, words(text)) - SYNONYM_PENALTY;
             }
@@ -157,6 +155,12 @@ public final class PaletteSearch {
             sum += score;
         }
         return words.isEmpty() ? 0 : sum / words.size();
+    }
+
+    /** The best score or a very low number if nothing matches. */
+    private static int scoreAlternatives(final Item item, final List<String> alternatives) {
+        return alternatives.stream().mapToInt(alternative -> score(item, words(alternative))).filter(s -> s > 0).max()
+                .orElse(NO_MATCH);
     }
 
     /** "constant double" also has to find "Constant (dbl)". */

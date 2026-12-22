@@ -32,7 +32,6 @@ import java.io.IOException;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -55,7 +54,8 @@ final class ElementIcon implements Icon {
 
     private static final int ARC = 6;
     private static final int PADDING = 2;
-    private static final Map<File, Optional<Image>> IMAGES = new HashMap<>();
+    private static final Map<File, Image> IMAGES = new HashMap<>();
+    private static final Set<File> REQUESTED = new HashSet<>();
     private static final Set<File> MISSING = new HashSet<>();
     private static final ExecutorService LOADER = Executors.newSingleThreadExecutor(runnable -> {
         Thread thread = new Thread(runnable, "Element icons");
@@ -108,14 +108,11 @@ final class ElementIcon implements Icon {
 
     /** Returns null as long as the image is being read or if there is none. */
     private Image getImage(final Component observer) {
-        Optional<Image> image = IMAGES.get(file);
-        if (image == null) {
-            IMAGES.put(file, Optional.empty());
+        if (REQUESTED.add(file)) {
             Component list = observer.getParent() == null ? observer : observer.getParent().getParent();
             LOADER.execute(() -> load(list == null ? observer : list));
-            return null;
         }
-        return image.orElse(null);
+        return IMAGES.get(file);
     }
 
     private void load(final Component observer) {
@@ -125,7 +122,7 @@ final class ElementIcon implements Icon {
                 if (image == null) {
                     MISSING.add(file);
                 } else {
-                    IMAGES.put(file, Optional.of(image));
+                    IMAGES.put(file, image);
                 }
                 observer.repaint();
             });
@@ -142,6 +139,6 @@ final class ElementIcon implements Icon {
 
     @Override
     public int getIconHeight() {
-        return size;
+        return getIconWidth();
     }
 }

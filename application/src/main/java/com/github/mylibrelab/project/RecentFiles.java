@@ -67,7 +67,7 @@ public final class RecentFiles {
                 entries.add(Path.of(line.trim()));
             }
         } catch (final InvalidPathException e) {
-            Logger.warn(e, "Ignoring {}", line);
+            Logger.warn("Ignoring {}", e.getMessage());
         }
     }
 

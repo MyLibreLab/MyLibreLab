@@ -106,7 +106,7 @@ public final class PaletteCatalog {
 
     private static PaletteEntry createChild(final PaletteEntry category, final File file, final String elementPath) {
         DFProperties properties = Tools.getProertiesFromDefinitionFile(file);
-        String path = category.getPath() + "/" + file.getName();
+        String path = String.join("/", category.getPath(), file.getName());
         if (properties.isDirectory) {
             File directory = new File(Tools.mapFile(elementPath + path));
             PaletteEntry child = createCategory(category, path, directory,
@@ -144,6 +144,8 @@ public final class PaletteCatalog {
         return caption == null || caption.isBlank() ? directory.getName() : caption;
     }
 
+    /** Returns null if the definition is incomplete. */
+    @SuppressWarnings("java:S1168")
     private static String[] createParameters(final String path, final DFProperties properties) {
         String image = properties.elementImage.isEmpty() ? properties.iconFilename : properties.elementImage;
         if (!properties.loader.isEmpty()) {

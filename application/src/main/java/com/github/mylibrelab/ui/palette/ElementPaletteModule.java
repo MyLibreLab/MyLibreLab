@@ -156,8 +156,10 @@ public class ElementPaletteModule extends DefaultApplicationModule {
      */
     @Nullable
     PaletteEntry getRoot() {
-        PaletteEntry catalog =
-                rootPath == null ? null : catalogs.get(isFrontPanel() ? PaletteCatalog.FRONT : PaletteCatalog.CIRCUIT);
+        if (rootPath == null) {
+            return null;
+        }
+        PaletteEntry catalog = catalogs.get(isFrontPanel() ? PaletteCatalog.FRONT : PaletteCatalog.CIRCUIT);
         return catalog == null ? null : PaletteCatalog.find(catalog, rootPath);
     }
 

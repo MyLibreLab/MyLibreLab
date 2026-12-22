@@ -27,7 +27,7 @@ import java.awt.Dimension;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
-import java.util.function.Function;
+import java.util.function.UnaryOperator;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
@@ -61,9 +61,9 @@ public class StatusBar extends JPanel {
         PAUSED("status.paused", ThemeColors::warning);
 
         private final String key;
-        private final transient Function<Color, Color> color;
+        private final transient UnaryOperator<Color> color;
 
-        State(final String key, final Function<Color, Color> color) {
+        State(final String key, final UnaryOperator<Color> color) {
             this.key = key;
             this.color = color;
         }
@@ -97,6 +97,8 @@ public class StatusBar extends JPanel {
         update();
     }
 
+    // The super constructor calls this method before the fields are set.
+    @SuppressWarnings("java:S2589")
     @Override
     public void updateUI() {
         super.updateUI();
@@ -194,7 +196,7 @@ public class StatusBar extends JPanel {
 
         @Override
         public int getIconHeight() {
-            return SIZE;
+            return getIconWidth();
         }
     }
 }

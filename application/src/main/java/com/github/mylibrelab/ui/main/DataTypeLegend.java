@@ -36,6 +36,7 @@ import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.KeyStroke;
+import javax.swing.WindowConstants;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -92,7 +93,7 @@ public final class DataTypeLegend extends JPanel {
      */
     public static void show(@NotNull final Window owner) {
         JDialog dialog = new JDialog(owner, Resources.getString("dataType.title"));
-        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        dialog.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         dialog.add(new JScrollPane(new DataTypeLegend()));
         UIUtil.bindAction(dialog.getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "close",
                 KeyStroke.getKeyStroke(KeyEvent.VK_ESCAPE, 0), e -> dialog.dispose());
