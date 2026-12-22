@@ -1,10 +1,11 @@
 package com.github.mylibrelab.service;
 
-import java.util.HashMap;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.WeakHashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.NotNull;
@@ -19,8 +20,8 @@ import com.github.mylibrelab.annotations.ProviderForProvider;
 public class ServiceManager {
 
     private static final List<ProviderForProvider<Object, Object>> providerList;
-    private static final Map<Class<?>, Map<Object, Object>> contextualServiceCache = new HashMap<>();
-    private static final Map<Class<?>, ServiceLoader<?>> serviceLoaderMap = new HashMap<>();
+    private static final Map<Class<?>, Map<Object, Object>> contextualServiceCache = new ConcurrentHashMap<>();
+    private static final Map<Class<?>, Services<?>> servicesMap = new ConcurrentHashMap<>();
 
     static {
         // noinspection unchecked
@@ -102,7 +103,8 @@ public class ServiceManager {
         var provider = providerList.stream().filter(p -> p.canProvide(type, target)).sorted().findFirst()
                 .orElseThrow(IllegalStateException::new);
         var providedValue = provider.getProvider().provide(target);
-        contextualServiceCache.computeIfAbsent(type, t -> new WeakHashMap<>()).put(target, providedValue);
+        contextualServiceCache.computeIfAbsent(type, t -> Collections.synchronizedMap(new WeakHashMap<>())).put(target,
+                providedValue);
         T service = type.cast(providedValue);
         if (service == null) {
             throw new IllegalStateException(
@@ -126,7 +128,7 @@ public class ServiceManager {
     @NotNull
     @SuppressWarnings("unchecked")
     public static <T> Iterable<T> getAllServices(@NotNull final Class<T> type) {
-        return (Iterable<T>) serviceLoaderMap.computeIfAbsent(type, ServiceLoader::load);
+        return ((Services<T>) servicesMap.computeIfAbsent(type, Services::new)).get();
     }
 
     /**
@@ -161,10 +163,44 @@ public class ServiceManager {
      */
     @Nullable
     public static <T> T getServiceIfCreated(@NotNull final Class<T> type) {
-        if (serviceLoaderMap.containsKey(type)) {
+        if (servicesMap.containsKey(type)) {
             return getService(type);
         } else {
             return null;
+        }
+    }
+
+    /**
+     * The services of one type. A {@link ServiceLoader} must not be used by more than one thread,
+     * otherwise services are
+     * lost or created more than once. Therefore all services are created at the first request while
+     * holding the lock.
+     */
+    private static final class Services<T> {
+
+        private final Class<T> type;
+        private List<T> instances;
+        private boolean loading;
+
+        private Services(final Class<T> type) {
+            this.type = type;
+        }
+
+        private synchronized List<T> get() {
+            if (instances == null) {
+                if (loading) {
+                    throw new IllegalStateException(
+                            "A service of type " + type + " requests all services of this type");
+                }
+                loading = true;
+                try {
+                    instances = ServiceLoader.load(type).stream().map(ServiceLoader.Provider::get)
+                            .collect(Collectors.toUnmodifiableList());
+                } finally {
+                    loading = false;
+                }
+            }
+            return instances;
         }
     }
 

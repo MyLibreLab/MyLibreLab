@@ -148,7 +148,7 @@ public class CustomAnalogComp_1_JV extends JVSMain
 
               Point p3=getPointFromAngle(angle,vectLen);
 
-              //Beschriftung panel=new Beschriftung(this,strValue);
+              //AxisLabel_1_JV panel=new AxisLabel_1_JV(this,strValue);
               
               JPanel panel=(JPanel)listeBeschriftungen.get(counter);
               panel.setSize((int)rx.getWidth(),(int)rx.getHeight());
@@ -156,7 +156,7 @@ public class CustomAnalogComp_1_JV extends JVSMain
               panel.setLocation(p.x+mitteX-p3.x-strMitteX,  p.y+mitteY-p3.y-strMitteY);
               
 
-              //Beschriftung bes = (Beschriftung) panel;
+              //AxisLabel_1_JV bes = (AxisLabel_1_JV) panel;
               //bes.text="as"+strValue;
 
               //element.jSetSubElementSize(counter,(int)rx.getWidth(),(int)rx.getHeight());
@@ -200,7 +200,7 @@ public class CustomAnalogComp_1_JV extends JVSMain
 
       for (int i=0;i<listeBeschriftungen.size();i++)
       {
-        Beschriftung bes=(Beschriftung)listeBeschriftungen.get(i);
+        AxisLabel_1_JV bes=(AxisLabel_1_JV)listeBeschriftungen.get(i);
         bes.visible=showText.getValue();
       }
 
@@ -685,7 +685,7 @@ public class CustomAnalogComp_1_JV extends JVSMain
     for (int i=0;i<values.getLength();i++)
     {
       String strValue=values.getValue(i);
-      Beschriftung bes=new Beschriftung(this,strValue);
+      AxisLabel_1_JV bes=new AxisLabel_1_JV(this,strValue);
       listeBeschriftungen.add(bes);
       element.jAddSubElement2(bes);
     }
@@ -905,13 +905,13 @@ public class CustomAnalogComp_1_JV extends JVSMain
 }
  
  
-class Beschriftung extends JPanel
+class AxisLabel_1_JV extends JPanel
 {
     public String text="";
     private CustomAnalogComp_1_JV owner=null;
     public boolean visible=false;
     
-    public Beschriftung(CustomAnalogComp_1_JV owner, String text)
+    public AxisLabel_1_JV(CustomAnalogComp_1_JV owner, String text)
     {
       this.text=text;
       this.owner=owner;

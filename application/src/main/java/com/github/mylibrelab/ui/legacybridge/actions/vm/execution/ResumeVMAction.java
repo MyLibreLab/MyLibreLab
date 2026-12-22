@@ -24,17 +24,26 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = VMExecutionGroup.class)
-public class ResumeVMAction extends BasicAction {
+public class ResumeVMAction extends LegacyVMAction {
 
     public ResumeVMAction() {
         super(Resources.getResourceText("actions.resumeVM.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        vm.resume();
+    }
+
+    @Override
+    protected boolean isAvailable(@NotNull final Basis vm) {
+        return vm.isRunning() && vm.isPaused();
     }
 }

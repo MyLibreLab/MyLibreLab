@@ -34,8 +34,10 @@ import com.github.weisj.darklaf.icons.IconLoader;
  */
 public class AllIcons {
 
+    private static final String STATIC_DATA_HOLDER = "Static data holder";
+
     private AllIcons() {
-        throw new IllegalStateException("Static data holder");
+        throw new IllegalStateException(STATIC_DATA_HOLDER);
     }
 
     @NotNull
@@ -50,7 +52,7 @@ public class AllIcons {
 
     public static final class Actions {
         private Actions() {
-            throw new IllegalStateException("Static data holder");
+            throw new IllegalStateException(STATIC_DATA_HOLDER);
         }
 
         public static final @NotNull Icon Undo = Icons.internal("menu/undo.svg");
@@ -68,5 +70,63 @@ public class AllIcons {
         public static final @NotNull Icon Settings = Icons.internal("menu/settings.svg");
         public static final @NotNull Icon Revert = Icons.internal("misc/revert.svg");
         public static final @NotNull Icon RevertDisabled = Icons.internal("misc/revertDisabled.svg");
+    }
+
+    /**
+     * Icons of the legacy frames.
+     */
+    public static final class Legacy {
+        private Legacy() {
+            throw new IllegalStateException(STATIC_DATA_HOLDER);
+        }
+
+        public static final @NotNull Icon NEW_DOCUMENT = Icons.load("new_document.svg", false);
+        public static final @NotNull Icon OPEN = Icons.load("open.svg", false);
+        public static final @NotNull Icon SAVE = Icons.internal("menu/save.svg");
+        public static final @NotNull Icon UNDO = Icons.load("undo.svg", true);
+        public static final @NotNull Icon REDO = Icons.load("redo.svg", true);
+        public static final @NotNull Icon CUT = Icons.load("cut.svg", true);
+        public static final @NotNull Icon COPY = Icons.load("copy.svg", true);
+        public static final @NotNull Icon PASTE = Icons.load("paste.svg", true);
+        public static final @NotNull Icon REFRESH = Icons.load("refresh.svg", true);
+        public static final @NotNull Icon PREFERENCES = Icons.load("preferences.svg", true);
+        public static final @NotNull Icon VARIABLES = Icons.load("variables.svg", true);
+        public static final @NotNull Icon LEGEND = Icons.load("legend.svg", true);
+        public static final @NotNull Icon PLAY = Icons.load("play.svg", false);
+        public static final @NotNull Icon DEBUG = Icons.load("debug.svg", true);
+        public static final @NotNull Icon STOP = Icons.load("stop.svg", false);
+        public static final @NotNull Icon PAUSE = Icons.load("pause.svg", true);
+        public static final @NotNull Icon RESUME = Icons.load("resume.svg", false);
+        public static final @NotNull Icon STEP = Icons.load("step.svg", true);
+        public static final @NotNull Icon GRAPH_NUMERIC = Icons.load("graph_numeric.svg", true);
+        public static final @NotNull Icon GRAPH_DIGITAL = Icons.load("graph_digital.svg", true);
+        public static final @NotNull Icon TESTPOINT = Icons.load("testpoint.svg", true);
+        public static final @NotNull Icon TERMINAL = Icons.load("terminal.svg", true);
+        public static final @NotNull Icon PACKAGE = Icons.load("package.svg", false);
+        public static final @NotNull Icon INFORMATION = Icons.load("information.svg", true);
+        public static final @NotNull Icon PRINT = Icons.load("print.svg", true);
+        public static final @NotNull Icon EXPORT = Icons.load("export.svg", true);
+        public static final @NotNull Icon EXIT = Icons.load("exit.svg", true);
+        public static final @NotNull Icon LOCK = Icons.load("lock.svg", true);
+        public static final @NotNull Icon UNLOCK = Icons.load("unlock.svg", true);
+        public static final @NotNull Icon LANGUAGE = Icons.load("internet.svg", true);
+        public static final @NotNull Icon ADD_ELEMENT = Icons.load("add_package.svg", false);
+        public static final @NotNull Icon WATCH = Icons.internal("misc/eye.svg");
+        public static final @NotNull Icon ERROR_LOG = Icons.load("error_log.svg", true);
+        public static final @NotNull Icon HELP = Icons.load("help.svg", false);
+        public static final @NotNull Icon INTERNET = Icons.load("internet.svg", true);
+        public static final @NotNull Icon UPDATE = Icons.load("import.svg", true);
+        public static final @NotNull Icon ARROW_LEFT = Icons.load("arrow_left.svg", true);
+        public static final @NotNull Icon ARROW_RIGHT = Icons.load("arrow_right.svg", true);
+        public static final @NotNull Icon COMPILE = Icons.load("hammer.svg", true);
+        public static final @NotNull Icon SEARCH = Icons.internal("navigation/search.svg");
+        public static final @NotNull Icon BACK = Icons.load("back.svg", true);
+        public static final @NotNull Icon CLOSE_TAB = Icons.load("close_bold.svg", true);
+        public static final @NotNull Icon VM = Icons.load("vm.svg");
+        public static final @NotNull Icon SOURCE_FILE = Icons.internal("files/text.svg");
+        public static final @NotNull Icon SHOW_NAMES = Icons.load("legend.svg");
+        public static final @NotNull Icon PROJECT = Icons.load("package.svg", false);
+        public static final @NotNull Icon FOLDER = Icons.internal("files/folder.svg");
+        public static final @NotNull Icon EXECUTABLE = Icons.load("play.svg", false);
     }
 }

@@ -23,18 +23,23 @@ package com.github.mylibrelab.ui.legacybridge.actions.help;
 import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
+import com.github.mylibrelab.resources.ProjectLinks;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
+import VisualLogic.Tools;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.HELP_MENU)
-public class ReportBugAction extends BasicAction {
+public class ReportBugAction extends LegacyAction {
 
     public ReportBugAction() {
         super(Resources.getResourceText("actions.reportBug.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        Tools.openUrl(frame, ProjectLinks.REPORT_BUG);
     }
 }

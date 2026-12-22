@@ -24,17 +24,20 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.VIEW_MENU)
-public class CloseAllVMsAction extends BasicAction {
+public class CloseAllVMsAction extends LegacyAction {
 
     public CloseAllVMsAction() {
         super(Resources.getResourceText("actions.closeAllVMs.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.closeAllVms();
     }
 }

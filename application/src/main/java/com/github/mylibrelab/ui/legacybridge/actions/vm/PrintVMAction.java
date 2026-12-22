@@ -24,10 +24,14 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = VMActionGroup.class)
-public class PrintVMAction extends BasicAction {
+public class PrintVMAction extends LegacyVMAction {
 
     public PrintVMAction() {
         super(Resources.getResourceText("actions.printVM.displayName"));
@@ -35,7 +39,7 @@ public class PrintVMAction extends BasicAction {
 
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        frame.printVM();
     }
 }

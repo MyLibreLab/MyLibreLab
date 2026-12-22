@@ -47,7 +47,7 @@ jobs:
             jar tf "$JAR" | grep -Fx "$svc"
           done
           test -f application/build/compiled-elements/CircuitElements/Boolean/AND/bin/AND.class
-          test -f application/build/compiled-elements/Drivers/MyOpenLab.RS232_JSSC/bin/RS232.class
+          test -f application/build/compiled-elements/Drivers/MyOpenLab.RS232/bin/RS232.class
           test -f application/build/compiled-elements/Drivers/Velleman.K8055_v1.1/bin/Driver.class
 
   build-monolith:
@@ -171,3 +171,32 @@ jobs:
               --title "MyLibreLab ${TAG#v}" \
               --notes "Hardware/vendor-agnostic, pure-English monolithic portable single-file binaries for Windows (x64, ARM64), Linux (x86_64, ARM64), and macOS (ARM64, x64). Each single executable bundles its own Java 17 runtime, all application libraries, compiled elements, and legacy hardware drivers — zero installer, zero external Java, zero FUSE required. Verify integrity with \`SHA256SUMS.txt\` or \`<binary> --verify\`."
           fi
+
+  chocolatey:
+    name: Chocolatey package
+    needs: publish
+    runs-on: windows-latest
+    env:
+      CHOCOLATEY_API_KEY: ${{ secrets.CHOCOLATEY_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Create the package
+        shell: pwsh
+        run: |
+          $tag = "${{ inputs.tag || github.ref_name }}"
+          packaging/chocolatey/pack.ps1 -Version $tag.TrimStart('v')
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: chocolatey
+          path: application/build/chocolatey/*.nupkg
+          if-no-files-found: error
+
+      - name: Publish to the community repository
+        if: env.CHOCOLATEY_API_KEY != ''
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem application/build/chocolatey/*.nupkg | Select-Object -First 1
+          choco push $package.FullName --source https://push.chocolatey.org/ --api-key $env:CHOCOLATEY_API_KEY
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }

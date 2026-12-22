@@ -119,10 +119,7 @@ public class SocketServerUDP_JV implements Runnable {
          catch (SocketException ex) {
             //Logger.getLogger(SocketServerUDP_JV.class.getName()).log(Level.SEVERE, null, ex);
             Error=true;
-        } catch (IOException E){
-            Error=true;
-        }
-        catch (SerialPortException E){
+        } catch (IOException E){ // includes SerialPortException
             Error=true;
         }
         catch (InterruptedException E){

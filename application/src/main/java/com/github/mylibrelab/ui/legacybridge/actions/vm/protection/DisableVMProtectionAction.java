@@ -24,17 +24,26 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(groups = VMProtectionGroup.class)
-public class DisableVMProtectionAction extends BasicAction {
+public class DisableVMProtectionAction extends LegacyVMAction {
 
     public DisableVMProtectionAction() {
         super(Resources.getResourceText("actions.disableVMProtection.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        frame.unprotectVM();
+    }
+
+    @Override
+    protected boolean isAvailable(@NotNull final Basis vm) {
+        return !vm.isRunning() && !vm.vmProtected && !vm.vmPassword.isEmpty();
     }
 }

@@ -50,6 +50,11 @@ public class Panel extends JVSMain implements PanelIF, RobotSensorIF
   private VSBoolean drawLine = new VSBoolean(true);
 
 
+  public void robotMoving(boolean value)
+  {
+    // Only reported by RobotCanvas 1.1.
+  }
+
   public void onDispose()
   {
   }

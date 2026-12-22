@@ -51,6 +51,7 @@ public class Const extends JVSMain
 
    public void resizeWidth()
    {
+       if (g2==null) return; // not painted yet
        g2.setFont(fnt);
        String caption="FF";
        FontMetrics fm = g2.getFontMetrics();

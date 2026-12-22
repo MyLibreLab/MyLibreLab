@@ -26,13 +26,13 @@ import javax.swing.Icon;
 import javax.swing.filechooser.FileSystemView;
 import javax.swing.filechooser.FileView;
 
+import com.github.mylibrelab.ui.icons.AllIcons;
+
 public class JavaFileView extends FileView {
 
-    private final Icon projectIcon =
-            new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/folder16x16_project.png"));
-    private final Icon dirIcon = new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/folder16x16.png"));
-    private final Icon executableIcon =
-            new javax.swing.ImageIcon(getClass().getResource("/Bilder/16x16/projectExecutable16x16.png"));
+    private final Icon projectIcon = AllIcons.Legacy.PROJECT;
+    private final Icon dirIcon = AllIcons.Legacy.FOLDER;
+    private final Icon executableIcon = AllIcons.Legacy.EXECUTABLE;
 
     public JavaFileView() {
 

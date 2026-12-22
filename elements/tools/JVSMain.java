@@ -126,7 +126,7 @@ public class JVSMain extends Object implements ElementIF
   
   public void drawImageCentred(Graphics g,Image image)
   {
-    if (element!=null)
+    if (element!=null && image!=null)
     {
        Graphics2D g2 = (Graphics2D)g;
        Rectangle r=element.jGetBounds();

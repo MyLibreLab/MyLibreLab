@@ -87,6 +87,11 @@ public class CompuLABUSB extends JVSMain implements MyOpenLabDriverOwnerIF
 
   private int test=0;
 
+  public void getSingleByte(int value)
+  {
+    // Only used by serial drivers.
+  }
+
   public void getCommand(String commando, Object value)
   {
 

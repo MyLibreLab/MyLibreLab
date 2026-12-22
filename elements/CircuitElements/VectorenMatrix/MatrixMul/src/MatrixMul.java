@@ -56,7 +56,7 @@ public class MatrixMul extends JVSMain
     initPinVisibility(false,true,false,true);
     element.jSetInnerBorderVisibility(false);
 
-    image=element.jLoadImage(element.jGetSourcePath()+"image.png");
+    image=element.jLoadImage(element.jGetSourcePath()+"icon.gif");
     
     setPin(0,ExternalIF.C_ARRAY2D_DOUBLE,element.PIN_OUTPUT);  // Out
     setPin(1,ExternalIF.C_ARRAY2D_DOUBLE,element.PIN_INPUT);   // in A

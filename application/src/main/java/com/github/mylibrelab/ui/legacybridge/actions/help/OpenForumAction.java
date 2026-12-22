@@ -23,18 +23,23 @@ package com.github.mylibrelab.ui.legacybridge.actions.help;
 import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
+import com.github.mylibrelab.resources.ProjectLinks;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
+import VisualLogic.Tools;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.HELP_MENU)
-public class OpenForumAction extends BasicAction {
+public class OpenForumAction extends LegacyAction {
 
     public OpenForumAction() {
         super(Resources.getResourceText("actions.openForum.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        Tools.openUrl(frame, ProjectLinks.FORUM);
     }
 }

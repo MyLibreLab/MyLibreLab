@@ -36,6 +36,7 @@ public class OR extends Gatter
   }
 
   
+  private boolean oldValue;
   boolean a,b;
 
   public void process()

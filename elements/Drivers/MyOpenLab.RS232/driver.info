@@ -1,4 +1,3 @@
-Jar         = /bin/RXTXcomm.jar
 Class       = RS232
 classpath   = /bin
 Copyrights  = Carmelo Salafia

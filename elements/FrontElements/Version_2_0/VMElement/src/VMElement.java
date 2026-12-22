@@ -203,6 +203,9 @@ public class VMElement extends JVSMain
       filename.setValue(filenameX);
     }
 
+    // Projects created on Windows may contain backslashes.
+    filename.setValue(filename.getValue().replace('\\','/'));
+
     if (filename.getValue().trim()!="")
     {
       try
@@ -226,7 +229,8 @@ public class VMElement extends JVSMain
         basis.vsLoadFromFile(fileX);
       } catch (Exception ex)
       {
-        showMessage("Error loading VMElement:"+filename.getValue());
+        showMessage("Error loading VMElement:"+filename.getValue()+"\n"+ex);
+        ex.printStackTrace();
       }
 
     }

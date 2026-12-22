@@ -41,8 +41,6 @@ import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Stack;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 
 import javax.script.Bindings;
 import javax.script.ScriptContext;
@@ -58,6 +56,8 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.SwingUtilities;
+
+import org.tinylog.Logger;
 
 import MyParser.OpenVariable;
 import MyParser.Parser;
@@ -518,7 +518,7 @@ public class Basis implements ElementIF, VSBasisIF {
 
             return (boolean) o1;
         } catch (ScriptException ex) {
-            Logger.getLogger(Basis.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.error(ex);
         }
 
         return false;
@@ -898,13 +898,13 @@ public class Basis implements ElementIF, VSBasisIF {
 
     public void copy() {
 
-        String filename = getFrameMain().getUserURL().getFile() + "/Ablage.tmp";
+        String filename = getFrameMain().getUserDirectory() + "/Ablage.tmp";
         saveFile(filename, true);
 
     }
 
     public void paste() {
-        String filename = getFrameMain().getUserURL().getFile() + "/Ablage.tmp";
+        String filename = getFrameMain().getUserDirectory() + "/Ablage.tmp";
 
         if (new File(filename).exists()) {
             loadFile(filename, true);
@@ -1102,6 +1102,10 @@ public class Basis implements ElementIF, VSBasisIF {
 
     public boolean isRunning() {
         return circuitBasis.isRunning();
+    }
+
+    public boolean isPaused() {
+        return circuitBasis.isPaused();
     }
 
     public void stop() {
@@ -1444,7 +1448,6 @@ public class Basis implements ElementIF, VSBasisIF {
         scrambleElementAndWires();
 
         String vmPassword = generatePassword();
-        org.tinylog.Logger.info("" + vmPassword);
         vmProtected = true;
         saveFile(filename, false);
     }
@@ -1643,7 +1646,7 @@ public class Basis implements ElementIF, VSBasisIF {
             DataInputStream stream = new DataInputStream(fis);
             String ver = stream.readUTF(); // Version
             if (Double.parseDouble(ver) == 3.13) {
-                System.out.println("LoadFomStream_BasisVersion:" + ver + "|");
+                Logger.debug("File version {}", ver);
                 tmpPassword = stream.readUTF(); // Password einlesen
                 if (tmpPassword.length() > 0) {
                     if (frameCircuit != null && !frameCircuit.frontMode) {
@@ -1689,7 +1692,6 @@ public class Basis implements ElementIF, VSBasisIF {
                         node.name = stream.readUTF();
                         node.datatype = stream.readInt();
                         if (Double.parseDouble(ver) >= 3.84) {
-                            System.out.println("Basis.java 1745 Double.parseDouble (ver)" + Double.parseDouble(ver));
                         }
 
                         node.size1 = stream.readInt();
@@ -1838,7 +1840,7 @@ public class Basis implements ElementIF, VSBasisIF {
      * DataInputStream stream= new DataInputStream(fis);
      *
      * try { element.classRef.loadFromStreamAfterXOnInit(fis); } catch(Exception ex) {
-     * System.out.println(ex.toString()); } catch(java.lang.AbstractMethodError ee) {
+     * Logger.error(ex); } catch(java.lang.AbstractMethodError ee) {
      * System.out.println(ee.toString()); }
      *
      * if (element.elementBasis!=null) { element.elementBasis.getCircuitBasis().
@@ -1860,7 +1862,7 @@ public class Basis implements ElementIF, VSBasisIF {
             try {
                 element.classRef.loadFromStreamAfterXOnInit(fis);
             } catch (Exception ex) {
-                System.out.println(ex.toString());
+                Logger.error(ex);
             }
 
             if (element.elementBasis != null) {
@@ -2081,7 +2083,7 @@ public class Basis implements ElementIF, VSBasisIF {
         try {// Added on v3.12.0
             this.finalize();
         } catch (Throwable ex) {
-            Logger.getLogger(Basis.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.error(ex);
         }
     }
 
@@ -2270,7 +2272,7 @@ public class Basis implements ElementIF, VSBasisIF {
             return o1;
             // return o;
         } catch (ScriptException ex) {
-            Logger.getLogger(Basis.class.getName()).log(Level.SEVERE, null, ex);
+            Logger.error(ex);
         }
         return "";
     }

@@ -40,7 +40,7 @@ if defined JAVA_HOME goto findJavaFromJavaHome
 
 set JAVA_EXE=java.exe
 %JAVA_EXE% -version >NUL 2>&1
-if "%ERRORLEVEL%" == "0" goto execute
+if "%ERRORLEVEL%" == "0" goto checkJava
 
 echo.
 echo ERROR: JAVA_HOME is not set and no 'java' command could be found in your PATH.
@@ -54,13 +54,27 @@ goto fail
 set JAVA_HOME=%JAVA_HOME:"=%
 set JAVA_EXE=%JAVA_HOME%/bin/java.exe
 
-if exist "%JAVA_EXE%" goto execute
+if exist "%JAVA_EXE%" goto checkJava
 
 echo.
 echo ERROR: JAVA_HOME is set to an invalid directory: %JAVA_HOME%
 echo.
 echo Please set the JAVA_HOME variable in your environment to match the
 echo location of your Java installation.
+
+goto fail
+
+:checkJava
+@rem Gradle 7.6 fails with a misleading message if the Java version is not supported.
+set JAVA_MAJOR=17
+for /f tokens^=2^ delims^=.^" %%v in ('""%JAVA_EXE%" -version 2>&1 | findstr /i /c:" version ""') do set JAVA_MAJOR=%%v
+if %JAVA_MAJOR% GEQ 11 if %JAVA_MAJOR% LEQ 19 goto execute
+
+echo.
+echo ERROR: Java %JAVA_MAJOR% can not build MyLibreLab: %JAVA_EXE%
+echo.
+echo Please install JDK 17 and set the JAVA_HOME variable to its location.
+echo See docs\setup-guide.md for details.
 
 goto fail
 

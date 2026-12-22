@@ -58,8 +58,9 @@ public abstract class BasicAction extends AnAction {
     @Override
     public final void update(@NotNull final ActionContext context) {
         super.update(context);
+        doUpdate(context);
         ActionPresentation presentation = getPresentation();
-        presentation.setIcon(presentation.isEnabled() ? icon : disabledIcon);
+        presentation.setIcon(presentation.isEnabled() || disabledIcon == null ? icon : disabledIcon);
     }
 
     protected void doUpdate(@NotNull final ActionContext context) {}

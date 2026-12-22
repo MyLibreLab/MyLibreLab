@@ -24,17 +24,26 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyVMAction;
+
+import VisualLogic.Basis;
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.VM_MENU)
-public class CreateSubVMAction extends BasicAction {
+public class CreateSubVMAction extends LegacyVMAction {
 
     public CreateSubVMAction() {
         super(Resources.getResourceText("actions.createSubVM.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
+        frame.createSubVM();
+    }
+
+    @Override
+    protected boolean isAvailable(@NotNull final Basis vm) {
+        return !vm.isRunning() && !vm.vmProtected;
     }
 }

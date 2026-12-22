@@ -25,7 +25,7 @@ import javax.swing.*;
 import java.awt.event.*;
 import VisualLogic.variables.*;
 import tools.*;
-import com.kitfox.svg.SVGCache;
+import com.kitfox.svg.SVGUniverse;
 import com.kitfox.svg.SVGException;
 import com.kitfox.svg.app.beans.SVGIcon;
 import com.kitfox.svg.app.beans.SVGPanel;
@@ -33,6 +33,7 @@ import javax.swing.filechooser.FileFilter;
 import java.io.File;
 import java.io.*;
 import java.net.*;
+import java.nio.file.Files;
 import SVGViewer.*;
 
 public class Panel extends JVSMain
@@ -54,29 +55,6 @@ public class Panel extends JVSMain
    }
    
 
-  private SVGPanel configSVGIcon(String imageFile)
-  {
-        SVGPanel svgIcon;
-        FileInputStream fis = null;
-        try {
-            fis = new FileInputStream(imageFile);
-        } catch (Exception e) {
-             System.out.println("File not found: " + imageFile);
-             return null;
-        }
-        URI uri = SVGCache.getSVGUniverse().loadSVG(fis, imageFile);
-        svgIcon = new SVGPanel();
-        svgIcon.setAntiAlias(true);
-        svgIcon.setSvgURI(uri);
-        try {
-            fis.close();
-        } catch (Exception e) {
-             System.out.println("File not found: " + imageFile);
-        }
-        return svgIcon;
-
-   }
-   
   public void init()
   {
     initPins(0,0,0,0);
@@ -95,8 +73,6 @@ public class Panel extends JVSMain
 
     file.setDescription("SVG Image");
     
-    //pnl=configSVGIcon("C:/Dokumente und Einstellungen/Carmelo/Desktop/liftarn_Red_griffin.svg");
-
   }
   
   public void xOnInit()
@@ -106,7 +82,8 @@ public class Panel extends JVSMain
     panel.setLayout(new BorderLayout());
 
 
-    loadImage("C:/Dokumente und Einstellungen/Carmelo/Desktop/liftarn_Red_griffin.svg");
+    // Default image unless one has been restored from the project.
+    if (imageBytes==null) loadImage(element.jGetSourcePath()+"led.svg");
     pnl.setScaleToFit(true);
 
     pnl.setOpaque(false);
@@ -161,60 +138,44 @@ public class Panel extends JVSMain
   
   public void loadImage(String fileName)
   {
-      File f = new File(fileName);
-      int fileSize = (int) f.length();
       try
       {
-          BufferedInputStream input = new BufferedInputStream( new FileInputStream( fileName ) );
-          imageBytes = new byte[(int)fileSize];
-
-          input.read(imageBytes);
-          input.close();
-          input=null;
-      } catch(Exception ex)
+          showImage(Files.readAllBytes(new File(fileName).toPath()));
+      } catch(IOException ex)
       {
-         System.out.println(ex);
+         System.out.println("SVGImage: could not read "+fileName+" : "+ex);
       }
-      URI uri = SVGCache.getSVGUniverse().loadSVG(new ByteArrayInputStream(imageBytes), "myImage");
-
-      pnl.setAntiAlias(true);
-      pnl.setSvgURI(uri);
-      element.jRepaint();
-      
   }
 
-  
-    public void loadFromStream(java.io.FileInputStream fis)
-    {
-       java.io.DataInputStream dis = new java.io.DataInputStream(fis);
-        try
-        {
-          int size=dis.readInt();
-          if (size>0)
-          {
-              //imageBytes = new byte[size];
-              //fis.read(imageBytes);
-              
-            //URI uri = SVGCache.getSVGUniverse().loadSVG(new ByteArrayInputStream(imageBytes), "myImage");
-            URI uri = SVGCache.getSVGUniverse().loadSVG(fis, "myImage");
+  private void showImage(byte[] bytes)
+  {
+      imageBytes=bytes;
+      try
+      {
+        // Each element needs its own universe, otherwise all elements would share the first image.
+        SVGUniverse universe = new SVGUniverse();
+        URI uri = universe.loadSVG(new ByteArrayInputStream(bytes), "myImage");
+        pnl.setSvgUniverse(universe);
+        pnl.setAntiAlias(true);
+        pnl.setSvgURI(uri);
+      } catch(IOException ex)
+      {
+         System.out.println("SVGImage: invalid image : "+ex);
+      }
+      element.jRepaint();
+  }
 
-            pnl.setAntiAlias(true);
-            pnl.setSvgURI(uri);
-            element.jRepaint();
-
-          } else
-          {
-
-          }
-
-        } catch(Exception ex)
-        {
+  public void loadFromStream(java.io.FileInputStream fis)
+  {
+      try
+      {
+          int size=new java.io.DataInputStream(fis).readInt();
+          if (size>0) showImage(fis.readNBytes(size));
+      } catch(IOException ex)
+      {
           System.out.println(ex);
-        }
-        
-    }
-
-
+      }
+  }
 
   public void saveToStream(java.io.FileOutputStream fos)
   {

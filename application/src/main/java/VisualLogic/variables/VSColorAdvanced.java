@@ -121,13 +121,13 @@ public class VSColorAdvanced extends VSObject {
             int r = dis.readInt();
             int g = dis.readInt();
             int b = dis.readInt();
-            this.color1Transparency = dis.readInt();
+            this.color1Transparency = Math.max(0, Math.min(255, dis.readInt()));
             color1 = new Color(r, g, b, color1Transparency);
 
             r = dis.readInt();
             g = dis.readInt();
             b = dis.readInt();
-            this.color2Transparency = dis.readInt();
+            this.color2Transparency = Math.max(0, Math.min(255, dis.readInt()));
             color2 = new Color(r, g, b, color2Transparency);
 
             int x = dis.readInt();

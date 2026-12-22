@@ -24,17 +24,20 @@ import org.jetbrains.annotations.NotNull;
 
 import com.github.mylibrelab.action.*;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.legacybridge.LegacyAction;
+
+import VisualLogic.FrameMain;
 
 @Action
 @ParentGroup(defaultGroups = DefaultActionGroup.VIEW_MENU)
-public class ShowErrorLogAction extends BasicAction {
+public class ShowErrorLogAction extends LegacyAction {
 
     public ShowErrorLogAction() {
         super(Resources.getResourceText("actions.showErrorLog.displayName"));
     }
 
     @Override
-    public void actionPerformed(@NotNull ActionContext context) {
-        throw new UnsupportedOperationException("Not yet implemented");
+    protected void perform(@NotNull final FrameMain frame) {
+        frame.showErrorLog();
     }
 }

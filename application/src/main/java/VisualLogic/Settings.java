@@ -73,7 +73,7 @@ public class Settings {
     private String javaEditor;
     private String HTMLEditor;
     private String jdkBin = System.getProperty("java.home") + File.separator + "bin";
-    private String graphicEditor = "mspaint.exe";
+    private String graphicEditor = ""; // empty: the default program of the operating system
 
     private int elementSplitterHozPosition = 400;
     private int elementSplitterPosition = 200;

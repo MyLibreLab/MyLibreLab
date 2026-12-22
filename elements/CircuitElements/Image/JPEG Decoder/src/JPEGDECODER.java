@@ -31,12 +31,7 @@ import java.awt.image.BufferedImage;
 import java.awt.image.MemoryImageSource;
 import java.awt.image.PixelGrabber;
 
-import com.sun.image.codec.jpeg.ImageFormatException;
-import com.sun.image.codec.jpeg.JPEGCodec;
-import com.sun.image.codec.jpeg.JPEGDecodeParam;
-import com.sun.image.codec.jpeg.JPEGEncodeParam;
-import com.sun.image.codec.jpeg.JPEGImageDecoder;
-import com.sun.image.codec.jpeg.JPEGImageEncoder;
+import javax.imageio.ImageIO;
 import java.awt.Color;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
@@ -116,7 +111,7 @@ public class JPEGDECODER extends JVSMain
         pg.grabPixels();
     } catch (InterruptedException e)
     {
-     element.jException("Fehler in Methode image2Pixel: "+ e.toString());
+     element.jException("Error in method image2Pixel: "+ e.toString());
     }
 
     return pixels;
@@ -134,8 +129,8 @@ public class JPEGDECODER extends JVSMain
       {
         InputStream in = new ByteArrayInputStream(bytes);
 
-        JPEGImageDecoder decoder = JPEGCodec.createJPEGDecoder(in);
-        BufferedImage bi  = decoder.decodeAsBufferedImage();
+        BufferedImage bi = ImageIO.read(in);
+        if (bi==null) throw new IOException("no valid JPEG data");
 
         w=bi.getWidth();
         h=bi.getHeight();
@@ -144,7 +139,7 @@ public class JPEGDECODER extends JVSMain
 
     } catch(Exception e)
     {
-      element.jShowMessage("Fehler in Methode decode JPEGDECODER: "+ e.toString());
+      element.jShowMessage("Error in method decode JPEGDECODER: "+ e.toString());
       return new int[1];
     }
     return new int[1];

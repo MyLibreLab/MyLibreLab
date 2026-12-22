@@ -24,6 +24,7 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
+import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -66,8 +67,9 @@ public class FileSystemInput implements AutoCloseable {
                 liste.add(dt);
             }
         } catch (IOException ex) {
-            org.tinylog.Logger.error(ex);
-            System.out.println("Error in Methode loadIndexList()" + ex);
+            close();
+            // Without the index every access would fail with a misleading IndexOutOfBoundsException.
+            throw new UncheckedIOException("The file " + filename + " can not be read: " + ex.getMessage(), ex);
         }
     }
 
