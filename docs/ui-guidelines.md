@@ -61,7 +61,7 @@ Open, the most valuable first:
 - Colours come from the theme: `ThemeColors` or the keys of Darklaf. No `new Color(...)` in the user interface, no colours chosen for the light theme only.
 - Texts have a contrast of at least 4.5:1, icons and lines of at least 3:1. `ThemeColors` corrects the colours of the theme if necessary.
 - A colour is never the only information. The states of a VM have different shapes and texts, arrays have dashed wires, targets of a wire have a ring.
-- The front panel belongs to the document and looks the same in all themes. The circuit panel is white in the light themes and light gray in the dark ones (`CanvasColors`), but only on the screen of the editor: files, prints and pictures stay white. See [Why the circuit panel is not dark](#why-the-circuit-panel-is-not-dark).
+- The front panel belongs to the document: its background and the elements which draw themselves do not depend on the theme. Only elements made of standard controls, such as the button, take the colours of the theme. The circuit panel is white in the light themes and light gray in the dark ones (`CanvasColors`), but only on the screen of the editor: files, prints and pictures stay white. See [Why the circuit panel is not dark](#why-the-circuit-panel-is-not-dark).
 - The colours of the wires are defined in `VSDataType` and explained in *Window > Datatype-Legend*. Do not give them another meaning.
 
 #### Why the circuit panel is not dark
