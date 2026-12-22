@@ -7,7 +7,7 @@ There are two ways to use it:
 - **Panel (HMI)**: the board runs its own firmware, and the panel shows and changes its values.
 - **Programming**: the diagram is the program. *Tethered*, it runs on the computer and the board runs StandardFirmata. *Standalone*, a C program is created from the diagram and runs on the board without the computer.
 
-The project *English Examples/Boards* contains an example for each: `Blink_and_Button`, `Temperature_Control`, `UART_Panel` and, for SimulIDE only, `Thermostat_LCD`. Each has a README with steps.
+The project *English Examples/Boards* contains an example for each: `Blink_and_Button`, `Temperature_Control`, `UART_Panel`, `PIC_Blink_and_Button` for a program on a PIC and, for SimulIDE only, `Thermostat_LCD`. Each has a README with steps.
 
 ## What you need
 
@@ -15,7 +15,8 @@ The project *English Examples/Boards* contains an example for each: `Blink_and_B
 |---|---|
 | Simulated boards, one of | PyVSM with Board Link (newer than 0.1.1) and its simulators (ngspice, libsimavr), see its README |
 | | SimulIDE 2.0.0 (R261223) or newer for Windows or Linux with the sets *Arduino* and *AVR*, see [below](#simulide) |
-| Standalone programs | `avr-gcc`, `avr-libc` and `avr-objcopy` on the `PATH` |
+| Standalone programs for an Arduino Uno or Nano | `avr-gcc`, `avr-libc` and `avr-objcopy` on the `PATH` |
+| Standalone programs for a PIC18F452 | [SDCC](https://sdcc.sourceforge.net) with its libraries for PICs, and [gputils](https://gputils.sourceforge.io), see [below](#create-a-standalone-program) |
 | Writing a program to a real board | `avrdude` on the `PATH` |
 
 The plant file selects the simulator: `*.json` is a schematic of PyVSM, `*.sim1` and `*.sim2` are circuits of SimulIDE.
@@ -84,7 +85,7 @@ The signals come from `plant.link.json`, as with PyVSM. Without this file they a
 
 ### What to know
 
-- The boards Arduino Uno, Nano and Mega can be used. The Uno and the Mega were tested. Programs from diagrams are made for the ATmega328P only, i.e. for the Uno and Nano.
+- The boards Arduino Uno, Nano and Mega can be used. The Uno and the Mega were tested. With SimulIDE, programs from diagrams run on the Uno and Nano only. A PIC needs PyVSM.
 - The firmware must be a HEX file.
 - The firmware needs time to read what it receives. Version R261223 of SimulIDE keeps only two received bytes, a real AVR three, and more bytes damage its receiver until the next start. MyLibreLab therefore sends while the board itself sends nothing. A firmware which waits for something else for a long time can still lose bytes.
 - The copy is simulated in steps. If `status` shows much less than 100 % of real time, increase *reaStep* in the first line of the circuit file. `UART_Panel` runs at 32 % with 1 µs and at full speed with 10 µs on a busy computer.
@@ -146,11 +147,22 @@ A port of the computer can look like a board. *Intel Active Management Technolog
 
 *Create program...* in the settings of the board shows the C program of the diagram. *Compile* writes `program/program.c` and `program/program.hex` next to the diagram. To test it, make a second diagram with a *Board* element, the connection `simulator`, the same plant and `program/program.hex` as the firmware; `Standalone_Test.vlogic` in the examples is such a diagram. *Write to a board...* asks for the port and a confirmation. Nothing is selected in advance.
 
-The first version supports the ATmega328P at 16 MHz (Arduino Uno and Nano) and these elements:
+The names of the pins in the element choose the controller:
+
+| | Arduino Uno and Nano | PIC18F452 |
+|---|---|---|
+| Pins | D0 to D13, A0 to A5, on the Nano also A6 and A7 for `analog` | RA0 to RA5, RB0 to RB7, RC0 to RC7, RD0 to RD7, RE0 to RE2 |
+| Modes | `output`, `input`, `pullup`, `analog` and `pwm` (D3, D9, D10, D11) | `output`, `input` and `pullup` |
+| Clock | 16 MHz | crystal with 4 MHz |
+| Compiler | `avr-gcc` | SDCC and gputils |
+| *Write to a board...* | yes, with `avrdude` | no, use the program of your programmer, for example MPLAB IPE |
+| Test in a simulator | PyVSM, SimulIDE | PyVSM |
+
+These elements are supported:
 
 | Elements | Remarks |
 |---|---|
-| Board | exactly one, with the modes `output`, `input`, `pullup`, `analog` and `pwm` (D3, D9, D10, D11) |
+| Board | exactly one |
 | And, Or, Nand, Nor, Xor, Nxor, Not, Boolean constant | without a gate delay |
 | Constants, add, subtract, multiply, divide, integer to double, double to integer | `double` has 32 bits on the controller, about 7 digits |
 | Comparisons | both inputs of the same type |
@@ -160,6 +172,24 @@ The first version supports the ATmega328P at 16 MHz (Arduino Uno and Nano) and t
 Any other element with pins is an error which names the element. Panels do not exist on the board, so a diagram with a spinner or an indicator needs a constant instead.
 
 The program is a loop: it reads the inputs, evaluates all elements in the order of the data flow and writes the outputs. The diagram on the computer reacts to events instead. Both give the same result for the supported elements except for their timing. A closed loop of wires needs a *Delay*.
+
+### Programs for a PIC
+
+1. Get SDCC with gputils. With MSYS2 these are the packages `mingw-w64-ucrt-x86_64-sdcc` and `mingw-w64-ucrt-x86_64-gputils`; this was tested with SDCC 4.5.0 and gputils 1.5.2. The PIC18F452 needs the files in the folder `non-free` of SDCC, whose licence allows them for PICs only. Some Linux distributions leave this folder out; then use the release from the web site of SDCC. MyLibreLab looks on the `PATH` and in the usual folders of MSYS2 and of the installer of SDCC.
+2. Write the pins with the names of the PIC, for example `led: RB1 output`. This list is only for the program: there is no StandardFirmata for PICs, so a diagram with these pins cannot run on the computer. The element says so if you try.
+3. Select *Create program...* and *Compile*, and test the result with PyVSM as described above.
+
+What differs from the Uno:
+
+- The pins are digital. PyVSM has neither analog inputs nor PWM for this PIC, so such programs could not be tested. The error names the pin.
+- `pullup` works at port B only, and the PIC switches the resistors of all inputs of this port together. Use `pullup` for all inputs at port B or for none.
+- RA4 can be an input but not an output, because it can only connect to ground.
+- 0 divided by 0 is 0 for `double`. On the computer and on the Uno the result is *not a number*.
+- The program sets the configuration of the PIC: crystal, no watchdog, no programming with low voltage.
+- The memory is small. A *Delay* of an integer needs 13 bytes of about 1200, and the message says so if a diagram is too large. The largest diagram in the tests has 45 of them.
+- Use the `program.hex` which MyLibreLab writes. If you compile `program.c` yourself, PyVSM stops after 2.3 seconds of simulated time, because its simulator misreads the configuration in the file of the linker. A real PIC is not affected.
+
+No program was tested on a real PIC.
 
 ## Add a new board
 
@@ -202,6 +232,8 @@ The numbers were measured on a notebook (Intel Core i7-11850H, Windows 11, PyVSM
 | Button on the panel to LED in the diagram | 84 ms | 110 ms | 118 ms |
 
 With 50 to 60 % load the last line became 114 ms, 158 ms and 252 ms. Use it for panels and slow control loops with up to about 5 changes per second, or 10 on a computer with little load. Nothing here is real time: the simulation ran at 40 to 60 % of real time in these measurements and at 15 to 25 % on a fully loaded computer, and neither Windows nor the virtual machine of MyLibreLab guarantees a reaction time. The element shows the present speed in `status` if it is below real time. Timing with a real board was not measured.
+
+A PIC is slower: `PIC_Blink_and_Button` ran at 7 to 28 % of real time on the same computer, fully loaded.
 
 ### SimulIDE
 

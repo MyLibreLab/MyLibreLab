@@ -64,7 +64,7 @@ The experiment with the loaded library shows that signals can pass in both direc
 
 1. Offer both repairs to KDE. They are small and useful for every user of KTechLab.
 2. When a release contains them, contribute a part which speaks the [Board Link](https://github.com/Foadsf/pyvsm/blob/main/docs/BOARD_LINK.md) protocol. The *Board* element already has the connection `link://host:port` for such programs.
-3. Until then use PyVSM for PIC microcontrollers. It runs the PIC18F452 and PIC16F84A, also with gpsim.
+3. Until then use PyVSM for PIC microcontrollers. It runs the PIC18F452 and PIC16F84A, also with gpsim. Diagrams can become programs for the PIC18F452, see [Programs for a PIC](boards.md#programs-for-a-pic).
 
 A board in KTechLab would be *firmware in the loop*, like the other simulators, not hardware in the loop.
 
@@ -77,4 +77,4 @@ A board in KTechLab would be *firmware in the loop*, like the other simulators, 
 | PIC | PIC18F452, PIC16F84A | many, but without timers, UART and ADC | with its own firmware through UART, not tested |
 | Good for | panels and programs before the hardware exists | drawing and trying circuits without a microcontroller | the final test |
 
-SimulIDE is compared in [Boards](boards.md) as soon as its connection is part of this repository.
+[Boards](boards.md#which-simulator) compares PyVSM with SimulIDE.

@@ -56,11 +56,30 @@ The element starts PyVSM with free ports, waits for its ready line and stops onl
 
 *Tethered*: the diagram runs on the PC, the board runs StandardFirmata. This is how LabVIEW's LINX and Arduino toolkits work as well. The PC is part of every reaction, so it is as fast as the measured round trip and it is not real time.
 
-*Standalone*: C code is generated from the diagram, compiled with `avr-gcc` and run in PyVSM. The element of the board is the same, its pins become port accesses. The first version is limited to the ATmega328P and to a documented set of elements; anything else is an error which names the element. The event driven diagram becomes a loop which evaluates all elements in the order of the data flow, as a PLC does. A closed loop needs a delay element.
+*Standalone*: C code is generated from the diagram, compiled with `avr-gcc` and run in PyVSM. The element of the board is the same, its pins become port accesses. It supports two controllers, the ATmega328P and the PIC18F452, and a documented set of elements; anything else is an error which names the element. The event driven diagram becomes a loop which evaluates all elements in the order of the data flow, as a PLC does. A closed loop needs a delay element.
 
 Interpreting the diagram on the board was rejected: it needs a runtime for each controller and hides the timing. Generating Arduino sketches was rejected because the Arduino core would become a dependency of every build; the generated C needs only `avr-libc`.
 
-Flashing always asks for the port and a confirmation. Nothing is preselected.
+The two controllers share the generator (`BoardProgram`). A `ProgramTarget` knows the pins, the arithmetic and the frame of the program for one controller, and a `Toolchain` its compiler. The names of the pins choose the controller, because `RB1` exists only on a PIC and `D13` only on an Arduino. So no saved diagram needs a new property.
+
+The PIC18F452 was chosen because it is the larger one of the two PICs which PyVSM can simulate: 32 KiB for the program and 1.5 KiB of memory, against 1.75 KiB and 68 bytes of the PIC16F84A. Its compiler is SDCC, because it is free software. XC8 of Microchip is not. The target has these limits:
+
+| Limit | Reason |
+|---|---|
+| Digital pins only | PyVSM has no analog inputs and no PWM for PICs. A mode which nobody can test is not offered. |
+| `pullup` for all inputs at port B or for none, RA4 only as an input | The hardware is like this. A program which ignores it would work in some circuits only. |
+| 0/0 is 0 for `double` | The library of SDCC cannot test for *not a number*, and its optimiser removes `v != v`. |
+| Sums and products are limited without 64 bit integers | SDCC has no 64 bit integers for PICs. The results are the same as on the Uno. |
+| No writing to a real PIC | Each programmer has its own program, and none was available for a test. |
+
+Tests with the simulated PIC found errors of the tools, which the target avoids:
+
+- SDCC 4.5.0 makes wrong code for the C type `bool`, for example for a function which returns `a ? !b : b`. The program uses a byte with the values 0 and 1 instead.
+- SDCC keeps local variables in the 128 fast registers of the PIC and does not complain if they need more. The addresses behind them are the ports, so such a program overwrites its own outputs. The values of the diagram are therefore in normal memory, and MyLibreLab reads the map of the linker and refuses a program which needs more than 128.
+- SDCC needs more than two minutes for a diagram with about 200 elements. Without one optimisation (`--nogcse`) it needs about 10 seconds.
+- gpsim, the PIC simulator of PyVSM, reads the configuration wrongly if its record in the HEX file begins at an odd address, which is what gputils writes. The watchdog then stays on and resets the controller after 2.3 seconds. MyLibreLab splits this record; the content of the file stays the same.
+
+Flashing an Arduino always asks for the port and a confirmation. Nothing is preselected.
 
 ### 7. SimulIDE is a second simulator of the same element
 
