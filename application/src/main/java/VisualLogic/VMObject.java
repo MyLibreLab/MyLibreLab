@@ -61,6 +61,7 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
@@ -729,7 +730,7 @@ public class VMObject extends JPanel
 
                 subVM = Tools.addSubVM(this, vmPanel, args);
 
-                Point p = this.getMousePosition();
+                Point p = this.getPointer();
                 if (p == null) {
                     p = new Point(40, 40);
                 }
@@ -1102,6 +1103,46 @@ public class VMObject extends JPanel
     public void processAddElement(String mainPath, String circuitClass, String panelClass, String[] args) {
         addElementModus = new StatusAddElement(this, mainPath, circuitClass, panelClass, args);
         status = addElementModus;
+    }
+
+    /**
+     * Creates an element which follows the mouse until the user puts it down.
+     *
+     * @param params the description of the element, see {@link #newElement}.
+     */
+    public void startAdding(String[] params) {
+        String mainPath = params[0];
+        String circuitClass = params[1];
+        String frontClass = params[2];
+        String icon = params[3];
+
+        String[] args = null;
+
+        if (params.length == 6 && params[5].equalsIgnoreCase("LOADER")) {
+            args = params;
+        }
+        if (circuitClass.endsWith("vlogic")) {
+            args = new String[] {mainPath + "/" + circuitClass, frontClass, icon};
+            mainPath = "/FrontElements/Version_2_0/VMElement";
+            circuitClass = "VMElement";
+            frontClass = params[4].isEmpty() ? "" : "VMPanel";
+        }
+        processAddElement(mainPath, circuitClass, frontClass, args);
+    }
+
+    /**
+     * Creates an element at a position.
+     *
+     * @param params the description of the element, see {@link #newElement}.
+     * @param center the center of the new element.
+     */
+    public void insertElement(String[] params, Point center) {
+        if (status instanceof StatusAddElement) {
+            ((StatusAddElement) status).cancel();
+        }
+        startAdding(params);
+        addElementModus.placeAt(center);
+        addElementModus.confirm();
     }
 
     // ************************* Element handling ***************************
@@ -2913,12 +2954,14 @@ public class VMObject extends JPanel
     // ***************** Begin BasisIF ********************
     // Diese Events kommen aus Element und Element bekommt diese aus jedem Pin
     public void elementPinMousePressed(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMousePressed(e, elementID, pin);
         }
     }
 
     public void elementPinMouseReleased(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMouseReleased(e, elementID, pin);
         }
@@ -2937,10 +2980,12 @@ public class VMObject extends JPanel
     }
 
     public void elementPinMouseDragged(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
 
     }
 
     public void elementPinMouseMoved(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMouseMoved(e, elementID, pin);
         }
@@ -2955,6 +3000,7 @@ public class VMObject extends JPanel
     }
 
     public void elementMouseDblClick(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseDblClick(e);
         }
@@ -2979,24 +3025,28 @@ public class VMObject extends JPanel
     }
 
     public void elementMouseReleased(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseReleased(e);
         }
     }
 
     public void elementMousePressed(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mousePressed(e);
         }
     }
 
     public void elementMouseDragged(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseDragged(e);
         }
     }
 
     public void elementMouseMoved(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseMoved(e);
         }
@@ -3545,6 +3595,7 @@ public class VMObject extends JPanel
 
     // mouse listener for when the mouse button is released
     public void mouseReleased(MouseEvent e) {
+        trackPointer(e);
         aktuellIstBasis = false;
         if (status != null) {
             status.mouseReleased(e);
@@ -3560,6 +3611,7 @@ public class VMObject extends JPanel
     }
 
     public void mousePressed(MouseEvent e) {
+        trackPointer(e);
         /*
          * Element el=getElementWhereInMouse(e); if (el!=null) { aktuellesElement=el; el.mousePressed(e);
          * aktuellIstBasis=false; } else
@@ -3573,6 +3625,7 @@ public class VMObject extends JPanel
     }
 
     public void mouseDragged(MouseEvent e) {
+        trackPointer(e);
         /*
          * if (aktuellesElement!=null) { e.setSource(aktuellesElement);
          * //e.translatePoint(-aktuellesElement.getRealX(),-aktuellesElement.getRealY());
@@ -3604,6 +3657,7 @@ public class VMObject extends JPanel
     }
 
     public void mouseMoved(MouseEvent e) {
+        trackPointer(e);
 
         if (status != null) {
             status.mouseMoved(e);
@@ -3897,6 +3951,24 @@ public class VMObject extends JPanel
         }
 
         return minElement;
+    }
+
+    private Point pointer;
+
+    /**
+     * Returns the last known position of the mouse in this panel. In contrast to {@link #getMousePosition()} it is
+     * also available while the mouse is dragged outside of the panel or if the panel is zoomed.
+     *
+     * @return the position or null if the mouse has never been over the panel.
+     */
+    public Point getPointer() {
+        return pointer == null ? null : new Point(pointer);
+    }
+
+    private void trackPointer(MouseEvent e) {
+        if (e.getSource() instanceof Component) {
+            pointer = SwingUtilities.convertPoint((Component) e.getSource(), e.getPoint(), this);
+        }
     }
 
     public Point getMittenPunktOfPin(JPin pin) {

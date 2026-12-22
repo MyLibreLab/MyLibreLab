@@ -24,8 +24,6 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
-import org.tinylog.Logger;
-
 import VisualLogic.Draht;
 import VisualLogic.Element;
 import VisualLogic.JPin;
@@ -63,22 +61,9 @@ public class StatusMoveElements implements StatusBasisIF {
         if (e.getSource() instanceof SelectionPane) {
             SelectionPane pane = (SelectionPane) e.getSource();
             Element el = pane.getElement();
-            int eX = 0;
-            int eY = 0;
-
-            if (vmobject != null) {
-                try {
-                    eX = vmobject.getMousePosition().x;
-                    eY = vmobject.getMousePosition().y;
-
-                } catch (HeadlessException ex) {
-                    Logger.error(ex, "Java is in headless mode. Could not get Mousepointer coordinates.");
-                }
-
-            }
-
-            int x = eX;
-            int y = eY;
+            Point pointer = vmobject.getPointer();
+            int x = pointer.x;
+            int y = pointer.y;
 
             // Move All Selected Elements
             for (int i = 0; i < vmobject.getElementCount(); i++) {
@@ -228,19 +213,9 @@ public class StatusMoveElements implements StatusBasisIF {
             SelectionPane pane = (SelectionPane) e.getSource();
             Element el = pane.getElement();
 
-            int eX = 0;
-            int eY = 0;
-            if (vmobject != null) {
-                try {
-                    eX = vmobject.getMousePosition().x;
-                    eY = vmobject.getMousePosition().y;
-                } catch (HeadlessException ex) {
-                    Logger.error(ex, "Error. Jvm is in headless mode");
-                }
-            }
-
-            int x = eX;
-            int y = eY;
+            Point pointer = vmobject.getPointer();
+            int x = pointer.x;
+            int y = pointer.y;
 
             int elX = 0;
             int elY = 0;

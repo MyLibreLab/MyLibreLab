@@ -149,47 +149,63 @@ public class StatusAddElement implements StatusBasisIF {
             y = el.getY() + e.getY();
         }
 
-        vmobject.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
         if (SwingUtilities.isRightMouseButton(e)) {
 
-            vmobject.deleteElement(dummyElement);
-            vmobject.setModusIdle();
-            vmobject.processPropertyEditor();
-            vmobject.updateUI();
+            cancel();
         } else {
-            vmobject.setModusIdle();
-            dummyElement.processPropertyEditor();
-
-            if (dummyElement.classRef != null) {
-                dummyElement.classRef.checkPinDataType();
-            }
-
-
-            // Ermittle ob es sich um ein MCU_FLOWCHART Element handelt und
-            // ob die Koordinaten sich unterhalb eines Start Elements befinden
-
-            // Ist es ein MCU-FLOWCHART Element?
-            /*
-             * if (dummyElement.getInternName().indexOf("#MCU-FLOWCHART") > -1) { // Ist das dummyElement unter
-             * ein MCU_FLOWCHART-START ELment? VMObject vm = vmobject; for (int i = 0; i < vm.getElementCount();
-             * i++) { Element startElement = vm.getElement(i);
-             *
-             * if (startElement.getInternName().indexOf("#MCU-FLOWCHART-START#") > -1) { int x1 =
-             * dummyElement.getX() + (dummyElement.getWidth() / 2); int x2 = startElement.getX(); int x3 =
-             * startElement.getX() + startElement.getWidth();
-             *
-             * int y1 = dummyElement.getY(); int y2 = startElement.getY() - 10;
-             *
-             * if (x1 >= x2 && y1 > y2 && x1 <= x3) { Element elementOben =
-             * getNearstElementInMouseExcludeElement(x, y, 100, y1,dummyElement);
-             *
-             * if (elementOben != null) { appendMCUFlowChartElementTo(elementOben, dummyElement);
-             * vm.reorderWireFrames(); } } } } }
-             */
-            vmobject.owner.disableAllElements();
-            vmobject.owner.saveForUndoRedo();
-            dummyElement.setSelected(true);
+            confirm();
         }
+    }
+
+    /**
+     * Removes the element again.
+     */
+    public void cancel() {
+        vmobject.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        vmobject.deleteElement(dummyElement);
+        vmobject.setModusIdle();
+        vmobject.processPropertyEditor();
+        vmobject.repaint();
+        vmobject.newElement = null;
+    }
+
+    /**
+     * Leaves the element where it is.
+     */
+    public void confirm() {
+        vmobject.setCursor(Cursor.getPredefinedCursor(Cursor.DEFAULT_CURSOR));
+        vmobject.setModusIdle();
+        dummyElement.processPropertyEditor();
+
+        if (dummyElement.classRef != null) {
+            dummyElement.classRef.checkPinDataType();
+        }
+
+
+        // Ermittle ob es sich um ein MCU_FLOWCHART Element handelt und
+        // ob die Koordinaten sich unterhalb eines Start Elements befinden
+
+        // Ist es ein MCU-FLOWCHART Element?
+        /*
+         * if (dummyElement.getInternName().indexOf("#MCU-FLOWCHART") > -1) { // Ist das dummyElement unter
+         * ein MCU_FLOWCHART-START ELment? VMObject vm = vmobject; for (int i = 0; i < vm.getElementCount();
+         * i++) { Element startElement = vm.getElement(i);
+         *
+         * if (startElement.getInternName().indexOf("#MCU-FLOWCHART-START#") > -1) { int x1 =
+         * dummyElement.getX() + (dummyElement.getWidth() / 2); int x2 = startElement.getX(); int x3 =
+         * startElement.getX() + startElement.getWidth();
+         *
+         * int y1 = dummyElement.getY(); int y2 = startElement.getY() - 10;
+         *
+         * if (x1 >= x2 && y1 > y2 && x1 <= x3) { Element elementOben =
+         * getNearstElementInMouseExcludeElement(x, y, 100, y1,dummyElement);
+         *
+         * if (elementOben != null) { appendMCUFlowChartElementTo(elementOben, dummyElement);
+         * vm.reorderWireFrames(); } } } } }
+         */
+        vmobject.owner.disableAllElements();
+        vmobject.owner.saveForUndoRedo();
+        dummyElement.setSelected(true);
         vmobject.newElement = null;
     }
 
@@ -225,39 +241,17 @@ public class StatusAddElement implements StatusBasisIF {
     }
 
     public void mouseMoved(MouseEvent e) {
+        placeAt(vmobject.getPointer());
+    }
 
-        int w = dummyWidth;
-        int h = dummyHeight;
-        int w2 = w / 2;
-        int h2 = h / 2;
-
-        int x = 0;
-        int y = 0;
-
-        if (e.getSource() instanceof SelectionPane) {
-            x = e.getX();
-            y = e.getY();
-
-            SelectionPane pane = (SelectionPane) e.getSource();
-            Element element = pane.getElement();
-
-            x = element.getX() + e.getX();
-            y = element.getY() + e.getY();
-        } else {
-
-            if (vmobject != null) {
-
-                x = vmobject.getMousePosition().x;
-                y = vmobject.getMousePosition().y;
-
-            }
-        }
-        int x1 = x - w2;
-        int y1 = y - h2;
-
-        Point p = vmobject.pointToRaster(dummyElement, x1, y1);
-        dummyElement.setLocation(p.x, p.y);
-
+    /**
+     * Moves the element.
+     *
+     * @param center the new center of the element.
+     */
+    public void placeAt(Point center) {
+        Point p = vmobject.pointToRaster(dummyElement, center.x - dummyWidth / 2, center.y - dummyHeight / 2);
+        dummyElement.setLocation(Math.max(0, p.x), Math.max(0, p.y));
     }
 
     public void mouseDblClick(MouseEvent e) {}
@@ -268,7 +262,11 @@ public class StatusAddElement implements StatusBasisIF {
 
     public void elementPinMouseReleased(MouseEvent e, int elementID, int pin) {}
 
-    public void processKeyEvent(KeyEvent ke) {}
+    public void processKeyEvent(KeyEvent ke) {
+        if (ke.getID() == KeyEvent.KEY_PRESSED && ke.getKeyCode() == KeyEvent.VK_ESCAPE) {
+            cancel();
+        }
+    }
 
     public void mouseDragged(MouseEvent e) {}
 

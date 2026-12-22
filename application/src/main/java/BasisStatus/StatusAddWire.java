@@ -85,7 +85,7 @@ public class StatusAddWire implements StatusBasisIF {
         if (lastOverElement != null) {
             lastOverElement = null;
         }
-        Point p = vmobject.getMousePosition();
+        Point p = vmobject.getPointer();
         if (p == null) return;
 
         int x = p.x;
@@ -118,7 +118,12 @@ public class StatusAddWire implements StatusBasisIF {
 
     public void mouseDblClick(MouseEvent e) {}
 
-    public void processKeyEvent(KeyEvent ke) {}
+    public void processKeyEvent(KeyEvent ke) {
+        if (ke.getID() == KeyEvent.KEY_PRESSED && ke.getKeyCode() == KeyEvent.VK_ESCAPE) {
+            vmobject.setModusIdle();
+            vmobject.repaint();
+        }
+    }
 
     public void mouseDragged(MouseEvent e) {}
 

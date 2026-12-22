@@ -111,7 +111,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
 
             if (vmobject != null && Tools.settings != null) {
                 if (Tools.settings.isCircuitCrossVisible()) {
-                    Point p = vmobject.getMousePosition();
+                    Point p = vmobject.getPointer();
                     if (p != null) {
 
                         Graphics2D g2 = (Graphics2D) g;
@@ -232,7 +232,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
 
     public void mousePressed(MouseEvent e) {
         if (e != null) {
-            Point p = vmobject.getMousePosition();
+            Point p = vmobject.getPointer();
             if (modus == pinSelection) {
                 pan = vmobject.getNearstPin(p.x, p.y, 10);
                 if (pan != null) {
@@ -293,7 +293,7 @@ public class StatusLineHoritontal implements StatusBasisIF {
     public void mouseMoved(MouseEvent e) {
         if (vmobject == null) return;
 
-        Point mouseKo = vmobject.getMousePosition();
+        Point mouseKo = vmobject.getPointer();
         vmobject.setCursor(Cursor.getDefaultCursor());
         if (mouseKo == null) return;
         int x = mouseKo.x;

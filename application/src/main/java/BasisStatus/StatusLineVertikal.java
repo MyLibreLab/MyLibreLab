@@ -109,7 +109,7 @@ public class StatusLineVertikal implements StatusBasisIF {
 
         if (vmobject != null && Tools.settings != null) {
             if (Tools.settings.isCircuitCrossVisible()) {
-                Point p = vmobject.getMousePosition();
+                Point p = vmobject.getPointer();
                 if (p != null) {
 
                     Graphics2D g2 = (Graphics2D) g;
@@ -374,7 +374,7 @@ public class StatusLineVertikal implements StatusBasisIF {
     public void mousePressed(MouseEvent e) {
         if (e != null) {
             try {
-                Point p = vmobject.getMousePosition();
+                Point p = vmobject.getPointer();
 
                 Line line = vmobject.getLineInNaehe(p);
                 /*
@@ -463,7 +463,7 @@ public class StatusLineVertikal implements StatusBasisIF {
     public void mouseMoved(MouseEvent e) {
         if (vmobject == null) return;
 
-        Point mouseKo = vmobject.getMousePosition();
+        Point mouseKo = vmobject.getPointer();
         vmobject.setCursor(Cursor.getDefaultCursor());
         if (mouseKo == null) return;
         int x = mouseKo.x;
