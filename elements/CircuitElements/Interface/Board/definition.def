@@ -1,0 +1,6 @@
+ISDIRECTORY     = FALSE
+CAPTION         = Board (Simulator, Firmata, UART)
+CAPTION_EN      = Board (simulator, Firmata, UART)
+CAPTION_ES      = Placa (simulador, Firmata, UART)
+CLASSCIRCUIT    = Board
+ICON            = bin/icon.png

@@ -1,0 +1,69 @@
+# Boards in MyLibreLab: design of the PyVSM integration
+
+Goal: develop a front panel for a microcontroller board, and control or program that board from a diagram, against the board simulated by [PyVSM](https://github.com/Foadsf/pyvsm) first and against the real board later, by changing only the connection.
+
+## Starting point
+
+The first coupling (December 2026) had one bridge element per machine: `PyVSM_HIL` for the CHC-102WR and `PyVSM_CHA102_HIL` for the CHA-102WR. The pins were fixed in Java, the JSON keys (`setup_temp_f`, `out34`, `p30`) in Java and Python, and the firmware's UART telemetry was parsed by Python code written for each machine. Every new board or plant needed code in both projects.
+
+Two technical defects came with it. The bridges called `notifyPin` from their own thread, while the event list of the VM is a plain `ArrayList` which the VM thread changes at the same time. The server advanced the CPU by at least 500 000 cycles (31 ms) per step, even when the circuit advanced by 20 ms, so the two clocks drifted apart.
+
+## Decisions
+
+### 1. One interface: Board Link 1.0
+
+The simulator describes itself, and one element creates its pins from the description. The [specification](https://github.com/Foadsf/pyvsm/blob/main/docs/BOARD_LINK.md) is in the PyVSM repository, together with conformance cases in `pyvsm/link/spec/conformance.json`. MyLibreLab holds a copy of the cases for its tests; a test compares the copy with a PyVSM checkout if there is one.
+
+Board Link is one JSON object per line over TCP on the port of the existing HIL server. Requests with `op` are Board Link, requests with `cmd` are the old protocol, which stays.
+
+| Candidate | Result | Reason |
+|---|---|---|
+| FMI/FMU co-simulation | vocabulary used, not the binary interface | An FMU is a native library per platform and is loaded into the host process. The simulators run in WSL on Windows and need their own process, and Java has no maintained standard importer. The description follows FMI's `modelDescription.xml`: named variables with direction, type, unit, range and start value. An FMU can later be a wrapper around Board Link. |
+| Firmata | used, for the board side | Standard for pins of a real board. It has no names, units, simulated time, reset or signals of the plant around the board. |
+| Modbus | rejected | Numbered registers without names, types, units or a description, so the map would again be code or a table per machine. |
+| OPC UA | rejected | It describes itself, but needs a large stack on both sides for a connection on one computer. |
+| Virtual serial port | replaced by TCP | On Windows it needs a kernel driver (com0com) with administrator rights. The simulated UART is offered as a raw TCP port, as `ser2net` and the `socket://` URLs of pySerial do. |
+| Extend the old JSON keys | rejected | Neither a version nor a description, which is the defect itself. |
+
+### 2. Boards, plants and signals are data
+
+A *board* (for example `arduino-uno.json`) names the pins of a board and says what they can do. A *profile* next to the plant lists the signals. A signal is bound to a pin, a component value (switch, potentiometer, source), a voltage probe, or a field in the lines which the firmware sends by UART. Without a profile the signals follow from the schematic: connected pins, switches, potentiometers and probes. The CHC-102WR and CHA-102WR are two such profiles now, and the parsers written for them are gone.
+
+### 3. The connection decides between simulation and hardware
+
+| Connection | Meaning |
+|---|---|
+| `simulator` | start PyVSM with the plant file, use Board Link |
+| `simulator:firmata` | the same simulator, Firmata over the simulated UART |
+| `simulator:uart` | the same simulator, the lines of the firmware over the simulated UART |
+| `link://host:port` | a running PyVSM |
+| `firmata://COM5?baud=57600` | real board with StandardFirmata |
+| `uart://COM5?baud=38400` | real board with its own firmware |
+
+The simulated board with `simulator:firmata` runs the unmodified StandardFirmata, so the same bytes are exchanged as with a real Uno. Going to hardware replaces `simulator:firmata` by `firmata://COM5`. Signals which exist in the simulated plant only, such as the position of a simulated switch, are not available on a real board; the element reports them by name. They belong in a second element with the connection `simulator`.
+
+The existing Firmata and RS232 elements select their port by its position in the list of ports. Adding simulated ports to that list would let a saved file open another, real port. They get a separate address field instead, which is empty in existing files.
+
+### 4. Threads
+
+Network and serial traffic run in a worker. The element exchanges values with it in `processClock`, i.e. in the thread of the VM. The worker never touches the event list.
+
+### 5. The simulator is a child process
+
+The element starts PyVSM with free ports, waits for its ready line and stops only this process. PyVSM also ends when its standard input closes, so it does not survive a crash of MyLibreLab. The search order is: property of the element, `PYVSM_HOME`, a `pyvsm` checkout next to MyLibreLab, a `pyvsm` program or portable binary on the `PATH`, the Python package. If nothing is found, the message lists what was tried.
+
+### 6. Programming
+
+*Tethered*: the diagram runs on the PC, the board runs StandardFirmata. This is how LabVIEW's LINX and Arduino toolkits work as well. The PC is part of every reaction, so it is as fast as the measured round trip and it is not real time.
+
+*Standalone*: C code is generated from the diagram, compiled with `avr-gcc` and run in PyVSM. The element of the board is the same, its pins become port accesses. The first version is limited to the ATmega328P and to a documented set of elements; anything else is an error which names the element. The event driven diagram becomes a loop which evaluates all elements in the order of the data flow, as a PLC does. A closed loop needs a delay element.
+
+Interpreting the diagram on the board was rejected: it needs a runtime for each controller and hides the timing. Generating Arduino sketches was rejected because the Arduino core would become a dependency of every build; the generated C needs only `avr-libc`.
+
+Flashing always asks for the port and a confirmation. Nothing is preselected.
+
+## What this is not
+
+The firmware is the real binary and the circuit is solved by ngspice, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with PyVSM and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.
+
+GPIO, ADC and circuit exchange values once per step (10 ms by default). Effects within a step, such as the ripple of a filtered PWM signal, are not simulated; the circuit sees the mean value of the PWM output.

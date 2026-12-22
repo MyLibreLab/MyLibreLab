@@ -2,10 +2,10 @@ import VisualLogic.*;
 import VisualLogic.variables.*;
 import java.awt.*;
 import java.io.*;
-import java.net.*;
-import org.json.JSONObject;
+import com.github.mylibrelab.board.HilBridge;
 import tools.*;
 
+/** The CHA-102WR simulated by PyVSM. New diagrams should use the element Board. */
 public class PyVSMCha102Hil extends JVSMain {
     private Image image;
 
@@ -14,14 +14,18 @@ public class PyVSMCha102Hil extends JVSMain {
     private final VSInteger pollMs = new VSInteger(120);
 
     // 8 Outputs to CHA102_HMI (pins 0..7)
-    private final VSInteger outInputsFb = new VSInteger(0);
-    private final VSInteger outOutputsMask = new VSInteger(0x10);
-    private final VSInteger outOkCount = new VSInteger(4000);
-    private final VSInteger outNgCount = new VSInteger(4000);
-    private final VSInteger outTotalCount = new VSInteger(3645);
-    private final VSDouble outProcessPct = new VSDouble(2.0);
-    private final VSBoolean outAlarm = new VSBoolean(false);
-    private final VSBoolean outConnected = new VSBoolean(false);
+    private final HilBridge bridge = new HilBridge()
+            .output(0, "inputs_mask", 0)
+            .output(1, "outputs_mask", 0x10)
+            .output(2, "ok_count", 4000)
+            .output(3, "ng_count", 4000)
+            .output(4, "total_count", 3645)
+            .output(5, "process_pct", 2.0)
+            .output(6, "alarm", false)
+            .connected(7)
+            .input("running", "bool").input("mode_high", "bool")
+            .input("time_limit_pct", "float").input("high_limit_pct", "float")
+            .input("inputs_mask", "int").input("ack_alarm", "bool");
 
     // 6 Inputs from CHA102_HMI (pins 8..13)
     private VSBoolean inRunning;
@@ -31,15 +35,11 @@ public class PyVSMCha102Hil extends JVSMain {
     private VSInteger inInputsMask;
     private VSBoolean inResetAck;
 
-    private volatile boolean runningWorker = false;
-    private Thread workerThread;
-    private volatile boolean dirty = true;
-    private volatile boolean pendingResetAck = false;
-    private volatile boolean desiredRunning = false;
-    private volatile boolean desiredModeHigh = true;
-    private volatile double desiredTimeLimit = 8.0;
-    private volatile double desiredHighLimit = 5.1;
-    private volatile int desiredInputsMask = 0;
+    private boolean desiredRunning;
+    private boolean desiredModeHigh;
+    private double desiredTimeLimit;
+    private double desiredHighLimit;
+    private int desiredInputsMask;
 
     public void paint(Graphics g) {
         if (image != null) {
@@ -116,30 +116,26 @@ public class PyVSMCha102Hil extends JVSMain {
     }
 
     public void initOutputPins() {
-        element.setPinOutputReference(0, outInputsFb);
-        element.setPinOutputReference(1, outOutputsMask);
-        element.setPinOutputReference(2, outOkCount);
-        element.setPinOutputReference(3, outNgCount);
-        element.setPinOutputReference(4, outTotalCount);
-        element.setPinOutputReference(5, outProcessPct);
-        element.setPinOutputReference(6, outAlarm);
-        element.setPinOutputReference(7, outConnected);
+        bridge.initOutputPins(element);
     }
 
     public void start() {
-        dirty = true;
-        pendingResetAck = false;
-        runningWorker = true;
-        workerThread = new Thread(this::ioLoop, "PyVSM-CHA102-HIL-Client");
-        workerThread.setDaemon(true);
-        workerThread.start();
+        desiredRunning = false;
+        desiredModeHigh = true;
+        desiredTimeLimit = 8.0;
+        desiredHighLimit = 5.1;
+        desiredInputsMask = 0;
+        bridge.start(element, host.getValue(), port.getValue(), Math.max(40, pollMs.getValue()));
+        bridge.write("running", desiredRunning);
+        bridge.write("mode_high", desiredModeHigh);
+        bridge.write("time_limit_pct", desiredTimeLimit);
+        bridge.write("high_limit_pct", desiredHighLimit);
+        bridge.write("inputs_mask", desiredInputsMask);
+        bridge.open();
     }
 
     public void stop() {
-        runningWorker = false;
-        if (workerThread != null) {
-            workerThread.interrupt();
-        }
+        bridge.stop();
     }
 
     public void process() {
@@ -148,88 +144,34 @@ public class PyVSMCha102Hil extends JVSMain {
         double tl = inTimeLimit != null ? inTimeLimit.getValue() : 8.0;
         double hl = inHighLimit != null ? inHighLimit.getValue() : 5.1;
         int inM = inInputsMask != null ? (inInputsMask.getValue() & 0x7F) : 0;
-        boolean rst = inResetAck != null && inResetAck.getValue();
 
-        if (run != desiredRunning || high != desiredModeHigh
-                || Math.abs(tl - desiredTimeLimit) > 0.01
-                || Math.abs(hl - desiredHighLimit) > 0.01
-                || inM != desiredInputsMask || rst) {
+        if (run != desiredRunning) {
             desiredRunning = run;
+            bridge.write("running", run);
+        }
+        if (high != desiredModeHigh) {
             desiredModeHigh = high;
+            bridge.write("mode_high", high);
+        }
+        if (Math.abs(tl - desiredTimeLimit) > 0.01) {
             desiredTimeLimit = tl;
+            bridge.write("time_limit_pct", tl);
+        }
+        if (Math.abs(hl - desiredHighLimit) > 0.01) {
             desiredHighLimit = hl;
+            bridge.write("high_limit_pct", hl);
+        }
+        if (inM != desiredInputsMask) {
             desiredInputsMask = inM;
-            if (rst) {
-                pendingResetAck = true;
-            }
-            dirty = true;
+            bridge.write("inputs_mask", inM);
+        }
+        if (inResetAck != null && inResetAck.getValue()) {
+            bridge.write("ack_alarm", true);
+            bridge.write("ack_alarm", false);
         }
     }
 
-    private void ioLoop() {
-        while (runningWorker) {
-            Socket sock = null;
-            try {
-                sock = new Socket();
-                sock.connect(new InetSocketAddress(host.getValue(), port.getValue()), 1500);
-                sock.setSoTimeout(2500);
-                BufferedWriter out = new BufferedWriter(new OutputStreamWriter(sock.getOutputStream(), "UTF-8"));
-                BufferedReader in = new BufferedReader(new InputStreamReader(sock.getInputStream(), "UTF-8"));
-
-                while (runningWorker && !sock.isClosed()) {
-                    JSONObject req = new JSONObject();
-                    if (dirty) {
-                        dirty = false;
-                        req.put("cmd", "update");
-                        req.put("running", desiredRunning);
-                        req.put("mode_high", desiredModeHigh);
-                        req.put("time_limit_pct", desiredTimeLimit);
-                        req.put("high_limit_pct", desiredHighLimit);
-                        req.put("inputs_mask", desiredInputsMask);
-                        if (pendingResetAck) {
-                            pendingResetAck = false;
-                            req.put("ack_alarm", true);
-                        }
-                    } else {
-                        req.put("cmd", "state");
-                    }
-                    out.write(req.toString());
-                    out.write("\n");
-                    out.flush();
-
-                    String line = in.readLine();
-                    if (line == null) break;
-                    JSONObject st = new JSONObject(line);
-                    if (st.optBoolean("ok", false)) {
-                        outInputsFb.setValue(st.optInt("inputs_mask", 0));
-                        outOutputsMask.setValue(st.optInt("outputs_mask", 0));
-                        outOkCount.setValue(st.optInt("ok_count", 4000));
-                        outNgCount.setValue(st.optInt("ng_count", 4000));
-                        outTotalCount.setValue(st.optInt("total_count", 3645));
-                        outProcessPct.setValue(st.optDouble("process_pct", 2.0));
-                        outAlarm.setValue(st.optBoolean("alarm", false));
-                        outConnected.setValue(true);
-                        for (int i = 0; i < 8; i++) {
-                            element.notifyPin(i);
-                        }
-                    }
-                    Thread.sleep(Math.max(40, pollMs.getValue()));
-                }
-            } catch (InterruptedException ie) {
-                break;
-            } catch (Exception ex) {
-                outConnected.setValue(false);
-                element.notifyPin(7);
-                try {
-                    Thread.sleep(500);
-                } catch (InterruptedException ie2) {
-                    break;
-                }
-            } finally {
-                if (sock != null) {
-                    try { sock.close(); } catch (IOException ignored) {}
-                }
-            }
-        }
+    public void processClock() {
+        bridge.processClock(element);
     }
 }
