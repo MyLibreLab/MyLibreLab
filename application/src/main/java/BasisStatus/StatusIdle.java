@@ -459,6 +459,10 @@ public class StatusIdle implements StatusBasisIF {
              * { vmObject.owner.frameCircuit.openElementDocFile(aktuellesElement.docFileName,aktuellesElement);
              * } }
              */
+            if (code == KeyEvent.VK_ESCAPE) {
+                vmObject.newElement = null;
+            }
+
             if (code == KeyEvent.VK_DELETE) {
                 vmObject.owner.deleteAnythingSelected();
                 getBasis().owner.saveForUndoRedo();

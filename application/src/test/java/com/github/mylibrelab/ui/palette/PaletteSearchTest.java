@@ -22,6 +22,9 @@ package com.github.mylibrelab.ui.palette;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import java.awt.Font;
+import java.awt.FontMetrics;
+import java.awt.image.BufferedImage;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -134,5 +137,17 @@ class PaletteSearchTest {
         assertEquals("Tank", PaletteEntry.readableName("Tank_JV"));
         assertEquals("Air Compass", PaletteEntry.readableName("Air_Compass_JV"));
         assertEquals("JV", PaletteEntry.readableName("JV"));
+    }
+
+    @Test
+    void longNamesAreBrokenIntoLines() {
+        FontMetrics metrics = new BufferedImage(1, 1, BufferedImage.TYPE_INT_RGB).createGraphics()
+                .getFontMetrics(new Font(Font.DIALOG, Font.PLAIN, 12));
+        assertEquals(List.of("AND"), PaletteEntryRenderer.wrap("AND", metrics, 80, 2));
+        for (String name : List.of("Counter and Time Functions and even more", "Donaudampfschifffahrtsgesellschaft x")) {
+            List<String> lines = PaletteEntryRenderer.wrap(name, metrics, 80, 2);
+            assertTrue(lines.size() <= 2);
+            lines.forEach(line -> assertTrue(metrics.stringWidth(line) <= 80, line));
+        }
     }
 }

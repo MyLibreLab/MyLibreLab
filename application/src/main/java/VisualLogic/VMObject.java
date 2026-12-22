@@ -66,6 +66,9 @@ import javax.swing.SwingUtilities;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.exception.StoreImageException;
+import com.github.mylibrelab.ui.palette.PaletteCatalog;
+import com.github.mylibrelab.ui.palette.PaletteEntry;
+import com.github.mylibrelab.ui.palette.PaletteTransferable;
 
 import BasisStatus.StatusAddElement;
 import BasisStatus.StatusAddWire;
@@ -652,15 +655,23 @@ public class VMObject extends JPanel
 
             // Die Maus bewegt sich �ber die Komponente
             public void dragOver(DropTargetDragEvent e) {
-
-                e.acceptDrag(DnDConstants.ACTION_COPY);
+                if (e.isDataFlavorSupported(PaletteTransferable.FLAVOR) && !isInsertable()) {
+                    e.rejectDrag();
+                } else {
+                    e.acceptDrag(DnDConstants.ACTION_COPY);
+                }
             }
 
             public void drop(DropTargetDropEvent e) {
                 try {
                     Transferable t = e.getTransferable();
 
-                    if (e.isDataFlavorSupported(DataFlavor.stringFlavor)) {
+                    if (e.isDataFlavorSupported(PaletteTransferable.FLAVOR)) {
+                        e.acceptDrop(DnDConstants.ACTION_COPY);
+                        PaletteEntry element = (PaletteEntry) t.getTransferData(PaletteTransferable.FLAVOR);
+                        insertElement(element, e.getLocation());
+                        e.dropComplete(true);
+                    } else if (e.isDataFlavorSupported(DataFlavor.stringFlavor)) {
                         e.acceptDrop(e.getDropAction());
 
                         String s;
@@ -1131,18 +1142,37 @@ public class VMObject extends JPanel
     }
 
     /**
+     * Whether elements can be added now.
+     */
+    public boolean isInsertable() {
+        return owner.isEditable() && !owner.vmProtected && !owner.isRunning();
+    }
+
+    /**
+     * Whether an element of the palette can be added to this panel now.
+     */
+    public boolean canInsert(PaletteEntry element) {
+        boolean front = element.getPath().startsWith(PaletteCatalog.FRONT);
+        return isInsertable() && this == (front ? owner.getFrontBasis() : owner.getCircuitBasis());
+    }
+
+    /**
      * Creates an element at a position.
      *
-     * @param params the description of the element, see {@link #newElement}.
+     * @param element the element.
      * @param center the center of the new element.
      */
-    public void insertElement(String[] params, Point center) {
+    public void insertElement(PaletteEntry element, Point center) {
+        if (!canInsert(element)) {
+            return;
+        }
         if (status instanceof StatusAddElement) {
             ((StatusAddElement) status).cancel();
         }
-        startAdding(params);
+        startAdding(element.getParameters());
         addElementModus.placeAt(center);
         addElementModus.confirm();
+        requestFocusInWindow();
     }
 
     // ************************* Element handling ***************************

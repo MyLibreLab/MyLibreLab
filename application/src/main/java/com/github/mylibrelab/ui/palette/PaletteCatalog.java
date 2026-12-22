@@ -28,6 +28,8 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -95,23 +97,24 @@ public final class PaletteCatalog {
         if (directories == null) {
             return;
         }
-        for (File file : sort(category.getDirectory(), directories)) {
-            DFProperties properties = Tools.getProertiesFromDefinitionFile(file);
-            String path = category.getPath() + "/" + file.getName();
-            if (properties.isDirectory) {
-                File directory = new File(Tools.mapFile(elementPath + path));
-                PaletteEntry child = createCategory(category, path, directory,
-                        directory.equals(file) ? properties : merge(properties, directory));
-                addChildren(child, elementPath);
-                category.add(child);
-            } else {
-                String[] parameters = createParameters(path, file.getName(), properties);
-                if (parameters != null) {
-                    category.add(new PaletteEntry(category, path, caption(properties, file), file,
-                            new File(file, properties.iconFilename), category.isEditable(), parameters));
-                }
-            }
+        // Several files at once, virus scanners delay the first access to each of them.
+        sort(category.getDirectory(), directories).parallelStream().map(file -> createChild(category, file, elementPath))
+                .filter(Objects::nonNull).collect(Collectors.toList()).forEach(category::add);
+    }
+
+    private static PaletteEntry createChild(final PaletteEntry category, final File file, final String elementPath) {
+        DFProperties properties = Tools.getProertiesFromDefinitionFile(file);
+        String path = category.getPath() + "/" + file.getName();
+        if (properties.isDirectory) {
+            File directory = new File(Tools.mapFile(elementPath + path));
+            PaletteEntry child = createCategory(category, path, directory,
+                    directory.equals(file) ? properties : merge(properties, directory));
+            addChildren(child, elementPath);
+            return child;
         }
+        String[] parameters = createParameters(path, properties);
+        return parameters == null ? null : new PaletteEntry(category, path, caption(properties, file), file,
+                new File(file, properties.iconFilename), category.isEditable(), parameters);
     }
 
     private static PaletteEntry createCategory(final PaletteEntry parent, final String path, final File directory,
@@ -135,7 +138,7 @@ public final class PaletteCatalog {
         return caption == null || caption.isBlank() ? directory.getName() : caption;
     }
 
-    private static String[] createParameters(final String path, final String name, final DFProperties properties) {
+    private static String[] createParameters(final String path, final DFProperties properties) {
         String image = properties.elementImage.isEmpty() ? properties.iconFilename : properties.elementImage;
         if (!properties.loader.isEmpty()) {
             return new String[] {properties.loader, properties.classcircuit, properties.classfront, image, path,
