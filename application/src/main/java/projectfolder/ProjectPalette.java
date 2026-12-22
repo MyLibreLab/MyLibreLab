@@ -32,6 +32,8 @@ import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.DefaultTreeModel;
 import javax.swing.tree.TreePath;
 
+import com.github.mylibrelab.project.Project;
+
 import VisualLogic.Tools;
 
 class MyRenderer extends DefaultTreeCellRenderer {
@@ -176,7 +178,7 @@ public class ProjectPalette extends javax.swing.JPanel {
 
             projects.add(root);
 
-            if (isExecutableProject(file)) {
+            if (Project.isExecutable(file)) {
                 root.iconExpanded = iconExecExpanded;
                 root.iconCollapsed = iconExecCollapsed;
 
@@ -186,20 +188,6 @@ public class ProjectPalette extends javax.swing.JPanel {
         }
 
         jTree1.updateUI();
-    }
-
-    public static boolean isProject(File file) {
-        if (file != null) {
-            return new File(file.getPath() + "/project.myopenlab").exists();
-        }
-        return false;
-    }
-
-    public static boolean isExecutableProject(File file) {
-        if (file != null) {
-            return new File(file.getPath() + "/myopenlab.executable").exists();
-        }
-        return false;
     }
 
     public void rec(MyNode root, String projectPath, String path) {

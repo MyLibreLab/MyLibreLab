@@ -21,7 +21,13 @@
 package VisualLogic;
 
 import java.awt.Frame;
-import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
+
+import org.tinylog.Logger;
+
+import com.github.mylibrelab.project.Project;
+import com.github.mylibrelab.project.VirtualMachine;
 
 /**
  * @author Salafia
@@ -117,11 +123,13 @@ public class DialogProjectProperties extends javax.swing.JDialog {
 
     private void jButton1ActionPerformed(java.awt.event.ActionEvent evt) {
 
-        ProjectProperties props = Tools.openProjectFile(new File(projectPath));
-        props.mainVM = jComboBox1.getSelectedItem().toString();
-        Tools.saveProjectFile(new File(projectPath), props);
-
-        dispose();
+        try {
+            Project.load(Path.of(projectPath)).withMainVm(jComboBox1.getSelectedItem().toString()).save();
+            dispose();
+        } catch (IOException ex) {
+            Logger.error(ex);
+            Tools.showMessage(this, ex.toString());
+        }
     }
 
     private void jButton2ActionPerformed(java.awt.event.ActionEvent evt) {
@@ -129,35 +137,29 @@ public class DialogProjectProperties extends javax.swing.JDialog {
         dispose();
     }
 
-    public void init(String projectPath) {
+    public void init(String projectPath) throws IOException {
         this.projectPath = projectPath;
-        ProjectProperties props = Tools.openProjectFile(new File(projectPath));
+        Project project = Project.load(Path.of(projectPath));
 
         jTextField2.setText(projectPath);
 
-        listAllVMs(projectPath);
-        jComboBox1.setSelectedItem(props.mainVM);
-    }
-
-    public void listAllVMs(String projectPath) {
         jComboBox1.removeAllItems();
-
-        File f = new File(projectPath);
-
-        String[] files = f.list();
-
         jComboBox1.addItem("");
-        for (String file : files) {
-            if (file.endsWith("vlogic")) {
-                jComboBox1.addItem(file);
-            }
+        for (VirtualMachine vm : project.getVirtualMachines()) {
+            jComboBox1.addItem(vm.getName());
         }
+        project.getMainVm().ifPresent(vm -> jComboBox1.setSelectedItem(vm.getName()));
     }
 
     public static void execute(Frame parent, String projectPath) {
         DialogProjectProperties frm = new DialogProjectProperties(parent, true);
-        frm.init(projectPath);
-        frm.setVisible(true);
+        try {
+            frm.init(projectPath);
+            frm.setVisible(true);
+        } catch (IOException ex) {
+            Logger.error(ex);
+            Tools.showMessage(parent, ex.toString());
+        }
     }
 
     // Variables declaration - do not modify

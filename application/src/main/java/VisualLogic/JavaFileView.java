@@ -26,6 +26,7 @@ import javax.swing.Icon;
 import javax.swing.filechooser.FileSystemView;
 import javax.swing.filechooser.FileView;
 
+import com.github.mylibrelab.project.Project;
 import com.github.mylibrelab.ui.icons.AllIcons;
 
 public class JavaFileView extends FileView {
@@ -52,10 +53,10 @@ public class JavaFileView extends FileView {
         // default icons for all directories
 
         if (file.isDirectory() && !FileSystemView.getFileSystemView().isDrive(file)) {
-            if (new File(file.getPath() + "/myopenlab.executable").exists()) {
+            if (Project.isExecutable(file)) {
                 return executableIcon;
             }
-            if (new File(file.getPath() + "/project.myopenlab").exists()) {
+            if (Project.isProject(file)) {
                 return projectIcon;
             } else {
                 return dirIcon;

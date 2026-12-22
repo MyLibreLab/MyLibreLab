@@ -2,10 +2,10 @@ package com.github.mylibrelab;
 
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.io.File;
 import java.io.IOException;
 import java.net.MalformedURLException;
 import java.nio.file.Files;
+import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.Locale;
 
@@ -18,6 +18,8 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.lifecycle.AppLifecycleManager;
+import com.github.mylibrelab.project.Project;
+import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ErrorType;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.settings.StartupSettings;
@@ -26,7 +28,6 @@ import com.github.mylibrelab.ui.dialog.LicenceAgreementDialog;
 import com.github.mylibrelab.ui.menu.ActionMenuBar;
 
 import VisualLogic.FrameMain;
-import VisualLogic.ProjectProperties;
 import VisualLogic.Tools;
 
 public class MyLibreLab {
@@ -66,8 +67,7 @@ public class MyLibreLab {
             String projectPath = args.length > 1 ? args[1] : null;
 
             if (projectPath != null) {
-                ProjectProperties props = Tools.openProjectFile(new File(projectPath));
-                FrameMain.frm.openFileAsFront(projectPath, props.mainVM);
+                openMainVm(projectPath);
             } else {
                 FrameMain.frm.setVisible(true);
             }
@@ -91,6 +91,17 @@ public class MyLibreLab {
         // which makes
         // notifying the AppLifeCycleManager difficult.
         Runtime.getRuntime().addShutdownHook(new Thread(MyLibreLab::stopApplication));
+    }
+
+    private static void openMainVm(final String projectPath) {
+        try {
+            String mainVm = Project.load(Path.of(projectPath)).getMainVm().map(VirtualMachine::getName).orElse("");
+            FrameMain.frm.openFileAsFront(projectPath, mainVm);
+        } catch (IOException | InvalidPathException e) {
+            Logger.error(e);
+            Tools.showMessage(e.toString());
+            FrameMain.frm.setVisible(true);
+        }
     }
 
     private static void installLookAndFeel() {

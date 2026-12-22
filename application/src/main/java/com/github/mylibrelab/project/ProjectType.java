@@ -18,12 +18,40 @@
  *
  */
 
-package VisualLogic;
+package com.github.mylibrelab.project;
+
+import org.jetbrains.annotations.NotNull;
 
 /**
- * @author Salafia
+ * The kind of a {@link Project}. It decides which elements are offered and how a VM is started.
  */
-public class ProjectProperties {
-    public String mainVM = "";
-    public String projectType = "";
+public enum ProjectType {
+
+    /**
+     * The VMs are executed by the application.
+     */
+    STANDARD(""),
+    /**
+     * The VMs are translated to code for a programmable logic controller.
+     */
+    SPS("SPS");
+
+    private final String id;
+
+    ProjectType(final String id) {
+        this.id = id;
+    }
+
+    /**
+     * The value used in the project file.
+     */
+    @NotNull
+    String getId() {
+        return id;
+    }
+
+    @NotNull
+    static ProjectType fromId(@NotNull final String id) {
+        return SPS.id.equalsIgnoreCase(id) ? SPS : STANDARD;
+    }
 }

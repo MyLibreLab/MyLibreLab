@@ -49,7 +49,7 @@ class PackageStructureTest {
             Map.entry("Peditor", 4),
             Map.entry("SimpleFileSystem", 3),
             Map.entry("SimulatorSocket", 4),
-            Map.entry("VisualLogic", 94),
+            Map.entry("VisualLogic", 93),
             Map.entry("VisualLogic.variables", 30),
             Map.entry("codeeditor", 8),
             Map.entry("create_new_group", 3),
@@ -68,5 +68,17 @@ class PackageStructureTest {
                     .collect(Collectors.toMap(p -> p, p -> 1, Integer::sum, TreeMap::new));
         }
         assertEquals(new TreeMap<>(LEGACY_PACKAGES), packages);
+    }
+
+    @Test
+    void projectModelIsIndependentOfTheUserInterface() throws IOException {
+        try (Stream<Path> files = Files.list(SOURCES.resolve("com/github/mylibrelab/project"))) {
+            for (Path file : files.collect(Collectors.toList())) {
+                String source = Files.readString(file);
+                for (String name : new String[] {"java.awt", "javax.swing", "VisualLogic.", "mylibrelab.ui"}) {
+                    assertFalse(source.contains(name), file + " uses " + name);
+                }
+            }
+        }
     }
 }

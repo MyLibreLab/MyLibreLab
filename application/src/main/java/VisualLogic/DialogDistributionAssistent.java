@@ -21,8 +21,15 @@
 package VisualLogic;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Path;
 
 import javax.swing.JFileChooser;
+
+import org.tinylog.Logger;
+
+import com.github.mylibrelab.project.Project;
+import com.github.mylibrelab.project.VirtualMachine;
 
 /**
  * @author Salafia
@@ -43,12 +50,12 @@ public class DialogDistributionAssistent extends javax.swing.JDialog {
         java.awt.Dimension screenSize = java.awt.Toolkit.getDefaultToolkit().getScreenSize();
         setLocation((screenSize.width - getWidth()) / 2, (screenSize.height - getHeight()) / 2);
 
-        ProjectProperties props = Tools.openProjectFile(new File(projectPath));
-
-        // jTextField2.setText(projectPath);
-
-        listAllVMs(projectPath);
-        jComboBox1.setSelectedItem(props.mainVM);
+        try {
+            listAllVMs(Project.load(Path.of(projectPath)));
+        } catch (IOException ex) {
+            Logger.error(ex);
+            Tools.showMessage(parent, ex.toString());
+        }
 
         jTextField1.setText(new File(projectPath).getAbsolutePath());
 
@@ -57,19 +64,13 @@ public class DialogDistributionAssistent extends javax.swing.JDialog {
         make();
     }
 
-    public void listAllVMs(String projectPath) {
+    private void listAllVMs(Project project) throws IOException {
         jComboBox1.removeAllItems();
-
-        File f = new File(projectPath);
-
-        String[] files = f.list();
-
         jComboBox1.addItem("");
-        for (String file : files) {
-            if (file.endsWith("vlogic")) {
-                jComboBox1.addItem(file);
-            }
+        for (VirtualMachine vm : project.getVirtualMachines()) {
+            jComboBox1.addItem(vm.getName());
         }
+        project.getMainVm().ifPresent(vm -> jComboBox1.setSelectedItem(vm.getName()));
     }
 
     /**
