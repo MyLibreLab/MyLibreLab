@@ -2,7 +2,8 @@ import com.github.autostyle.gradle.BaseFormatExtension
 import com.github.vlsi.gradle.crlf.CrLfSpec
 import com.github.vlsi.gradle.crlf.LineEndings
 import com.github.vlsi.gradle.properties.dsl.props
-import name.remal.gradle_plugins.plugins.code_quality.sonar.SonarLintExtension
+import name.remal.gradle_plugins.sonarlint.SonarLint
+import name.remal.gradle_plugins.sonarlint.SonarLintExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.toolchain.JavaLanguageVersion
 import org.jetbrains.kotlin.gradle.plugin.KaptExtension
@@ -67,33 +68,59 @@ allprojects {
         apply(plugin = "name.remal.sonarlint")
         val allowSonarlintFailures by props()
         configure<SonarLintExtension> {
-            isIgnoreFailures = allowSonarlintFailures
-            excludes {
-                sources(listOf(
-                    "**/BasisStatus/",
-                    "**/codeeditor/",
-                    "**/create_new_group/",
-                    "**/CustomColorPicker/",
-                    "**/de/myopenlab/update/",
-                    "**/MyGraph/",
-                    "**/MyParser/",
-                    "**/ParserCode/",
-                    "**/Peditor/",
-                    "**/projectfolder/",
-                    "**/SimpleFileSystem/",
-                    "**/SimulatorSocket/",
-                    "**/VisualLogic/",
-                    "**/ziputils/"
-                ))
-                // Ignore [Fields in a "Serializable" class should either be transient or serializable]
-                // We do not plan to use serialization, but most swing components declare that they are.
-                message("java:S1948")
-                // Ignore [Inheritance tree of classes should not be too deep]
-                // Extending JComponent will break this rule.
-                message("java:S110")
-                // Some classes benefit from more descriptive generic type parameters.
-                message("java:S119")
+            ignoredPaths.addAll(
+                "**/BasisStatus/**",
+                "**/codeeditor/**",
+                "**/create_new_group/**",
+                "**/CustomColorPicker/**",
+                "**/de/myopenlab/update/**",
+                "**/MyGraph/**",
+                "**/MyParser/**",
+                "**/ParserCode/**",
+                "**/Peditor/**",
+                "**/projectfolder/**",
+                "**/SimpleFileSystem/**",
+                "**/SimulatorSocket/**",
+                "**/VisualLogic/**",
+                "**/ziputils/**"
+            )
+            rules {
+                disable(
+                    // Ignore [Fields in a "Serializable" class should either be transient or serializable]
+                    // We do not plan to use serialization, but most swing components declare that they are.
+                    "java:S1948",
+                    // Ignore [Inheritance tree of classes should not be too deep]
+                    // Extending JComponent will break this rule.
+                    "java:S110",
+                    // Some classes benefit from more descriptive generic type parameters.
+                    "java:S119",
+                    // Rules which did not exist in SonarLint 4.15. The existing code does not comply with them.
+                    "java:S6201",
+                    "java:S6204",
+                    "java:S6548",
+                    "java:S7158",
+                    "kotlin:S1874",
+                    "kotlin:S6517",
+                    "kotlin:S6518",
+                    "kotlin:S6524",
+                    "kotlin:S6528",
+                    "kotlin:S6529",
+                    "kotlin:S6532",
+                    "kotlin:S6558"
+                )
+                // Existing findings which were not detected by SonarLint 4.15.
+                mapOf(
+                    "java:S3516" to "**/ServiceProcessor.java",
+                    "java:S3824" to "**/ActionManager.java",
+                    "java:S4507" to "**/ProviderProcessor.java",
+                    "kotlin:S1172" to "**/settings/api/Properties.kt"
+                ).forEach { (rule, path) ->
+                    rule(rule) { ignoredPaths.add(path) }
+                }
             }
+        }
+        tasks.withType<SonarLint>().configureEach {
+            ignoreFailures = allowSonarlintFailures
         }
     }
 
@@ -141,9 +168,7 @@ allprojects {
                     importOrder("java", "javax", "org", "com", "")
                     addStep(FixedRemoveUnusedImportsStep())
 
-                    eclipse {
-                        configFile("${project.rootDir}/config/style.eclipseformat.xml")
-                    }
+                    addStep(eclipseJavaFormatterStep(rootProject.file("config/style.eclipseformat.xml")))
                     cleanWhitespace()
                 }
             }
@@ -154,8 +179,8 @@ allprojects {
         // Ensure builds are reproducible
         isPreserveFileTimestamps = false
         isReproducibleFileOrder = true
-        dirMode = "775".toInt(8)
-        fileMode = "664".toInt(8)
+        dirPermissions { unix("775") }
+        filePermissions { unix("664") }
     }
 
     plugins.withType<JavaLibraryPlugin> {
