@@ -119,6 +119,8 @@ class MechanismEndToEndTest {
         board.start();
         assertTrue(ElementRunner.until(START, () -> board.isConnected() || !board.messages.isEmpty(), board));
         assertEquals(List.of(), board.messages);
+        // The time is 0 until the first values arrive, but the mechanism runs already.
+        assertTrue(ElementRunner.until(START, () -> (Double) board.get(2) > 0, board));
         return board;
     }
 
