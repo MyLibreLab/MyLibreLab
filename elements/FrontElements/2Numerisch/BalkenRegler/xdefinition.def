@@ -1,6 +1,6 @@
 ISDIRECTORY  = FALSE
 CAPTION      = BalkenRegler
-CAPTION_EN= BarControl
+CAPTION_EN= BarControl (old)
 CAPTION_ES= Barra de Control
 Jar          = bin/BalkenRegler.jar
 ClassCircuit = BalkenRegler

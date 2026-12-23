@@ -1,6 +1,6 @@
 isDirectory  = FALSE
 Caption      = Regler
-CAPTION_EN= Gauge
+CAPTION_EN= Gauge (old)
 CAPTION_ES= Indicador de Aguja
 JAR          = bin/Gauge.jar
 Classcircuit = Gauge

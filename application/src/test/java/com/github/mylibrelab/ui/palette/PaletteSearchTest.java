@@ -36,6 +36,8 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
+import VisualLogic.Tools;
+
 class PaletteSearchTest {
 
     private static final String ELEMENTS = Path.of("..", "elements").toAbsolutePath().normalize().toString();
@@ -201,6 +203,36 @@ class PaletteSearchTest {
         assertEquals("Tank", PaletteEntry.readableName("Tank_JV"));
         assertEquals("Air Compass", PaletteEntry.readableName("Air_Compass_JV"));
         assertEquals("JV", PaletteEntry.readableName("JV"));
+    }
+
+    @Test
+    void hiddenInitialsDoNotMakeNamesEqual() {
+        List<String> merged = new ArrayList<>();
+        Stream.of(circuit, front).flatMap(PaletteSearchTest::all).filter(PaletteEntry::isCategory)
+                .forEach(category -> category.getChildren().stream().filter(entry -> !entry.isCategory())
+                        .collect(Collectors.groupingBy(PaletteEntry::getName)).values().stream()
+                        .filter(same -> same.stream().map(PaletteSearchTest::captionInFile).distinct().count() > 1)
+                        .forEach(same -> merged.add(same.get(0).getPath())));
+        assertEquals(List.of(), merged);
+    }
+
+    private static String captionInFile(final PaletteEntry entry) {
+        return Tools.getProertiesFromDefinitionFile(entry.getDirectory()).captionInternationalized;
+    }
+
+    @Test
+    void differentElementsHaveDifferentNames() {
+        for (String name : List.of("Control", "Numeric Control", "Gauge")) {
+            assertEquals(1, count(front, "/FrontElements/2Numerisch", name), name);
+        }
+        assertEquals(1, count(front, "/FrontElements/2Boolean", "Button"));
+        assertEquals(1, count(circuit, "/CircuitElements/Analoge Elemente", "FrequencyGenerator (sine)"));
+        assertEquals(1, count(circuit, "/CircuitElements/Analoge Elemente", "FrequencyGenerator (waveforms)"));
+        assertEquals(0, count(circuit, "/CircuitElements/Analoge Elemente", "FrequencyGenerator"));
+    }
+
+    private static long count(final PaletteEntry root, final String category, final String name) {
+        return PaletteCatalog.find(root, category).getChildren().stream().filter(e -> e.getName().equals(name)).count();
     }
 
     @Test
