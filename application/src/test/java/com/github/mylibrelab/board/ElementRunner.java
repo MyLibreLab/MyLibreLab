@@ -32,8 +32,10 @@ import java.net.URLClassLoader;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.locks.LockSupport;
 import java.util.function.BooleanSupplier;
@@ -63,6 +65,8 @@ final class ElementRunner implements Closeable {
     private final Map<Integer, Object> outputs = new HashMap<>();
     private final Map<Integer, Object> inputs = new HashMap<>();
     private final Map<Integer, Integer> types = new HashMap<>();
+    /** The outputs which the element has published. */
+    private final Set<Integer> published = new HashSet<>();
     /** Whether the element believes that all of its pins have wires. */
     boolean wired;
     private boolean started;
@@ -98,6 +102,9 @@ final class ElementRunner implements Closeable {
                 return inputs.get(arguments[0]);
             case "jSetPinDataType":
                 types.put((Integer) arguments[0], (Integer) arguments[1]);
+                return null;
+            case "notifyPin":
+                published.add((Integer) arguments[0]);
                 return null;
             case "hasPinWire":
                 return wired;
@@ -219,12 +226,21 @@ final class ElementRunner implements Closeable {
                 new ElementActionEvent(pin, null));
     }
 
+    /** Returns whether the elements behind an output of a board have got a value. */
+    boolean isPublished(final String name) {
+        return published.contains(outputPin(name));
+    }
+
     /** Returns the value at an output of a board. */
     Object get(final String name) {
+        return get(outputPin(name));
+    }
+
+    private int outputPin(final String name) {
         int pin = BoardElement.FIRST_OUTPUT;
         for (Signal signal : ((BoardElement) instance).getSignals()) {
             if (!signal.isInput() && signal.getName().equals(name)) {
-                return get(pin);
+                return pin;
             }
             pin++;
         }

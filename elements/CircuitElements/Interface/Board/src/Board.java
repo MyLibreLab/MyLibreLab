@@ -28,6 +28,7 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.BitSet;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -89,6 +90,8 @@ public class Board extends JVSMain implements BoardElement {
     private String reported = "";
     private long lastPublished;
     private boolean checked;
+    /** Outputs which were published since the start, because a display doesn't know a value which never changes. */
+    private final BitSet published = new BitSet();
 
     public void init() {
         setName("Board");
@@ -344,6 +347,7 @@ public class Board extends JVSMain implements BoardElement {
         note = "";
         reported = "";
         checked = false;
+        published.clear();
         lastReset = reset != null && reset.getValue();
         element.jNotifyMeForClock();
         try {
@@ -452,7 +456,8 @@ public class Board extends JVSMain implements BoardElement {
     }
 
     private void publish(int pin, VSObject target, Object value) {
-        if (value == null || value.equals(read(target)) || value instanceof byte[] && ((byte[]) value).length == 0) {
+        boolean known = published.get(pin) && value != null && value.equals(read(target));
+        if (value == null || known || value instanceof byte[] && ((byte[]) value).length == 0) {
             return;
         }
         if (target instanceof VSBoolean && value instanceof Boolean) {
@@ -468,6 +473,7 @@ public class Board extends JVSMain implements BoardElement {
         } else {
             return; // the type has changed, checkSignals reports it
         }
+        published.set(pin);
         target.setChanged(true);
         element.notifyPin(pin);
     }

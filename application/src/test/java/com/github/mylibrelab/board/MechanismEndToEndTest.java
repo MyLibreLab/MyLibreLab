@@ -168,6 +168,7 @@ class MechanismEndToEndTest {
         board.send("Motor.voltage", 6.0);
         pass(0.3, board);
         assertEquals(0, angle(board), 0.01, "no power, no movement");
+        assertTrue(board.isPublished("fault"), "an output which stays empty has to reach its display, too");
         switchOn(board);
         assertTrue(within(5, board, () -> angle(board) > 30), "the arm rises");
         board.send("enable", false);
