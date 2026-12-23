@@ -9,7 +9,7 @@ Install Python 3.9 or newer first; FreeCAD isn't needed to run the example. The 
 ## Run it
 
 1. Open the project and start `Main.vlogic`. Wait for *Connected*.
-2. Set 45 degrees and press *START*. The arm rises, passes 45 degrees by about 2 degrees and stands within 0.5 degrees after about 2.6 seconds. The voltage goes to 0.74 V, which is what holds the weight at this angle.
+2. Set 45 degrees and press *START*. The arm rises, passes 45 degrees by at most about 2 degrees and stands within 0.5 degrees after 1.5 to 3 seconds. The voltage goes to 0.74 V, which is what holds the weight at this angle.
 3. Press *STOP*. The motor loses its power and the brake holds the arm. Change the set point: nothing moves until you press *START* again.
 
 *Watch Machine* in FreeCAD NX-Style shows the arm move while the diagram runs: open `axis.FCStd`, then *Motion > Machine > Watch Machine*, port 19110.
@@ -22,7 +22,7 @@ Install Python 3.9 or newer first; FreeCAD isn't needed to run the example. The 
 | `Program_Test.vlogic` | the program `program/program.hex` on a simulated Uno, made from `Controller.vlogic` | 43.8, see below |
 | `Real_Board.vlogic` | this diagram, through the pins of a simulated Uno with the firmware StandardFirmata | 45.0 |
 
-The last two need [PyVSM](https://github.com/Foadsf/pyvsm) as well. The simulated Uno runs at about 0.2 to 0.4 of real time; the mechanism waits for it, so the result doesn't depend on the speed of your computer.
+The last two need [PyVSM](https://github.com/Foadsf/pyvsm) as well. The simulated Uno runs at about 0.15 to 0.4 of real time; the mechanism waits for it, so the result of `Program_Test` doesn't depend on the speed of your computer.
 
 `axis.wiring.json` connects the Uno with the machine: D9 and D10 are the voltage up and down (24 V at full duty), the potentiometer goes to A0 and the set point to A1.
 
