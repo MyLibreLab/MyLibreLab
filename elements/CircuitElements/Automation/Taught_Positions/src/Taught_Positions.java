@@ -167,6 +167,7 @@ public class Taught_Positions extends JVSMain {
     /** One position per part between semicolons, its axes separated by spaces. */
     private void read() {
         List<double[]> result = new ArrayList<>();
+        list = new ArrayList<>(); // positions with another number of axes must not remain
         try {
             for (String text : positions.getValue().split(";")) {
                 if (!text.isBlank()) {
@@ -198,7 +199,7 @@ public class Taught_Positions extends JVSMain {
         read();
         now = new double[axes.getValue()];
         for (int i = 0; i < now.length; i++) {
-            now[i] = inputs[i] == null ? 0 : inputs[i].getValue();
+            now[i] = inputs[i] == null || !Double.isFinite(inputs[i].getValue()) ? 0 : inputs[i].getValue();
         }
         moving = false;
         lastTime = Double.NaN;
@@ -257,7 +258,7 @@ public class Taught_Positions extends JVSMain {
         double most = step * speed.getValue();
         double[] goal = now.clone();
         if (moving) {
-            goal = list.get(number.getValue() - 1);
+            goal = list.get(number.getValue() - 1).clone();
         } else {
             for (int i = 0; i < goal.length; i++) {
                 goal[i] = inputs[i] == null ? now[i] : inputs[i].getValue();
@@ -265,6 +266,9 @@ public class Taught_Positions extends JVSMain {
         }
         double farthest = 0;
         for (int i = 0; i < goal.length; i++) {
+            if (!Double.isFinite(goal[i])) {
+                goal[i] = now[i]; // an axis without a valid set point waits
+            }
             farthest = Math.max(farthest, Math.abs(goal[i] - now[i]));
         }
         double part = farthest <= most ? 1 : most / farthest;

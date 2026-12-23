@@ -201,7 +201,8 @@ class MechanismTest {
     void taughtPositionsAreRepeatedWithoutJumps() throws Exception {
         create("Taught_Positions");
         element.set("axes", 2).set("speed", 10.0).set("pause", 0.2).updatePins("createPins");
-        // outputs 0..3: playing, number, two targets; inputs 4..: time, on, teach, play, clear, two set points
+        // outputs 0..3: playing, number, two targets; inputs 4..: time, on, teach, play, clear, two set
+        // points
         for (int pin = 4; pin <= 10; pin++) {
             element.wire(pin, pin == 4 || pin > 8 ? new VSDouble(0) : new VSBoolean(pin == 5));
         }
@@ -241,6 +242,34 @@ class MechanismTest {
         assertEquals(false, element.get(0), "and doesn't begin");
         press(8);
         assertEquals(0, element.get(1), "cleared");
+    }
+
+    @Test
+    void aBadSetPointStopsOnlyItsAxisAndOnlyForThatTime() throws Exception {
+        create("Taught_Positions");
+        // positions of three axes, for example from before the number of axes was changed
+        element.set("axes", 2).set("speed", 10.0).set("positions", "1 2 3; 4 5 6").updatePins("createPins");
+        for (int pin = 4; pin <= 10; pin++) {
+            element.wire(pin, pin == 4 || pin > 8 ? new VSDouble(0) : new VSBoolean(pin == 5));
+        }
+        element.start();
+        assertEquals(1, element.messages.size(), "wrong positions are reported");
+        double[] time = {0};
+        press(7);
+        assertEquals(false, element.get(0), "and are not played");
+        run(time, 0.1);
+        for (double bad : new double[] {Double.NaN, Double.POSITIVE_INFINITY}) {
+            element.send(9, bad);
+            element.send(10, 3.0);
+            run(time, 1);
+            assertEquals(List.of(0.0, 3.0), List.of(element.get(2), element.get(3)), "the other axis goes on");
+            element.send(9, 5.0);
+            run(time, 1);
+            assertEquals(5.0, element.get(2), "a good value is followed again");
+            element.send(9, 0.0);
+            element.send(10, 0.0);
+            run(time, 1);
+        }
     }
 
     private void press(final int pin) throws Exception {

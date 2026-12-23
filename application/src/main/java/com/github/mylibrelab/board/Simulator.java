@@ -46,8 +46,9 @@ import org.tinylog.Logger;
  * A PyVSM server or the server of a mechanism started by MyLibreLab.
  *
  * <p>
- * Elements with the same plant share one server. It ends when the last one closes it, and also when
- * MyLibreLab ends without closing it, because these programs watch their standard input.
+ * Elements with the same plant share one server, but the board of a mechanism has its own. It ends
+ * when the last one closes it, and also when MyLibreLab ends without closing it, because these
+ * programs watch their standard input.
  */
 public final class Simulator implements SimulatedBoard {
 
@@ -115,6 +116,21 @@ public final class Simulator implements SimulatedBoard {
             }
             server.users++;
         }
+        return start(server, settings, progress);
+    }
+
+    /**
+     * Starts a server which isn't shared. A mechanism controls the time of its board, so nobody else
+     * may do it.
+     */
+    static Simulator openAlone(final Settings settings, final Consumer<String> progress) throws BoardException {
+        Server server = new Server(settings.plant(), settings.firmware());
+        server.users = 1;
+        return start(server, settings, progress);
+    }
+
+    private static Simulator start(final Server server, final Settings settings, final Consumer<String> progress)
+            throws BoardException {
         Simulator simulator = new Simulator(server);
         try {
             server.start(settings.location(), progress);
@@ -209,11 +225,12 @@ public final class Simulator implements SimulatedBoard {
         private final File firmware;
         private final Deque<String> errors = new ArrayDeque<>();
         private int users;
-        // Both objects are complete before they are assigned and are only read afterwards.
+        // These objects are complete before they are assigned and are only read afterwards.
         @SuppressWarnings("java:S3077")
         private volatile Process process;
         @SuppressWarnings("java:S3077")
         private volatile JSONObject ready;
+        @SuppressWarnings("java:S3077")
         private volatile Program program;
         private BoardException startFailure;
 

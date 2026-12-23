@@ -112,7 +112,8 @@ public final class BoardDialog extends JDialog {
         JPanel form = new JPanel(new MigLayout("fillx, wrap 3", "[190::, shrink 0, fill][grow, fill][]", "[]"));
         form.add(new JLabel(Resources.getString("board.connection")));
         form.add(connection, WIDE);
-        addFile(form, "board.plant", plant, "PyVSM (*.json), SimulIDE (*.sim1, *.sim2), FreeCAD NX-Style (*.fmu, *.wiring.json)",
+        addFile(form, "board.plant", plant,
+                "PyVSM (*.json), SimulIDE (*.sim1, *.sim2), FreeCAD NX-Style (*.fmu, *.wiring.json)",
                 "json", "sim1", "sim2", Mechanism.EXTENSION);
         addFile(form, "board.firmware", firmware, "Firmware (*.hex, *.elf)", "hex", "elf");
         addFile(form, "board.pyvsm", pyvsm, null);

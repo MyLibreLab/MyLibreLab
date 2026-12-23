@@ -33,27 +33,33 @@ import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.function.BooleanSupplier;
 
 import org.json.JSONObject;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.function.Executable;
 import org.junit.jupiter.api.io.TempDir;
 import org.opentest4j.TestAbortedException;
 
 /**
- * Runs the <i>Board</i> element with the mechanisms of the examples, which were exported by FreeCAD NX-Style. The
- * programs in these files are for 64 bit Windows.
+ * Runs the <i>Board</i> element with the mechanisms of the examples, which were exported by
+ * FreeCAD NX-Style. The programs in these files are for 64 bit Windows.
  *
  * <p>
- * The tests are skipped on other systems and without Python, those with a board also without PyVSM. Set the environment
- * variable MECHANISM_REQUIRED=1 to let them fail instead.
+ * The tests are skipped on other systems and without Python, those with a board also without
+ * PyVSM. Set the environment variable MECHANISM_REQUIRED=1 to let them fail instead.
  */
 class MechanismEndToEndTest {
 
     private static final File EXAMPLES = new File("../elements/VirtualMachines/English Examples/Mechanisms");
     private static final double START = 60;
-    /** The voltage at which gravity and motor are in balance, calculated by hand from the masses in FreeCAD. */
+    /**
+     * The voltage at which gravity and motor are in balance, calculated by hand from the masses in
+     * FreeCAD.
+     */
     private static final double LEVEL_VOLTAGE = 1.0444;
 
     @TempDir
@@ -91,7 +97,8 @@ class MechanismEndToEndTest {
             });
         } catch (BoardException e) {
             throw e.getMessage().contains("PyVSM was not found") || e.getMessage().contains("No module named")
-                    ? missing(e.getMessage()) : e;
+                    ? missing(e.getMessage())
+                    : e;
         }
     }
 
@@ -276,14 +283,31 @@ class MechanismEndToEndTest {
     }
 
     // ------------------------------------------------------------ with a board
-    /** Returns where the program of the example brings the arm for a set point of 45 degrees, in simulated time. */
+    /**
+     * Returns where the program of the example brings the arm for a set point of 45 degrees, in
+     * simulated time.
+     */
     private double controlled(final File project) throws Exception {
+        return controlled(project, () -> {
+        });
+    }
+
+    private double controlled(final File project, final Executable meanwhile) throws Exception {
         ElementRunner board = start(element(project, "axis.wiring.json", "simulator",
                 describe(settings(project, "axis.wiring.json")).toText()));
         board.send("board.target", 2.5 + 45 / 36.0);
         switchOn(board);
         assertTrue(within(0.5, board, () -> Boolean.TRUE.equals(board.get("drives_on"))),
                 () -> "no power: " + board.get("fault") + "; " + board.getStatus());
+        CompletableFuture<Void> other = CompletableFuture.runAsync(() -> {
+            try {
+                meanwhile.execute();
+            } catch (Throwable e) {
+                throw new CompletionException(e);
+            }
+        });
+        assertTrue(ElementRunner.until(2 * START, other::isDone, board));
+        other.join();
         pass(1.5, board);
         assertEquals(true, board.get("drives_on"), () -> board.get("fault") + "; " + board.getStatus());
         double angle = angle(board);
@@ -293,8 +317,17 @@ class MechanismEndToEndTest {
 
     @Test
     void theProgramOfASimulatedBoardMovesTheMechanism() throws Exception {
-        // The program is a proportional controller, so gravity leaves an error, see the README of the example.
-        assertEquals(43.8, controlled(example("Motor_Axis")), 0.3);
+        // The program is a proportional controller, so gravity leaves an error, see the README of the
+        // example.
+        File project = example("Motor_Axis");
+        Simulator.Settings same = new Simulator.Settings(new File(project, "plant.json"), null, "");
+        // Another element with the same board must not take the time of the mechanism's board.
+        assertEquals(43.8, controlled(project, () -> {
+            try (Simulator other = Simulator.open(same, text -> {
+            }); BoardConnection connection = other.openLink()) {
+                connection.control(BoardConnection.Action.RUN);
+            }
+        }), 0.3);
     }
 
     @Test

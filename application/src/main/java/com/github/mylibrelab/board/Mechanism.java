@@ -37,9 +37,9 @@ import org.json.JSONObject;
  * A mechanism exported by FreeCAD NX-Style, with or without a simulated board which controls it.
  *
  * <p>
- * The exported file contains its own server for Board Link. It needs Python, but no FreeCAD. A wiring
- * file names the mechanism, the schematic of PyVSM and the wires between them. Then the mechanism
- * controls the simulated time of the board, so both have the same.
+ * The exported file contains its own server for Board Link. It needs Python, but no FreeCAD. A
+ * wiring file names the mechanism, the schematic of PyVSM and the wires between them. Then the
+ * mechanism controls the simulated time of the board, so both have the same.
  */
 final class Mechanism {
 
@@ -89,7 +89,8 @@ final class Mechanism {
         }
         List<String> command = command(file(plant, wiring, "mechanism"), "");
         File used = firmware == null && wiring.has(KEY_FIRMWARE) ? file(plant, wiring, KEY_FIRMWARE) : firmware;
-        Simulator board = Simulator.open(new Simulator.Settings(file(plant, wiring, "board"), used, location), progress);
+        Simulator board =
+                Simulator.openAlone(new Simulator.Settings(file(plant, wiring, "board"), used, location), progress);
         command.addAll(List.of("--wiring", plant.getPath(), "--board", board.getHost() + ":" + board.getPort()));
         progress.accept("Starting the mechanism...");
         return new Simulator.Program("The mechanism", command, null, board);

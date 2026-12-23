@@ -193,8 +193,8 @@ public final class BoardDescription {
     }
 
     /**
-     * Compares the units with those of the same signals in another description. A different unit isn't a
-     * matter of taste: a target of 90 degrees would become one of 90 radians.
+     * Compares the units with those of the same signals in another description. A different unit
+     * isn't a matter of taste: a target of 90 degrees would become one of 90 radians.
      *
      * @param latest the description sent by the board.
      * @throws BoardException if one has changed.

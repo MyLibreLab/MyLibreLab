@@ -79,7 +79,7 @@ A *wiring file* connects the pins of a simulated board with the motors and senso
            {"from": "Pot.voltage", "to": "board.position"}]}
 ```
 
-`plant.json` is the circuit of PyVSM, and `board.forward` the signal *forward* of its description. Save the file as `axis.wiring.json` and choose it as the plant of *Board*. Several wires to one input are added. Signals with different units need a `scale`. The element shows both: the signals of the mechanism with their names, and those signals of the board which have no wire as `board.…`. An input which the board drives becomes an output, so you can watch it. `enable` always stays with the panel.
+`plant.json` is the circuit of PyVSM, and `board.forward` the signal *forward* of its description. Save the file as `axis.wiring.json` and choose it as the plant of *Board*. Several wires to one input are added. Signals with different units need a `scale`. The element shows both: the signals of the mechanism with their names, and those signals of the board which have no wire as `board.…`. An input which the board drives becomes an output, so you can watch it. `enable` always stays with the panel. The board belongs to the mechanism: another element with `plant.json` itself as the plant starts a second board, which has nothing to do with it.
 
 The mechanism waits for the board in each step. Both have the same time, so a slow computer makes the run longer, but not wrong. Use a second *Board* element with `simulator:firmata` and the same wiring file to let the diagram itself control the pins, as in `Real_Board.vlogic`.
 
