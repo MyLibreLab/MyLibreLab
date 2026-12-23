@@ -274,7 +274,7 @@ public class Pane_Text_Control_JV extends JVSMain implements ChangeListener
     }
     
     if (o.equals(Major_Step)){
-    SliderJV.setMajorTickSpacing(Major_Step.getValue());
+    showScale();
     }
     if (o.equals(Minor_Step)){
     SliderJV.setMinorTickSpacing(Minor_Step.getValue());
@@ -360,7 +360,7 @@ public class Pane_Text_Control_JV extends JVSMain implements ChangeListener
       }
       SliderJV.setBackground(Element_Color_Bakground.getValue());
       
-    SliderJV.setMajorTickSpacing(Major_Step.getValue());
+    showScale();
     SliderJV.setMinorTickSpacing(Minor_Step.getValue());
     SliderJV.setPaintTicks(true);
     SliderJV.setPaintLabels(true);
@@ -376,6 +376,13 @@ public class Pane_Text_Control_JV extends JVSMain implements ChangeListener
  
   }
  
+  /** JSlider keeps its first numbers when the spacing changes, unless they are removed. */
+  private void showScale()
+  {
+    if (Major_Step.getValue()>0) SliderJV.setLabelTable(null);
+    SliderJV.setMajorTickSpacing(Major_Step.getValue());
+  }
+
   public void saveToStream(java.io.FileOutputStream fos)
   {
       font.setValue(SliderJV.getFont());
