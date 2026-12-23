@@ -149,6 +149,10 @@ abstract class SimulatorTest {
         return ProcessHandle.current().descendants().collect(Collectors.toList());
     }
 
+    static boolean isPython(final ProcessHandle process) {
+        return process.info().command().orElse("").toLowerCase(java.util.Locale.ROOT).contains("python");
+    }
+
     @Test
     void valuesPassInBothDirectionsAndTheSimulatorEndsWithTheDiagram() throws Exception {
         ElementRunner board = board("UART_Panel", "simulator", "", "");

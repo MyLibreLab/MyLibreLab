@@ -72,8 +72,15 @@ public class BoardConnector implements Closeable {
         }
         progress.accept("Connecting...");
         if (address.getProtocol() == BoardAddress.Protocol.LINK) {
-            return address.isSimulator() ? simulator.openLink()
+            BoardConnection connection = address.isSimulator() ? simulator.openLink()
                     : new LinkConnection(address.getTarget(), address.getPort());
+            try {
+                description.checkUnits(connection.getDescription());
+            } catch (BoardException e) {
+                connection.close();
+                throw e;
+            }
+            return connection;
         }
         Transport transport = openTransport();
         if (address.getProtocol() == BoardAddress.Protocol.FIRMATA) {

@@ -179,6 +179,42 @@ public final class BoardDescription {
     }
 
     /**
+     * Returns the time after which the server switches off the drives if it isn't asked, or 0.
+     */
+    double getWatchdogSeconds() {
+        return Math.max(0, json.optDouble("watchdog_s", 0));
+    }
+
+    /**
+     * Returns a text which changes with the described mechanism, or an empty string.
+     */
+    public String getFingerprint() {
+        return json.optString("fingerprint");
+    }
+
+    /**
+     * Compares the units with those of the same signals in another description. A different unit isn't a
+     * matter of taste: a target of 90 degrees would become one of 90 radians.
+     *
+     * @param latest the description sent by the board.
+     * @throws BoardException if one has changed.
+     */
+    void checkUnits(final BoardDescription latest) throws BoardException {
+        for (Signal signal : signals) {
+            Signal found = latest.find(signal.getName(), signal.isInput());
+            if (found != null && !found.getUnit().equals(signal.getUnit())) {
+                throw new BoardException(BoardException.SETTINGS, "The unit of " + signal.getName() + " is "
+                        + unit(found) + " now, but the diagram was made for " + unit(signal)
+                        + ". Read the signals again in the setup and check the diagram.");
+            }
+        }
+    }
+
+    private static String unit(final Signal signal) {
+        return signal.getUnit().isEmpty() ? "\"no unit\"" : signal.getUnit();
+    }
+
+    /**
      * Returns the text to save.
      */
     public String toText() {

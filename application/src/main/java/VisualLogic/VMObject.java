@@ -2007,6 +2007,15 @@ public class VMObject extends JPanel
         }
     }
 
+    /**
+     * Returns true while values are on their way through the diagram. An element which publishes new values all the
+     * time can wait for this, otherwise the queue grows and the others work with old values.
+     */
+    public boolean hasPendingEvents() {
+        VMObject vm = owner.ownerBasis != null ? owner.ownerBasis.getCircuitBasis() : this;
+        return !vm.processList.isEmpty();
+    }
+
     int pauseC = 0;
 
     private void processMyAll() {

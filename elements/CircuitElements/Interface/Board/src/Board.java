@@ -43,6 +43,7 @@ import com.github.mylibrelab.board.Signal;
 
 import VisualLogic.ElementActionEvent;
 import VisualLogic.ExternalIF;
+import VisualLogic.VMObject;
 import VisualLogic.variables.*;
 import tools.JVSMain;
 
@@ -58,6 +59,8 @@ public class Board extends JVSMain implements BoardElement {
     private static final int RESET = 1;
     private static final int PIN_DISTANCE = 12;
     private static final long PUBLISH_NANOS = 5_000_000L;
+    /** New values are published after this time even if the diagram hasn't processed the last ones. */
+    private static final long LONGEST_WAIT_NANOS = 100_000_000L;
 
     private Image image;
     private final VSPropertyDialog setup = new VSPropertyDialog();
@@ -228,7 +231,8 @@ public class Board extends JVSMain implements BoardElement {
         plant.addExtension("json");
         plant.addExtension("sim1");
         plant.addExtension("sim2");
-        plant.setDescription("PyVSM or SimulIDE");
+        plant.addExtension("fmu");
+        plant.setDescription("PyVSM, SimulIDE or FreeCAD NX-Style");
         firmware.clearExtensions();
         firmware.addExtension("hex");
         firmware.addExtension("elf");
@@ -404,9 +408,14 @@ public class Board extends JVSMain implements BoardElement {
             return;
         }
         sent[index] = value;
+        Signal signal = inputs.get(index);
         try {
-            client.write(inputs.get(index).getName(), inputs.get(index).convert(value));
+            client.write(signal.getName(), signal.convert(value));
         } catch (BoardException e) {
+            // A drive must not go on with its last command if the diagram calculates nonsense.
+            if (signal.getSafe() != null) {
+                client.write(signal.getName(), signal.getSafe());
+            }
             report(e.getMessage());
         }
     }
@@ -415,6 +424,10 @@ public class Board extends JVSMain implements BoardElement {
     public void processClock() {
         long now = System.nanoTime();
         if (client == null || now - lastPublished < PUBLISH_NANOS) {
+            return;
+        }
+        VMObject vm = element.getElementOwner();
+        if (vm != null && vm.hasPendingEvents() && now - lastPublished < LONGEST_WAIT_NANOS) {
             return;
         }
         lastPublished = now;
@@ -461,6 +474,9 @@ public class Board extends JVSMain implements BoardElement {
 
     /** Tells the user about connected signals which the board doesn't have. */
     private void checkSignals(BoardDescription latest) {
+        if (!savedFingerprint().equals(latest.getFingerprint())) {
+            note += "; the mechanism has changed since its signals were read";
+        }
         List<String> missing = new ArrayList<>();
         for (Signal signal : usedSignals()) {
             Signal found = latest.find(signal.getName(), signal.isInput());
@@ -476,6 +492,14 @@ public class Board extends JVSMain implements BoardElement {
         if (!missing.isEmpty()) {
             note += "; not available with this connection: " + String.join(", ", missing);
             report("Not available with the connection " + connection.getValue() + ": " + String.join(", ", missing));
+        }
+    }
+
+    private String savedFingerprint() {
+        try {
+            return BoardDescription.parse(description.getValue()).getFingerprint();
+        } catch (BoardException e) {
+            return "";
         }
     }
 

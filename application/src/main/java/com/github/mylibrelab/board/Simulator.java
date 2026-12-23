@@ -43,11 +43,11 @@ import org.json.JSONObject;
 import org.tinylog.Logger;
 
 /**
- * A PyVSM server started by MyLibreLab.
+ * A PyVSM server or the server of a mechanism started by MyLibreLab.
  *
  * <p>
  * Elements with the same plant share one server. It ends when the last one closes it, and also when
- * MyLibreLab ends without closing it, because PyVSM watches its standard input.
+ * MyLibreLab ends without closing it, because these programs watch their standard input.
  */
 public final class Simulator implements SimulatedBoard {
 
@@ -59,11 +59,21 @@ public final class Simulator implements SimulatedBoard {
     /**
      * What to simulate.
      *
-     * @param plant the schematic of PyVSM or the circuit of SimulIDE.
+     * @param plant the schematic of PyVSM, the circuit of SimulIDE or a mechanism.
      * @param firmware a HEX or ELF file to use instead of the one in the schematic, or null.
      * @param location the folder or program of the simulator, or an empty string to search for it.
      */
     public record Settings(File plant, @Nullable File firmware, String location) {}
+
+    /**
+     * The program to start.
+     *
+     * @param name the name for messages, at the start of a sentence.
+     * @param command the program and its arguments. It prints a line of JSON when it is ready.
+     * @param directory the working directory or null.
+     * @param board the simulated board which belongs to a mechanism, or null. It ends with the program.
+     */
+    record Program(String name, List<String> command, @Nullable File directory, @Nullable Simulator board) {}
 
     private final Server server;
     private boolean closed;
@@ -73,7 +83,7 @@ public final class Simulator implements SimulatedBoard {
     }
 
     /**
-     * Starts PyVSM or uses the server which is already running for the plant.
+     * Starts the server or uses the one which is already running for the plant.
      *
      * @param settings what to simulate.
      * @param progress is told what is going on.
@@ -125,8 +135,18 @@ public final class Simulator implements SimulatedBoard {
 
     /**
      * Returns the port of the UART as a stream of bytes.
+     *
+     * @throws BoardException if there is none, because the plant is a mechanism without a board.
      */
-    public int getUartPort() {
+    public int getUartPort() throws BoardException {
+        Simulator board = server.program.board();
+        if (board != null) {
+            return board.getUartPort();
+        }
+        if (server.ready.isNull("uart_port")) {
+            throw new BoardException(BoardException.SETTINGS, "The mechanism " + server.plant.getName()
+                    + " has no board, so there is no serial interface. Use the connection \"simulator\".");
+        }
         return server.ready.getInt("uart_port");
     }
 
@@ -137,7 +157,7 @@ public final class Simulator implements SimulatedBoard {
 
     /** PyVSM passes the bytes on, so the speed doesn't matter. */
     @Override
-    public Transport openUart(final int baud) throws IOException {
+    public Transport openUart(final int baud) throws IOException, BoardException {
         return new TcpTransport(getHost(), getUartPort());
     }
 
@@ -157,8 +177,11 @@ public final class Simulator implements SimulatedBoard {
      */
     @Override
     public void check() throws BoardException {
+        if (server.program.board() != null) {
+            server.program.board().check();
+        }
         if (server.hasEnded()) {
-            throw server.failure("PyVSM has ended");
+            throw server.failure(server.program.name() + " has ended");
         }
     }
 
@@ -191,6 +214,7 @@ public final class Simulator implements SimulatedBoard {
         private volatile Process process;
         @SuppressWarnings("java:S3077")
         private volatile JSONObject ready;
+        private volatile Program program;
         private BoardException startFailure;
 
         Server(final File plant, @Nullable final File firmware) {
@@ -214,9 +238,10 @@ public final class Simulator implements SimulatedBoard {
             if (ready != null) {
                 return;
             }
-            progress.accept("Starting PyVSM...");
             try {
-                launch(location);
+                program = Mechanism.isMechanism(plant) ? Mechanism.program(plant, firmware, location, progress)
+                        : pyVsm(location, progress);
+                launch();
             } catch (BoardException e) {
                 // After a cancelled start another element may try it again.
                 startFailure = Thread.currentThread().isInterrupted() ? null : e;
@@ -224,7 +249,8 @@ public final class Simulator implements SimulatedBoard {
             }
         }
 
-        private void launch(final String location) throws BoardException {
+        private Program pyVsm(final String location, final Consumer<String> progress) throws BoardException {
+            progress.accept("Starting PyVSM...");
             List<File> bases = new ArrayList<>();
             for (String property : new String[] {"mylibrelab.home", "user.dir"}) {
                 if (System.getProperty(property) != null) {
@@ -239,12 +265,17 @@ public final class Simulator implements SimulatedBoard {
             if (firmware != null) {
                 command.addAll(List.of("--firmware", firmware.getPath()));
             }
-            Logger.info("Starting {}", command);
+            return new Program("PyVSM", command, found.directory, null);
+        }
+
+        private void launch() throws BoardException {
+            Logger.info("Starting {}", program.command());
             BlockingQueue<String> output = new LinkedBlockingQueue<>();
             try {
-                process = new ProcessBuilder(command).directory(found.directory).start();
+                process = new ProcessBuilder(program.command()).directory(program.directory()).start();
             } catch (IOException e) {
-                throw new BoardException(BoardException.SIMULATOR, "PyVSM can't be started: " + e.getMessage());
+                throw new BoardException(BoardException.SIMULATOR,
+                        program.name() + " can't be started: " + e.getMessage());
             }
             read(process.getInputStream(), output::add);
             read(process.getErrorStream(), this::addError);
@@ -258,7 +289,7 @@ public final class Simulator implements SimulatedBoard {
                     String line = output.poll(100, TimeUnit.MILLISECONDS);
                     if (line == null && !process.isAlive()) {
                         process.waitFor(1, TimeUnit.SECONDS);
-                        throw failure("PyVSM can't simulate " + plant.getName());
+                        throw failure(program.name() + " can't simulate " + plant.getName());
                     }
                     if (line != null && line.startsWith("{")) {
                         JSONObject event = new JSONObject(line);
@@ -269,14 +300,14 @@ public final class Simulator implements SimulatedBoard {
                     }
                 }
                 stop();
-                throw failure("PyVSM wasn't ready after " + START_SECONDS + " seconds");
+                throw failure(program.name() + " wasn't ready after " + START_SECONDS + " seconds");
             } catch (JSONException e) {
                 stop();
-                throw failure("PyVSM gave an unknown answer");
+                throw failure(program.name() + " gave an unknown answer");
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 stop();
-                throw failure("Starting PyVSM was cancelled");
+                throw failure("Starting the simulator was cancelled");
             }
         }
 
@@ -294,8 +325,9 @@ public final class Simulator implements SimulatedBoard {
                 String reason = "";
                 for (String line : errors) {
                     if (line.contains("unrecognized arguments")) {
-                        return new BoardException(BoardException.SIMULATOR,
-                                "This PyVSM is too old. Version 0.2 or newer is needed.");
+                        return new BoardException(BoardException.SIMULATOR, Mechanism.isMechanism(plant)
+                                ? "The mechanism was exported by an older NX-Style. Export it again."
+                                : "This PyVSM is too old. Version 0.2 or newer is needed.");
                     }
                     if (!line.isBlank()) {
                         reason = line.trim();
@@ -310,6 +342,10 @@ public final class Simulator implements SimulatedBoard {
          * Asks the process to end and doesn't wait for it.
          */
         void stop() {
+            Program started = program;
+            if (started != null && started.board() != null) {
+                started.board().close();
+            }
             Process current = process;
             if (current == null) {
                 return;
@@ -317,7 +353,7 @@ public final class Simulator implements SimulatedBoard {
             try {
                 current.getOutputStream().close();
             } catch (IOException e) {
-                Logger.debug(e, "The input of PyVSM was closed already");
+                Logger.debug(e, "The input of the simulator was closed already");
             }
             current.onExit().orTimeout(STOP_SECONDS, TimeUnit.SECONDS).exceptionally(e -> {
                 current.descendants().forEach(ProcessHandle::destroy);
@@ -334,9 +370,9 @@ public final class Simulator implements SimulatedBoard {
                         consumer.accept(line);
                     }
                 } catch (IOException e) {
-                    Logger.debug(e, "The output of PyVSM ended");
+                    Logger.debug(e, "The output of the simulator ended");
                 }
-            }, "PyVSM output");
+            }, "Simulator output");
             thread.setDaemon(true);
             thread.start();
         }

@@ -149,7 +149,12 @@ final class ElementRunner implements Closeable {
 
     /** Creates the pins of a board from its settings, like the dialog. */
     ElementRunner updatePins() throws Exception {
-        java.lang.reflect.Method update = instance.getClass().getDeclaredMethod("updatePins");
+        return updatePins("updatePins");
+    }
+
+    /** Creates the pins of another element with one of its methods. */
+    ElementRunner updatePins(final String method) throws Exception {
+        java.lang.reflect.Method update = instance.getClass().getDeclaredMethod(method);
         update.setAccessible(true);
         update.invoke(instance);
         return this;
