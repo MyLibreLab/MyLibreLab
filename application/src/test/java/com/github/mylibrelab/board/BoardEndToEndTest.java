@@ -26,10 +26,14 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import java.io.File;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.stream.Collectors;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.opentest4j.TestAbortedException;
 
 import VisualLogic.variables.VSBoolean;
@@ -127,6 +131,95 @@ class BoardEndToEndTest extends SimulatorTest {
         board.send("key", true);
         ElementRunner.until(1, () -> false, board);
         assertFalse(ElementRunner.until(2, () -> board.get("lamp").equals(false), board), "stays on");
+    }
+
+    /** Compiles a program for the PIC18F452 or skips the test if SDCC isn't installed. */
+    private File picProgram(final Diagram diagram) throws Exception {
+        BoardProgram.Source source = BoardProgram.generate(diagram, "Test");
+        assertEquals("PIC18F452", source.target().getName());
+        try {
+            return source.target().getToolchain(System.getenv()).compile(source.text(),
+                    temporary.resolve("program").toFile());
+        } catch (BoardException e) {
+            throw e.getMessage().contains("Install SDCC") ? missing(e.getMessage()) : e;
+        }
+    }
+
+    /**
+     * The committed program of the example: the LED blinks and stays on while the button is pressed.
+     */
+    @Test
+    void theExampleForThePicRuns() throws Exception {
+        ElementRunner board = board("PIC_Blink_and_Button", "simulator", "", "");
+        start(board);
+        assertEquals(List.of(), blinkProblems(board));
+        // The watchdog would reset the controller after 2.3 seconds if its configuration was read wrongly.
+        board.send("press", false);
+        double time = (Double) board.get(2);
+        within(Math.max(0, 2.5 - time), board, () -> false);
+        assertTrue(within(0.6, board, () -> board.get("led").equals(false)), "still blinks");
+    }
+
+    @Test
+    void theCheckOfTheExampleFailsWithAnotherProgram() throws Exception {
+        File hex = picProgram(BoardProgramTest.calculations(BoardProgramTest.INTEGERS, 0));
+        ElementRunner board = board("PIC_Blink_and_Button", "simulator", hex.getPath(), "");
+        start(board);
+        assertTrue(blinkProblems(board).contains("the LED blinks"));
+    }
+
+    /** Waits in simulated time, because the simulated PIC is much slower than a real one. */
+    private static boolean within(final double seconds, final ElementRunner board, final BooleanSupplier condition)
+            throws Exception {
+        double end = (Double) board.get(2) + seconds;
+        boolean[] result = {false};
+        ElementRunner.until(START, () -> {
+            result[0] = condition.getAsBoolean();
+            return result[0] || !board.messages.isEmpty() || (Double) board.get(2) > end;
+        }, board);
+        assertEquals(List.of(), board.messages);
+        assertTrue(result[0] || (Double) board.get(2) > end, () -> "The simulation stopped: " + board.get(1));
+        return result[0];
+    }
+
+    private static List<String> blinkProblems(final ElementRunner board) throws Exception {
+        List<String> problems = new ArrayList<>();
+        board.send("press", false);
+        for (boolean value : new boolean[] {true, false, true, false}) {
+            if (!within(0.4, board, () -> board.get("led").equals(value))) {
+                problems.add("the LED blinks");
+                break;
+            }
+        }
+        board.send("press", true);
+        within(0.1, board, () -> false);
+        if (within(0.6, board, () -> board.get("led").equals(false))) {
+            problems.add("the LED stays on");
+        }
+        return problems;
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true, 0", "true, 1", "false, 0", "false, 1"})
+    void thePicCalculatesLikeTheDiagram(final boolean integers, final int mistake) throws Exception {
+        String names = integers ? BoardProgramTest.INTEGERS : BoardProgramTest.OTHERS;
+        File hex = picProgram(BoardProgramTest.calculations(names, mistake));
+        Path project = Files.createDirectory(temporary.resolve("calculations"));
+        Files.copy(EXAMPLES.toPath().resolve("PIC_Blink_and_Button/plant.json"), project.resolve("plant.json"));
+        List<Signal> pins = BoardDescription.ofPins(names).getSignals();
+        Files.writeString(project.resolve("plant.link.json"), pins.stream()
+                .map(pin -> "{\"name\": \"" + pin.getName() + "\", \"direction\": \"out\", \"type\": \"bool\", "
+                        + "\"source\": {\"pin\": \"" + pin.getPin() + "\"}}")
+                .collect(Collectors.joining(",",
+                        "{\"format\": \"board-link-profile/1\", \"title\": \"Calculations\", \"board\": \"pic18f452\", "
+                                + "\"signals\": [",
+                        "]}")));
+        ElementRunner board = board(project.toFile(), "simulator", hex.getPath(), "");
+        start(board);
+        within(0.5, board, () -> false);
+        for (Signal pin : pins) {
+            assertEquals(mistake == 0, board.get(pin.getName()), pin.getName());
+        }
     }
 
     /** The element for the CHC-102WR as it is used in existing diagrams. */

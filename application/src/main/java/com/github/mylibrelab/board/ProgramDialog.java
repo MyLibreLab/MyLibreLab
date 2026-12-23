@@ -39,14 +39,15 @@ final class ProgramDialog extends JDialog {
 
     private static final long serialVersionUID = 1L;
 
-    private final transient AvrToolchain toolchain = new AvrToolchain(System.getenv());
+    private final transient Toolchain toolchain;
     private final JTextArea message = new JTextArea(5, 60);
     private final JButton flash = new JButton(Resources.getString("board.program.flash"));
     private transient File hex;
 
-    private ProgramDialog(final Dialog owner, final String source, final File folder) {
-        super(owner, Resources.getString("board.program.title"), true);
-        JTextArea code = new JTextArea(source);
+    private ProgramDialog(final Dialog owner, final BoardProgram.Source source, final File folder) {
+        super(owner, Resources.getString("board.program.title") + " " + source.target().getName(), true);
+        toolchain = source.target().getToolchain(System.getenv());
+        JTextArea code = new JTextArea(source.text());
         code.setEditable(false);
         code.setFont(new Font(Font.MONOSPACED, Font.PLAIN, code.getFont().getSize()));
         code.setCaretPosition(0);
@@ -59,8 +60,9 @@ final class ProgramDialog extends JDialog {
         JButton compile = new JButton(Resources.getString("board.program.compile"));
         compile.addActionListener(e -> {
             message.setText("...");
-            BoardDialog.run(progress -> toolchain.compile(source, folder).getPath(), message, this::compiled, () -> {
-            });
+            BoardDialog.run(progress -> toolchain.compile(source.text(), folder).getPath(), message, this::compiled,
+                    () -> {
+                    });
         });
         flash.setEnabled(false);
         flash.addActionListener(e -> flash());
@@ -81,15 +83,16 @@ final class ProgramDialog extends JDialog {
         setLocationRelativeTo(owner);
     }
 
-    static void show(final Dialog owner, final String source, final File folder) {
+    static void show(final Dialog owner, final BoardProgram.Source source, final File folder) {
         new ProgramDialog(owner, source, folder).setVisible(true);
     }
 
     private void compiled(final String file) {
         hex = new File(file);
         message.setText(Resources.getString("board.program.compiled") + " " + file + "\n"
-                + Resources.getString("board.program.simulate"));
-        flash.setEnabled(true);
+                + Resources.getString("board.program.simulate")
+                + (toolchain.canFlash() ? "" : "\n" + Resources.getString("board.program.programmer")));
+        flash.setEnabled(toolchain.canFlash());
     }
 
     /**
@@ -113,7 +116,7 @@ final class ProgramDialog extends JDialog {
         message.setText("...");
         BoardDialog.run(progress -> {
             SerialPorts.check(port.toString());
-            return AvrToolchain.run(toolchain.flashCommand(hex, port.toString()), hex.getParentFile());
+            return Toolchain.run(toolchain.flashCommand(hex, port.toString()), hex.getParentFile());
         }, message,
                 output -> message.setText(Resources.getString("board.program.flashed") + "\n" + output), () -> {
                 });

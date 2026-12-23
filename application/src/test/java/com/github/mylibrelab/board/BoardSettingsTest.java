@@ -108,6 +108,19 @@ class BoardSettingsTest {
     }
 
     @Test
+    void thePinsOfAPicNeedAProgram() throws BoardException {
+        BoardSettings settings = new BoardSettings();
+        settings.connection = "simulator:firmata";
+        settings.plant = "plant.json";
+        settings.folder = folder.toFile();
+        settings.pins = "led: RB1 output";
+        assertTrue(assertThrows(BoardException.class, settings::createConnector).getMessage()
+                .contains("RB1 belongs to a PIC"));
+        settings.pins = "led: D13 output";
+        assertNotNull(settings.createConnector());
+    }
+
+    @Test
     void theSimulatorNeedsAPlant() throws BoardException {
         BoardSettings settings = new BoardSettings();
         assertThrows(BoardException.class, settings::createConnector);

@@ -227,8 +227,7 @@ public final class BoardDialog extends JDialog {
             // The program uses the pins of the element as they are in the diagram now.
             Diagram content = DiagramReader.read(diagram);
             File folder = new File(used.folder, "program");
-            String source = AvrProgram.generate(content, "Program of a diagram");
-            ProgramDialog.show(this, source, folder);
+            ProgramDialog.show(this, BoardProgram.generate(content, "Program of a diagram"), folder);
         } catch (BoardException e) {
             message.setText(e.getMessage());
         }

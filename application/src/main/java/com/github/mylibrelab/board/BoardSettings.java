@@ -82,6 +82,16 @@ public final class BoardSettings {
      */
     public BoardConnector createConnector() throws BoardException {
         BoardAddress address = BoardAddress.parse(connection);
+        if (usesPins()) {
+            for (Signal signal : getSignals().getSignals()) {
+                if (PicTarget.isPin(signal.getPin())) {
+                    throw new BoardException(BoardException.SETTINGS,
+                            "The pin " + signal.getPin()
+                                    + " belongs to a PIC. There is no StandardFirmata for PICs, so the "
+                                    + "diagram can't use its pins directly. Create a program from the diagram instead.");
+                }
+            }
+        }
         if (!address.isSimulator()) {
             return new BoardConnector(address, getSignals(), null);
         }
