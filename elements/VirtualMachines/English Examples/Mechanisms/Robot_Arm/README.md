@@ -14,7 +14,7 @@ Install Python 3.9 or newer first; FreeCAD isn't needed to run the example. The 
 
 ## How it works
 
-The element *Taught positions* sits between the sliders and the arm. All axes of a move begin and end together, and no target is faster than the property *Largest speed*. The delay between diagram and machine changes by some hundredths of a second, and the servo catches up: 80 degrees per second were measured during 0.2 s. If a limit must never be passed, set it as the largest speed of the servo in FreeCAD (here 180). *Positions* holds the list as text. The pause lets the servos arrive: while they move they are a few degrees behind their targets.
+The element *Taught positions* sits between the sliders and the arm. All axes of a move begin and end together, and no target is faster than the property *Largest speed*. The delay between diagram and machine changes by some hundredths of a second, and the servo catches up: 80 degrees per second were measured during 0.2 s, and 125 on an overloaded computer. If a limit must never be passed, set it as the largest speed of the servo in FreeCAD (here 180). *Positions* holds the list as text. The pause lets the servos arrive: while they move they are a few degrees behind their targets.
 
 The joints have the limits of the drawing. A target beyond them is limited to them, whatever the diagram sends.
 
