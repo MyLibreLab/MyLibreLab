@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Gelernte Positionen
+CAPTION_EN   = Taught positions
+CAPTION_ES   = Posiciones aprendidas
+CLASSCIRCUIT = Taught_Positions
+ICON         = bin/icon.png

@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = PID Regler mit Takt und Grenzen
+CAPTION_EN   = PID controller with clock and limits
+CAPTION_ES   = Regulador PID con reloj y limites
+CLASSCIRCUIT = PID_Limited
+ICON         = bin/icon.png
