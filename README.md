@@ -49,7 +49,7 @@ Place an empty `.portable` file next to the binary (or set `MYLIBRELAB_CACHE_DIR
 ./gradlew :mylibrelab-application:run
 ```
 
-On Windows, use `gradlew.bat` instead of `./gradlew`.
+On Windows, use `gradlew.bat` instead of `./gradlew`. The macOS binaries can also be built on Linux, see [packaging/macos](packaging/macos/README.md).
 
 See [Boards](docs/boards.md) to control or program a microcontroller board, real or simulated. See the [setup guide](docs/setup-guide.md) for the IDE setup, serial ports and other hardware, and how to develop elements.
 
