@@ -22,3 +22,6 @@
 
 # Below files don't have extension, so we mention them explicitly
 /gradlew           text eol=lf
+
+# git apply needs the original line ends
+*.patch  text eol=lf

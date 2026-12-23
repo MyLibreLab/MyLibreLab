@@ -1,0 +1,1029 @@
+diff --git a/docs/BOARD_LINK.md b/docs/BOARD_LINK.md
+index f175804..5df4fd6 100644
+--- a/docs/BOARD_LINK.md
++++ b/docs/BOARD_LINK.md
+@@ -105,9 +105,21 @@ Writes inputs and reads outputs. All keys except `op` are optional.
+ | `unit`, `min`, `max`, `initial`, `description`, `choices` | optional. Numbers outside of `min`..`max` are limited, other strings than `choices` are refused. |
+ | `pin`, `mode` | the pin of the board and its use, if the signal belongs to one: `input`, `output`, `analog` or `pwm`, seen from the board |
+ | `uart` | how the signal is carried in the lines of the firmware, see below. A client can use this with a real board. |
++| `safe` | an input's value when nobody commands it any more, see [Optional capabilities](#optional-capabilities) |
+ 
+ Outputs of type `bytes` are streams: each client gets every byte once. If a client does not read for so long that more than 64 KiB are waiting, the oldest are dropped and the reply contains `"uart_overflow": true`.
+ 
++### Optional capabilities
++
++A server that has one of them names it in `capabilities`. Clients and servers without them work as before, because unknown keys are ignored. The section `optional` of the conformance cases has the tests.
++
++| Capability | Meaning |
++|---|---|
++| `safe` | An input may have the key `safe`. When a client that has written any input closes its connection, or sends nothing for longer than `watchdog_s` (a number of seconds in the description), the server sets all inputs that have `safe` to that value. The other inputs keep theirs. A client that has only read changes nothing when it leaves. The server does not return to the old values when the client comes back: it has to write again. A client should send something at least every third of `watchdog_s`. |
++| `auxiliary` | The description may have the list `auxiliary` with further outputs, in the form of `signals`. They are sent only when `get` names them, so that a client that creates a pin for every signal does not get them. An output with `size` is a list of that many numbers. |
++
++`safe` lets a motor stop when its panel is gone. It does not replace an emergency stop: with a real machine that is hardware.
++
+ ## Raw UART port
+ 
+ With `--uart-port` the UART of the board is available as a TCP connection without any framing, for one client at a time. A program for a serial port can be used with it, for example `socket://127.0.0.1:PORT` in pySerial. The baud rate is that of the firmware; it needs no setting.
+diff --git a/pyvsm/link/spec/conformance.json b/pyvsm/link/spec/conformance.json
+index 14bd2dd..bdb7c71 100644
+--- a/pyvsm/link/spec/conformance.json
++++ b/pyvsm/link/spec/conformance.json
+@@ -22,6 +22,26 @@
+       {"name": "serial", "direction": "out", "type": "bytes"}
+     ]
+   },
++  "optional": {
++    "note": "For servers that name the capability. The simulation runs; every client says hello first; close and wait_s are actions of the test.",
++    "description": {
++      "format": "board-link-description/1", "title": "Loopback motor", "step_s": 0.01, "watchdog_s": 0.3,
++      "capabilities": ["time", "control", "safe", "auxiliary"],
++      "signals": [
++        {"name": "voltage", "direction": "in", "type": "float", "unit": "V", "min": -24, "max": 24, "initial": 0.0, "safe": 0.0},
++        {"name": "lamp", "direction": "in", "type": "bool", "initial": false},
++        {"name": "voltage", "direction": "out", "type": "float", "unit": "V", "initial": 0.0},
++        {"name": "lamp", "direction": "out", "type": "bool", "initial": false}
++      ],
++      "auxiliary": [{"name": "position", "direction": "out", "type": "float", "unit": "mm", "size": 3}]
++    },
++    "sessions": [
++      {"capability": "safe", "name": "safe values when the connection of a writer closes", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0, "lamp": true}}, "values": {"voltage": 5.0, "lamp": true}}, {"client": "a", "close": true}, {"client": "b", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": true}}]},
++      {"capability": "safe", "name": "safe values when a writer is silent, until it writes again", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0}}, "values": {"voltage": 5.0, "lamp": false}}, {"wait_s": 0.9}, {"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": false}}, {"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 2.0}}, "values": {"voltage": 2.0, "lamp": false}}]},
++      {"capability": "safe", "name": "a client that only reads changes nothing when it leaves", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0}}, "values": {"voltage": 5.0, "lamp": false}}, {"client": "b", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 5.0, "lamp": false}}, {"client": "b", "close": true}, {"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 5.0, "lamp": false}}]},
++      {"capability": "auxiliary", "name": "auxiliary outputs come only when they are named", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": false}}, {"client": "a", "send": {"op": "exchange", "sync": true, "get": ["position"]}, "values": {"position": [0.0, 0.0, 0.0]}}]}
++    ]
++  },
+   "sessions": [
+     {"name": "values are applied by the next step and read back", "closes": false, "exchanges": [
+       {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},
+diff --git a/tests/test_waveform_models.py b/tests/test_waveform_models.py
+index 45d7cb7..5356902 100644
+--- a/tests/test_waveform_models.py
++++ b/tests/test_waveform_models.py
+@@ -1,179 +1,179 @@
+-"""Real native transient qualification of source cards and installed model adaptations."""
+-
+-import math
+-from types import SimpleNamespace
+-
+-import numpy as np
+-import pytest
+-
+-from pyvsm.model import CircuitGraph, ComponentKind as K
+-from pyvsm.model.catalog import create_component
+-from pyvsm.netlist import NetlistCompiler
+-from pyvsm.netlist.native_models import ne555_model, lm741_model, tlc555_model
+-
+-
+-def _source_deck(**params):
+-    graph = CircuitGraph()
+-    graph.add_component(K.V_SOURCE, (0, 0), params=params)
+-    graph.add_component(K.RESISTOR, (5, 0), params={"value": "10k"})
+-    pins = {"V1.+": "sig", "V1.-": "0", "R1.A": "sig", "R1.B": "0"}
+-    return NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
+-
+-
+-def test_dc_compatibility_and_source_cards():
+-    assert "V1 sig 0 DC 5\n" in _source_deck()
+-    assert "DC 5 SIN(1 2 1k 0 0 90)" in _source_deck(waveform="SIN", offset="1", amplitude="2", phase="90")
+-    assert "PULSE(0 5 0 1u 1u 0.5m 1m)" in _source_deck(waveform="PULSE")
+-
+-
+-@pytest.mark.parametrize("params", [
+-    {"waveform": "SINE"}, {"amplitude": "nan"}, {"frequency": "0"},
+-    {"frequency": "inf"}, {"phase": float("nan")}, {"delay": "-1u"},
+-    {"amplitude": "-1"}, {"rise": "0"}, {"fall": "-1n"},
+-    {"width": "0"}, {"period": "0"}, {"waveform": "PULSE", "width": "1m"},
+-    {"high": "1e999"}, {"offset": "1;quit"},
+-])
+-def test_invalid_source_rejected(params):
+-    with pytest.raises(ValueError):
+-        create_component(K.V_SOURCE, "V1", (0, 0), params=params)
+-
+-
+-def test_direct_param_mutation_revalidated():
+-    graph = CircuitGraph()
+-    source = graph.add_component(K.V_SOURCE, (0, 0))
+-    # Graph.add_component returns a reference; direct plain-data edits must still fail.
+-    graph.components[source].params["frequency"] = "0"
+-    with pytest.raises(ValueError):
+-        NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node={"V1.+": "sig", "V1.-": "0"}))
+-
+-
+-def test_external_model_missing_and_bad_controls(tmp_path):
+-    for resolver in (ne555_model, lm741_model, tlc555_model):
+-        with pytest.raises(ValueError, match="External model missing"):
+-            resolver(str(tmp_path / "absent.lib"))
+-    bad = tmp_path / "bad.lib"
+-    bad.write_text(".subckt FAKE 1 2\nR1 1 2 1k\n.ends\n")
+-    with pytest.raises(ValueError, match="NOT FOUND"):
+-        ne555_model(str(bad))
+-    with pytest.raises(ValueError, match="NOT FOUND"):
+-        lm741_model(str(bad))
+-    with pytest.raises(ValueError, match="NOT FOUND"):
+-        tlc555_model(str(bad))
+-    assert "Q32" in ne555_model()
+-    assert "C2" in lm741_model()
+-
+-
+-def test_device_compiler_named_pin_order_and_serialization():
+-    graph = CircuitGraph()
+-    graph.add_component(K.LM741, (0, 0))
+-    pins = {f"U1.{key}": value for key, value in
+-            (("IN+", "inp"), ("IN-", "inn"), ("OUT", "out"), ("V+", "vp"), ("V-", "vn"))}
+-    deck = NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
+-    assert "XU1 inp inn out vp vn PYVSM_LM741" in deck
+-    assert "OPAMP_741" not in deck
+-    original = create_component(K.NE555, "U2", (10, 10), 90)
+-    restored = type(original).from_dict(original.to_dict())
+-    assert restored.world_pins() == original.world_pins()
+-    assert tuple(restored.world_pins()) == ("GND", "TRIG", "OUT", "RESET", "CTRL", "THR", "DIS", "VCC")
+-    assert restored.pin_world("RESET") == (14, 8)
+-    assert restored.params["model_variant"] == "TLC555ng"
+-
+-
+-def test_boyle_translation_terminal_controls():
+-    translated = lm741_model()
+-    assert "D3 _netN_OUT _net15 MD_D3" in translated
+-    assert "GC 0 _net14 _netN_OUT 0 4096.63" in translated
+-    assert "IEE _net1 _netN_VEE 2.026e-05" in translated
+-    assert "Q2 _net9 _netN_INP _net11 0 MQ_Q2" in translated
+-
+-
+-@pytest.mark.ngspice
+-def test_native_sin_peaks_phase_and_delay(engine):
+-    result = engine.run_transient(_source_deck(waveform="SIN", dc="0", offset="1", amplitude="2",
+-                                             frequency="1k", phase="90", delay="0.2m"), 1e-6, 2e-3, uic=False)
+-    times, volts = np.array(result.time_s), np.array(result.node_voltages["sig"])
+-    mask = times >= 0.2e-3
+-    expected = 1 + 2 * np.cos(2 * np.pi * 1000 * (times[mask] - 0.2e-3))
+-    error = float(np.max(np.abs(volts[mask] - expected)))
+-    assert error < 1e-7
+-    assert max(volts) == pytest.approx(3, abs=1e-3)
+-    assert min(volts) == pytest.approx(-1, abs=1e-3)
+-    wrong_phase = 1 + 2 * np.sin(2 * np.pi * 1000 * (times[mask] - 0.2e-3))
+-    assert np.max(np.abs(volts[mask] - wrong_phase)) > 2
+-    print(f"SIN {engine.name}: samples={len(times)}, max_error={error:.3g} V; wrong-phase control rejected")
+-
+-
+-@pytest.mark.ngspice
+-def test_native_pulse_samples(engine):
+-    result = engine.run_transient(_source_deck(waveform="PULSE", low="-1", high="3", delay="0.1m",
+-                                             rise="10u", fall="10u", width="0.3m", period="1m"), 1e-6, 2e-3, uic=False)
+-    times, volts = np.array(result.time_s), np.array(result.node_voltages["sig"])
+-    for time, expected in ((0.05e-3, -1), (0.2e-3, 3), (0.7e-3, -1), (1.2e-3, 3)):
+-        measured = float(np.interp(time, times, volts))
+-        assert measured == pytest.approx(expected, abs=1e-6)
+-    assert np.interp(0.2e-3, times, volts) != pytest.approx(-1, abs=1e-6)
+-    print(f"PULSE {engine.name}: low/high=-1/3 V, two periods sampled; inverted-level control rejected")
+-
+-
+-def _555_deck(cap="10n", variant="NE555_bipolar", ra="1k", rb="10k", reset="vcc"):
+-    graph = CircuitGraph()
+-    graph.add_component(K.NE555, (0, 0), params={"model_variant": variant})
+-    pins = dict(zip((f"U1.{pin}" for pin in ("GND", "TRIG", "OUT", "RESET", "CTRL", "THR", "DIS", "VCC")),
+-                    ("0", "thr", "out", reset, "ctl", "thr", "dis", "vcc")))
+-    deck = NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
+-    parts = f"VCC vcc 0 5\nRA vcc dis {ra}\nRB dis thr {rb}\nC1 thr 0 {cap}\nC2 ctl 0 10n\nRL out 0 10k\n"
+-    return deck.replace("\n.end\n", "\n" + parts + ".end\n")
+-
+-
+-def _period(result):
+-    times, volts = np.array(result.time_s), np.array(result.node_voltages["out"])
+-    crossings = []
+-    for index in np.flatnonzero((volts[:-1] < 2.5) & (volts[1:] >= 2.5)):
+-        crossings.append(times[index] + (2.5 - volts[index]) / (volts[index + 1] - volts[index]) * (times[index + 1] - times[index]))
+-    assert len(crossings) >= 3
+-    return float(np.mean(np.diff(crossings[1:])))
+-
+-
+-@pytest.mark.ngspice
+-def test_native_555_period_and_changed_capacitor_control(engine):
+-    expected = math.log(2) * (1000 + 2 * 10000) * 10e-9
+-    measured = _period(engine.run_transient(_555_deck(), 0.1e-6, 2e-3, uic=False))
+-    changed = _period(engine.run_transient(_555_deck("20n"), 0.1e-6, 2e-3, uic=False))
+-    assert measured == pytest.approx(expected, rel=0.06)
+-    assert changed != pytest.approx(expected, rel=0.06)
+-    assert changed / measured == pytest.approx(2, rel=0.02)
+-    print(f"NE555 {engine.name}: period={measured:.9g} s, ln2(Ra+2Rb)C={expected:.9g} s; changed-C={changed:.9g} s fails baseline criterion")
+-
+-
+-@pytest.mark.ngspice
+-def test_native_cmos_555_period_and_reset_controls(engine):
+-    options = {"variant": "TLC555ng", "ra": "39k", "rb": "68k"}
+-    expected = math.log(2) * (39000 + 2 * 68000) * 10e-6
+-    baseline = engine.run_transient(_555_deck("10u", **options), 0.001, 6, uic=True)
+-    measured = _period(baseline)
+-    assert measured == pytest.approx(expected, rel=0.03)
+-    changed = _period(engine.run_transient(_555_deck("20u", **options), 0.001, 12, uic=True))
+-    assert changed != pytest.approx(expected, rel=0.03)
+-    assert changed / measured == pytest.approx(2, rel=0.02)
+-    held = engine.run_transient(_555_deck("10u", reset="0", **options), 0.001, 2, uic=True)
+-    tail = [value for time, value in zip(held.time_s, held.node_voltages["out"]) if time > 0.2]
+-    assert max(tail) < 0.5
+-    assert max(baseline.node_voltages["out"]) > 4
+-    print(f"TLC555ng {engine.name}: period={measured:.9g}s expected={expected:.9g}s changedC={changed:.9g}s; reset-low maximum={max(tail):.6g}V")
+-
+-
+-@pytest.mark.ngspice
+-def test_native_741_dynamic_gain_and_bandwidth(engine):
+-    def capture(frequency):
+-        deck = "* native installed UA741 Boyle\n" + lm741_model() + f"\nVP vp 0 15\nVN vn 0 -15\nVIN inp 0 SIN(0 0.1 {frequency})\nRG inn 0 1k\nRF out inn 10k\nRL out 0 10k\nX1 inp inn out vp vn PYVSM_LM741\n.end\n"
+-        stop = 8 / frequency
+-        result = engine.run_transient(deck, 1 / frequency / 200, stop, uic=False)
+-        t = np.array(result.time_s)
+-        mask = t > stop * 0.5
+-        volts = np.array(result.node_voltages["out"])[mask]
+-        return (float(np.max(volts)) - float(np.min(volts))) / 0.2
+-    low, high = capture(1000), capture(1e6)
+-    assert low == pytest.approx(11, rel=0.04)
+-    assert high < low * 0.2
+-    assert high != pytest.approx(11, rel=0.04)
+-    print(f"UA741 Boyle {engine.name}: gain1kHz={low:.6g}, gain1MHz={high:.6g}; static-gain control rejected")
++"""Real native transient qualification of source cards and installed model adaptations."""
++
++import math
++from types import SimpleNamespace
++
++import numpy as np
++import pytest
++
++from pyvsm.model import CircuitGraph, ComponentKind as K
++from pyvsm.model.catalog import create_component
++from pyvsm.netlist import NetlistCompiler
++from pyvsm.netlist.native_models import ne555_model, lm741_model, tlc555_model
++
++
++def _source_deck(**params):
++    graph = CircuitGraph()
++    graph.add_component(K.V_SOURCE, (0, 0), params=params)
++    graph.add_component(K.RESISTOR, (5, 0), params={"value": "10k"})
++    pins = {"V1.+": "sig", "V1.-": "0", "R1.A": "sig", "R1.B": "0"}
++    return NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
++
++
++def test_dc_compatibility_and_source_cards():
++    assert "V1 sig 0 DC 5\n" in _source_deck()
++    assert "DC 5 SIN(1 2 1k 0 0 90)" in _source_deck(waveform="SIN", offset="1", amplitude="2", phase="90")
++    assert "PULSE(0 5 0 1u 1u 0.5m 1m)" in _source_deck(waveform="PULSE")
++
++
++@pytest.mark.parametrize("params", [
++    {"waveform": "SINE"}, {"amplitude": "nan"}, {"frequency": "0"},
++    {"frequency": "inf"}, {"phase": float("nan")}, {"delay": "-1u"},
++    {"amplitude": "-1"}, {"rise": "0"}, {"fall": "-1n"},
++    {"width": "0"}, {"period": "0"}, {"waveform": "PULSE", "width": "1m"},
++    {"high": "1e999"}, {"offset": "1;quit"},
++])
++def test_invalid_source_rejected(params):
++    with pytest.raises(ValueError):
++        create_component(K.V_SOURCE, "V1", (0, 0), params=params)
++
++
++def test_direct_param_mutation_revalidated():
++    graph = CircuitGraph()
++    source = graph.add_component(K.V_SOURCE, (0, 0))
++    # Graph.add_component returns a reference; direct plain-data edits must still fail.
++    graph.components[source].params["frequency"] = "0"
++    with pytest.raises(ValueError):
++        NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node={"V1.+": "sig", "V1.-": "0"}))
++
++
++def test_external_model_missing_and_bad_controls(tmp_path):
++    for resolver in (ne555_model, lm741_model, tlc555_model):
++        with pytest.raises(ValueError, match="External model missing"):
++            resolver(str(tmp_path / "absent.lib"))
++    bad = tmp_path / "bad.lib"
++    bad.write_text(".subckt FAKE 1 2\nR1 1 2 1k\n.ends\n")
++    with pytest.raises(ValueError, match="NOT FOUND"):
++        ne555_model(str(bad))
++    with pytest.raises(ValueError, match="NOT FOUND"):
++        lm741_model(str(bad))
++    with pytest.raises(ValueError, match="NOT FOUND"):
++        tlc555_model(str(bad))
++    assert "Q32" in ne555_model()
++    assert "C2" in lm741_model()
++
++
++def test_device_compiler_named_pin_order_and_serialization():
++    graph = CircuitGraph()
++    graph.add_component(K.LM741, (0, 0))
++    pins = {f"U1.{key}": value for key, value in
++            (("IN+", "inp"), ("IN-", "inn"), ("OUT", "out"), ("V+", "vp"), ("V-", "vn"))}
++    deck = NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
++    assert "XU1 inp inn out vp vn PYVSM_LM741" in deck
++    assert "OPAMP_741" not in deck
++    original = create_component(K.NE555, "U2", (10, 10), 90)
++    restored = type(original).from_dict(original.to_dict())
++    assert restored.world_pins() == original.world_pins()
++    assert tuple(restored.world_pins()) == ("GND", "TRIG", "OUT", "RESET", "CTRL", "THR", "DIS", "VCC")
++    assert restored.pin_world("RESET") == (14, 8)
++    assert restored.params["model_variant"] == "TLC555ng"
++
++
++def test_boyle_translation_terminal_controls():
++    translated = lm741_model()
++    assert "D3 _netN_OUT _net15 MD_D3" in translated
++    assert "GC 0 _net14 _netN_OUT 0 4096.63" in translated
++    assert "IEE _net1 _netN_VEE 2.026e-05" in translated
++    assert "Q2 _net9 _netN_INP _net11 0 MQ_Q2" in translated
++
++
++@pytest.mark.ngspice
++def test_native_sin_peaks_phase_and_delay(engine):
++    result = engine.run_transient(_source_deck(waveform="SIN", dc="0", offset="1", amplitude="2",
++                                             frequency="1k", phase="90", delay="0.2m"), 1e-6, 2e-3, uic=False)
++    times, volts = np.array(result.time_s), np.array(result.node_voltages["sig"])
++    mask = times >= 0.2e-3
++    expected = 1 + 2 * np.cos(2 * np.pi * 1000 * (times[mask] - 0.2e-3))
++    error = float(np.max(np.abs(volts[mask] - expected)))
++    assert error < 1e-7
++    assert max(volts) == pytest.approx(3, abs=1e-3)
++    assert min(volts) == pytest.approx(-1, abs=1e-3)
++    wrong_phase = 1 + 2 * np.sin(2 * np.pi * 1000 * (times[mask] - 0.2e-3))
++    assert np.max(np.abs(volts[mask] - wrong_phase)) > 2
++    print(f"SIN {engine.name}: samples={len(times)}, max_error={error:.3g} V; wrong-phase control rejected")
++
++
++@pytest.mark.ngspice
++def test_native_pulse_samples(engine):
++    result = engine.run_transient(_source_deck(waveform="PULSE", low="-1", high="3", delay="0.1m",
++                                             rise="10u", fall="10u", width="0.3m", period="1m"), 1e-6, 2e-3, uic=False)
++    times, volts = np.array(result.time_s), np.array(result.node_voltages["sig"])
++    for time, expected in ((0.05e-3, -1), (0.2e-3, 3), (0.7e-3, -1), (1.2e-3, 3)):
++        measured = float(np.interp(time, times, volts))
++        assert measured == pytest.approx(expected, abs=1e-6)
++    assert np.interp(0.2e-3, times, volts) != pytest.approx(-1, abs=1e-6)
++    print(f"PULSE {engine.name}: low/high=-1/3 V, two periods sampled; inverted-level control rejected")
++
++
++def _555_deck(cap="10n", variant="NE555_bipolar", ra="1k", rb="10k", reset="vcc"):
++    graph = CircuitGraph()
++    graph.add_component(K.NE555, (0, 0), params={"model_variant": variant})
++    pins = dict(zip((f"U1.{pin}" for pin in ("GND", "TRIG", "OUT", "RESET", "CTRL", "THR", "DIS", "VCC")),
++                    ("0", "thr", "out", reset, "ctl", "thr", "dis", "vcc")))
++    deck = NetlistCompiler().to_spice(graph, SimpleNamespace(pin_to_node=pins))
++    parts = f"VCC vcc 0 5\nRA vcc dis {ra}\nRB dis thr {rb}\nC1 thr 0 {cap}\nC2 ctl 0 10n\nRL out 0 10k\n"
++    return deck.replace("\n.end\n", "\n" + parts + ".end\n")
++
++
++def _period(result):
++    times, volts = np.array(result.time_s), np.array(result.node_voltages["out"])
++    crossings = []
++    for index in np.flatnonzero((volts[:-1] < 2.5) & (volts[1:] >= 2.5)):
++        crossings.append(times[index] + (2.5 - volts[index]) / (volts[index + 1] - volts[index]) * (times[index + 1] - times[index]))
++    assert len(crossings) >= 3
++    return float(np.mean(np.diff(crossings[1:])))
++
++
++@pytest.mark.ngspice
++def test_native_555_period_and_changed_capacitor_control(engine):
++    expected = math.log(2) * (1000 + 2 * 10000) * 10e-9
++    measured = _period(engine.run_transient(_555_deck(), 0.1e-6, 2e-3, uic=False))
++    changed = _period(engine.run_transient(_555_deck("20n"), 0.1e-6, 2e-3, uic=False))
++    assert measured == pytest.approx(expected, rel=0.06)
++    assert changed != pytest.approx(expected, rel=0.06)
++    assert changed / measured == pytest.approx(2, rel=0.02)
++    print(f"NE555 {engine.name}: period={measured:.9g} s, ln2(Ra+2Rb)C={expected:.9g} s; changed-C={changed:.9g} s fails baseline criterion")
++
++
++@pytest.mark.ngspice
++def test_native_cmos_555_period_and_reset_controls(engine):
++    options = {"variant": "TLC555ng", "ra": "39k", "rb": "68k"}
++    expected = math.log(2) * (39000 + 2 * 68000) * 10e-6
++    baseline = engine.run_transient(_555_deck("10u", **options), 0.001, 6, uic=True)
++    measured = _period(baseline)
++    assert measured == pytest.approx(expected, rel=0.03)
++    changed = _period(engine.run_transient(_555_deck("20u", **options), 0.001, 12, uic=True))
++    assert changed != pytest.approx(expected, rel=0.03)
++    assert changed / measured == pytest.approx(2, rel=0.02)
++    held = engine.run_transient(_555_deck("10u", reset="0", **options), 0.001, 2, uic=True)
++    tail = [value for time, value in zip(held.time_s, held.node_voltages["out"]) if time > 0.2]
++    assert max(tail) < 0.5
++    assert max(baseline.node_voltages["out"]) > 4
++    print(f"TLC555ng {engine.name}: period={measured:.9g}s expected={expected:.9g}s changedC={changed:.9g}s; reset-low maximum={max(tail):.6g}V")
++
++
++@pytest.mark.ngspice
++def test_native_741_dynamic_gain_and_bandwidth(engine):
++    def capture(frequency):
++        deck = "* native installed UA741 Boyle\n" + lm741_model() + f"\nVP vp 0 15\nVN vn 0 -15\nVIN inp 0 SIN(0 0.1 {frequency})\nRG inn 0 1k\nRF out inn 10k\nRL out 0 10k\nX1 inp inn out vp vn PYVSM_LM741\n.end\n"
++        stop = 8 / frequency
++        result = engine.run_transient(deck, 1 / frequency / 200, stop, uic=False)
++        t = np.array(result.time_s)
++        mask = t > stop * 0.5
++        volts = np.array(result.node_voltages["out"])[mask]
++        return (float(np.max(volts)) - float(np.min(volts))) / 0.2
++    low, high = capture(1000), capture(1e6)
++    assert low == pytest.approx(11, rel=0.04)
++    assert high < low * 0.2
++    assert high != pytest.approx(11, rel=0.04)
++    print(f"UA741 Boyle {engine.name}: gain1kHz={low:.6g}, gain1MHz={high:.6g}; static-gain control rejected")
+diff --git a/vsm_floss_backend.py b/vsm_floss_backend.py
+index 77694d8..5aa0575 100644
+--- a/vsm_floss_backend.py
++++ b/vsm_floss_backend.py
+@@ -1,302 +1,302 @@
+-#!/usr/bin/env python3
+-"""
+-vsm_floss_backend.py
+-Hardware-Agnostic FLOSS CLI Backend Orchestrator for a Proteus VSM Replica.
+-Wraps:
+-  1. ngspice CLI / libngspice (SPICE3F5 + XSPICE Transient, AC, DC Sweep, Noise, VCD export)
+-  2. sigrok-cli (libsigrokdecode protocol decoding for I2C, SPI, UART from VCD traces)
+-  3. gdb-multiarch --interpreter=mi3 via pygdbmi (ELF/DWARF source debugging, breakpoints, watchpoints)
+-  4. gpsim CLI (Microchip PIC .hex/.cod cycle-accurate simulation)
+-"""
+-
+-import os
+-import re
+-import shutil
+-import subprocess
+-import tempfile
+-from dataclasses import dataclass
+-from pathlib import Path
+-from typing import Dict, List, Optional, Tuple
+-
+-# =====================================================================
+-# 0. CLI TOOL DISCOVERY
+-# =====================================================================
+-
+-@dataclass
+-class FlossToolchainStatus:
+-    ngspice: Optional[str] = shutil.which("ngspice")
+-    sigrok_cli: Optional[str] = shutil.which("sigrok-cli")
+-    gdb: Optional[str] = shutil.which("gdb-multiarch") or shutil.which("gdb")
+-    gpsim: Optional[str] = shutil.which("gpsim")
+-    simavr: Optional[str] = shutil.which("simavr") or shutil.which("run_avr")
+-    renode: Optional[str] = shutil.which("renode")
+-    kicad_cli: Optional[str] = shutil.which("kicad-cli")
+-
+-    def summary(self) -> Dict[str, str]:
+-        return {
+-            k: (v if v else "NOT FOUND (Install via apt/winget/choco)")
+-            for k, v in self.__dict__.items()
+-        }
+-
+-# =====================================================================
+-# 1. NGSPICE CLI BACKEND (Replaces PROSPICE)
+-# =====================================================================
+-
+-class NgspiceCLIRunner:
+-    """
+-    Drives `ngspice -b` (batch) or `ngspice -p` (interactive pipe) to execute:
+-    - Mixed-mode XSPICE transient simulations (.tran) with digital VCD export (eprvcd)
+-    - Frequency / Bode analysis (.ac)
+-    - Swept Variable analysis (.dc)
+-    - Thermal Noise analysis (.noise)
+-    """
+-    def __init__(self, binary_path: Optional[str] = None):
+-        self.bin = binary_path or shutil.which("ngspice")
+-        if not self.bin:
+-            raise RuntimeError("ngspice CLI not found in PATH. Install via `sudo apt install ngspice`.")
+-
+-    def run_netlist_and_export(
+-        self,
+-        spice_deck: str,
+-        ascii_raw_out: Optional[Path] = None,
+-        vcd_digital_nodes: Optional[List[str]] = None,
+-    ) -> Tuple[str, Optional[Path]]:
+-        """
+-        Executes an Ngspice netlist and optionally exports:
+-        - ASCII tabular waveform data (`wrdata`) for PySide6/PyQtGraph plotting
+-        - IEEE 1364 VCD file (`eprvcd`) of XSPICE digital event nodes for `sigrok-cli`
+-        """
+-        tmpdir = Path(tempfile.mkdtemp(prefix="pyvsm_ngspice_"))
+-        cir_file = tmpdir / "circuit.cir"
+-        vcd_file = tmpdir / "digital_trace.vcd" if vcd_digital_nodes else None
+-
+-        control_lines = [".control", "set filetype=ascii", "run"]
+-        if ascii_raw_out:
+-            control_lines.append(f"wrdata {ascii_raw_out.as_posix()} all")
+-        if vcd_digital_nodes and vcd_file:
+-            nodes_str = " ".join(vcd_digital_nodes)
+-            control_lines.append(f"eprvcd {nodes_str} > {vcd_file.as_posix()}")
+-        control_lines.extend(["quit", ".endc"])
+-
+-        full_deck = f"{spice_deck.strip()}\n\n" + "\n".join(control_lines) + "\n.end\n"
+-        cir_file.write_text(full_deck, encoding="utf-8")
+-
+-        proc = subprocess.run(
+-            [self.bin, "-b", str(cir_file)],
+-            capture_output=True,
+-            text=True,
+-            check=False,
+-        )
+-        log_output = proc.stdout + "\n" + proc.stderr
+-        return log_output, vcd_file
+-
+-    @staticmethod
+-    def build_741_amplifier_analyses() -> str:
+-        """
+-        Generates the SPICE3F5 / Ngspice deck for the Proteus Graph-Based Tutorial:
+-        - Single-supply op-amp with R1/R2 bias chain, 10mV Pulse Generator,
+-          Transient (.tran 1u 100u), Frequency (.ac dec 20 10 1Meg), DC Sweep, and Noise.
+-        """
+-        return """* Proteus VSM Graph-Based Tutorial Circuit (Single-Supply Amplifier)
+-VCC vcc 0 DC 5.0
+-VIN in_node 0 PULSE(0 10m 0 10n 10n 50u 100u) AC 1.0
+-C1 in_node pos_ip 1u
+-R1 vcc pos_ip 470k
+-R2 pos_ip 0 470k
+-R3 neg_ip 0 1k
+-R4 out neg_ip 9k
+-* Behavioral Op-Amp macro with single-pole rolloff and thermal noise
+-E_OPAMP out_int 0 pos_ip neg_ip 100k
+-R_OUT out_int out 75
+-C_DOM out 0 15n
+-.tran 0.5u 100u
+-"""
+-
+-# =====================================================================
+-# 2. SIGROK-CLI PROTOCOL DECODER BACKEND (Replaces I2C/SPI Analyzers)
+-# =====================================================================
+-
+-class SigrokProtocolAnalyzer:
+-    """
+-    Pipes VCD or CSV digital waveforms from the simulation directly into `sigrok-cli`
+-    to run `libsigrokdecode` protocol decoders (i2c, spi, uart, onewire, can, etc.).
+-    """
+-    def __init__(self, binary_path: Optional[str] = None):
+-        self.bin = binary_path or shutil.which("sigrok-cli")
+-
+-    def decode_i2c_from_vcd(
+-        self, vcd_path: Path, scl_channel: str = "SCL", sda_channel: str = "SDA"
+-    ) -> List[str]:
+-        """
+-        Invokes:
+-          sigrok-cli -i <vcd_path> -I vcd -P i2c:scl=<SCL>:sda=<SDA>
+-        and returns decoded I2C frames (Start, Address Read/Write, ACK/NACK, Data bytes, Stop).
+-        """
+-        if not self.bin:
+-            raise RuntimeError("sigrok-cli not found in PATH. Install via `sudo apt install sigrok-cli`.")
+-
+-        cmd = [
+-            self.bin,
+-            "-i", str(vcd_path),
+-            "-I", "vcd",
+-            "-P", f"i2c:scl={scl_channel}:sda={sda_channel}",
+-            "-A", "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write"
+-        ]
+-        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+-        if proc.returncode != 0 and proc.stderr.strip():
+-            return [f"[sigrok-cli error] {proc.stderr.strip()}"]
+-        return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+-
+-    @staticmethod
+-    def write_sample_i2c_vcd(vcd_path: Path, temp_celsius: int = 27) -> Path:
+-        """
+-        Writes a standard IEEE 1364 VCD file representing an MCP9800 I2C read transaction
+-        (Address 0x91 -> Data temp_celsius -> NACK -> Stop) so sigrok-cli can decode it immediately.
+-        """
+-        bits_addr = [int(b) for b in f"{0x91:08b}"]
+-        bits_data = [int(b) for b in f"{temp_celsius & 0xFF:08b}"]
+-
+-        vcd_lines = [
+-            "$timescale 1us $end",
+-            "$scope module logic $end",
+-            "$var wire 1 ! SCL $end",
+-            "$var wire 1 # SDA $end",
+-            "$upscope $end",
+-            "$enddefinitions $end",
+-            "#0", "1!", "1#",
+-            # Start condition: SDA goes low while SCL is high
+-            "#10", "0#", "#15", "0!",
+-        ]
+-        t = 20
+-        # Clock out 0x91 (Read Address) + ACK (0)
+-        for bit in bits_addr + [0]:
+-            vcd_lines.extend([f"#{t}", f"{bit}#", f"#{t+5}", "1!", f"#{t+15}", "0!"])
+-            t += 20
+-        # Clock out temperature byte + NACK (1)
+-        for bit in bits_data + [1]:
+-            vcd_lines.extend([f"#{t}", f"{bit}#", f"#{t+5}", "1!", f"#{t+15}", "0!"])
+-            t += 20
+-        # Stop condition: SDA rises while SCL is high
+-        vcd_lines.extend([f"#{t}", "0#", f"#{t+5}", "1!", f"#{t+10}", "1#", f"#{t+20}"])
+-        vcd_path.write_text("\n".join(vcd_lines) + "\n", encoding="utf-8")
+-        return vcd_path
+-
+-# =====================================================================
+-# 3. GDB-MI3 UNIVERSAL DEBUGGER BACKEND (Replaces VSM Studio Debugger)
+-# =====================================================================
+-
+-class GDBMIBackend:
+-    """
+-    Hardware-agnostic source/assembly debugger using `gdb-multiarch --interpreter=mi3`
+-    via `pygdbmi` (or raw subprocess MI3 pipe).
+-    Connects to any emulator offering a GDB stub:
+-      - simavr (`simavr -g`)
+-      - renode (`machine StartGdbServer 1234`)
+-      - qemu-system-arm / qemu-system-riscv32 (`-S -gdb tcp::1234`)
+-      - openocd / picsim
+-    """
+-    def __init__(self, elf_path: Path, remote_target: str = "localhost:1234"):
+-        self.elf_path = elf_path
+-        self.remote_target = remote_target
+-        self.gdb_bin = shutil.which("gdb-multiarch") or shutil.which("gdb")
+-        self.controller = None
+-
+-    def start_session(self) -> List[dict]:
+-        from pygdbmi.gdbcontroller import GdbController
+-        if not self.gdb_bin:
+-            raise RuntimeError("gdb / gdb-multiarch not found in PATH.")
+-        self.controller = GdbController(command=[self.gdb_bin, "--nx", "--quiet", "--interpreter=mi3"])
+-        resp = []
+-        resp.extend(self.controller.write(f"-file-exec-and-symbols {self.elf_path.as_posix()}"))
+-        resp.extend(self.controller.write(f"-target-select remote {self.remote_target}"))
+-        return resp
+-
+-    def set_breakpoint(self, location: str) -> List[dict]:
+-        """Set breakpoint by file:line (`main.c:45`) or symbol (`display_test`)."""
+-        return self.controller.write(f"-break-insert {location}")
+-
+-    def set_watchpoint(self, expression: str, mode: str = "write") -> List[dict]:
+-        """Set hardware/software watchpoint (`ADRESH == 1`, `PORTE`)."""
+-        flag = "-a" if mode == "access" else ("-r" if mode == "read" else "")
+-        return self.controller.write(f"-break-watch {flag} {expression}".strip())
+-
+-    def step_instruction(self, disassembly_level: bool = False) -> List[dict]:
+-        cmd = "-exec-step-instruction" if disassembly_level else "-exec-step"
+-        return self.controller.write(cmd)
+-
+-    def evaluate_watch_variable(self, var_name: str) -> str:
+-        resp = self.controller.write(f"-data-evaluate-expression {var_name}")
+-        for msg in resp:
+-            if msg.get("message") == "done" and msg.get("payload"):
+-                return msg["payload"].get("value", "N/A")
+-        return "N/A"
+-
+-    def disassemble_current_frame(self) -> List[dict]:
+-        """Returns mixed source + disassembly instructions around $pc (mode 4)."""
+-        return self.controller.write("-data-disassemble -s $pc -e \"$pc + 32\" -- 4")
+-
+-    def close(self) -> None:
+-        if self.controller:
+-            self.controller.exit()
+-
+-# =====================================================================
+-# 4. GPSIM CLI ADAPTER FOR MICROCHIP PIC (PIC10F / PIC16F / PIC18F)
+-# =====================================================================
+-
+-class GpsimPICRunner:
+-    """
+-    Drives the open-source `gpsim` CLI for Microchip PIC microcontrollers
+-    (e.g. PIC10F200, PIC16F84A, PIC16F1937, PIC18F452) using `.cod` or `.hex` files.
+-    """
+-    def __init__(self, processor: str = "p16f84", cod_or_hex: Optional[Path] = None):
+-        self.bin = shutil.which("gpsim")
+-        self.processor = processor
+-        self.cod_or_hex = cod_or_hex
+-        self.proc: Optional[subprocess.Popen] = None
+-
+-    def start_interactive(self) -> None:
+-        if not self.bin:
+-            raise RuntimeError("gpsim CLI not found. Install via `sudo apt install gpsim`.")
+-        cmd = [self.bin, "-i"]  # -i: CLI only mode (no GTK GUI)
+-        if self.cod_or_hex:
+-            if self.cod_or_hex.suffix.lower() == ".cod":
+-                cmd.extend(["-s", str(self.cod_or_hex)])
+-            else:
+-                cmd.extend(["-p", self.processor, str(self.cod_or_hex)])
+-        self.proc = subprocess.Popen(
+-            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
+-        )
+-
+-    def send_cmd(self, command: str) -> None:
+-        if self.proc and self.proc.stdin:
+-            self.proc.stdin.write(command.strip() + "\n")
+-            self.proc.stdin.flush()
+-
+-# =====================================================================
+-# SELF-TEST / CLI VERIFICATION DEMO
+-# =====================================================================
+-
+-if __name__ == "__main__":
+-    status = FlossToolchainStatus()
+-    print("=== PyVSM FLOSS Backend Toolchain Discovery ===")
+-    for tool, path in status.summary().items():
+-        print(f"  {tool:<12} : {path}")
+-
+-    # 1. Test sigrok-cli I2C Protocol Decoding if installed
+-    if status.sigrok_cli:
+-        print("\n=== Running sigrok-cli I2C Protocol Decoder on MCP9800 VCD Trace ===")
+-        tmp_vcd = Path(tempfile.gettempdir()) / "mcp9800_test.vcd"
+-        SigrokProtocolAnalyzer.write_sample_i2c_vcd(tmp_vcd, temp_celsius=27)
+-        analyzer = SigrokProtocolAnalyzer(status.sigrok_cli)
+-        decoded_lines = analyzer.decode_i2c_from_vcd(tmp_vcd, scl_channel="SCL", sda_channel="SDA")
+-        for line in decoded_lines[:12]:
+-            print(" ", line)
+-
+-    # 2. Test ngspice Transient Simulation if installed
+-    if status.ngspice:
+-        print("\n=== Running ngspice Transient Analysis on Amplifier Netlist ===")
+-        ng = NgspiceCLIRunner(status.ngspice)
+-        raw_out = Path(tempfile.gettempdir()) / "amp_tran.txt"
+-        deck = NgspiceCLIRunner.build_741_amplifier_analyses()
+-        log, _ = ng.run_netlist_and_export(deck, ascii_raw_out=raw_out)
+-        print(f"  Ngspice completed. Output file exists: {raw_out.exists()} ({raw_out})")
++#!/usr/bin/env python3
++"""
++vsm_floss_backend.py
++Hardware-Agnostic FLOSS CLI Backend Orchestrator for a Proteus VSM Replica.
++Wraps:
++  1. ngspice CLI / libngspice (SPICE3F5 + XSPICE Transient, AC, DC Sweep, Noise, VCD export)
++  2. sigrok-cli (libsigrokdecode protocol decoding for I2C, SPI, UART from VCD traces)
++  3. gdb-multiarch --interpreter=mi3 via pygdbmi (ELF/DWARF source debugging, breakpoints, watchpoints)
++  4. gpsim CLI (Microchip PIC .hex/.cod cycle-accurate simulation)
++"""
++
++import os
++import re
++import shutil
++import subprocess
++import tempfile
++from dataclasses import dataclass
++from pathlib import Path
++from typing import Dict, List, Optional, Tuple
++
++# =====================================================================
++# 0. CLI TOOL DISCOVERY
++# =====================================================================
++
++@dataclass
++class FlossToolchainStatus:
++    ngspice: Optional[str] = shutil.which("ngspice")
++    sigrok_cli: Optional[str] = shutil.which("sigrok-cli")
++    gdb: Optional[str] = shutil.which("gdb-multiarch") or shutil.which("gdb")
++    gpsim: Optional[str] = shutil.which("gpsim")
++    simavr: Optional[str] = shutil.which("simavr") or shutil.which("run_avr")
++    renode: Optional[str] = shutil.which("renode")
++    kicad_cli: Optional[str] = shutil.which("kicad-cli")
++
++    def summary(self) -> Dict[str, str]:
++        return {
++            k: (v if v else "NOT FOUND (Install via apt/winget/choco)")
++            for k, v in self.__dict__.items()
++        }
++
++# =====================================================================
++# 1. NGSPICE CLI BACKEND (Replaces PROSPICE)
++# =====================================================================
++
++class NgspiceCLIRunner:
++    """
++    Drives `ngspice -b` (batch) or `ngspice -p` (interactive pipe) to execute:
++    - Mixed-mode XSPICE transient simulations (.tran) with digital VCD export (eprvcd)
++    - Frequency / Bode analysis (.ac)
++    - Swept Variable analysis (.dc)
++    - Thermal Noise analysis (.noise)
++    """
++    def __init__(self, binary_path: Optional[str] = None):
++        self.bin = binary_path or shutil.which("ngspice")
++        if not self.bin:
++            raise RuntimeError("ngspice CLI not found in PATH. Install via `sudo apt install ngspice`.")
++
++    def run_netlist_and_export(
++        self,
++        spice_deck: str,
++        ascii_raw_out: Optional[Path] = None,
++        vcd_digital_nodes: Optional[List[str]] = None,
++    ) -> Tuple[str, Optional[Path]]:
++        """
++        Executes an Ngspice netlist and optionally exports:
++        - ASCII tabular waveform data (`wrdata`) for PySide6/PyQtGraph plotting
++        - IEEE 1364 VCD file (`eprvcd`) of XSPICE digital event nodes for `sigrok-cli`
++        """
++        tmpdir = Path(tempfile.mkdtemp(prefix="pyvsm_ngspice_"))
++        cir_file = tmpdir / "circuit.cir"
++        vcd_file = tmpdir / "digital_trace.vcd" if vcd_digital_nodes else None
++
++        control_lines = [".control", "set filetype=ascii", "run"]
++        if ascii_raw_out:
++            control_lines.append(f"wrdata {ascii_raw_out.as_posix()} all")
++        if vcd_digital_nodes and vcd_file:
++            nodes_str = " ".join(vcd_digital_nodes)
++            control_lines.append(f"eprvcd {nodes_str} > {vcd_file.as_posix()}")
++        control_lines.extend(["quit", ".endc"])
++
++        full_deck = f"{spice_deck.strip()}\n\n" + "\n".join(control_lines) + "\n.end\n"
++        cir_file.write_text(full_deck, encoding="utf-8")
++
++        proc = subprocess.run(
++            [self.bin, "-b", str(cir_file)],
++            capture_output=True,
++            text=True,
++            check=False,
++        )
++        log_output = proc.stdout + "\n" + proc.stderr
++        return log_output, vcd_file
++
++    @staticmethod
++    def build_741_amplifier_analyses() -> str:
++        """
++        Generates the SPICE3F5 / Ngspice deck for the Proteus Graph-Based Tutorial:
++        - Single-supply op-amp with R1/R2 bias chain, 10mV Pulse Generator,
++          Transient (.tran 1u 100u), Frequency (.ac dec 20 10 1Meg), DC Sweep, and Noise.
++        """
++        return """* Proteus VSM Graph-Based Tutorial Circuit (Single-Supply Amplifier)
++VCC vcc 0 DC 5.0
++VIN in_node 0 PULSE(0 10m 0 10n 10n 50u 100u) AC 1.0
++C1 in_node pos_ip 1u
++R1 vcc pos_ip 470k
++R2 pos_ip 0 470k
++R3 neg_ip 0 1k
++R4 out neg_ip 9k
++* Behavioral Op-Amp macro with single-pole rolloff and thermal noise
++E_OPAMP out_int 0 pos_ip neg_ip 100k
++R_OUT out_int out 75
++C_DOM out 0 15n
++.tran 0.5u 100u
++"""
++
++# =====================================================================
++# 2. SIGROK-CLI PROTOCOL DECODER BACKEND (Replaces I2C/SPI Analyzers)
++# =====================================================================
++
++class SigrokProtocolAnalyzer:
++    """
++    Pipes VCD or CSV digital waveforms from the simulation directly into `sigrok-cli`
++    to run `libsigrokdecode` protocol decoders (i2c, spi, uart, onewire, can, etc.).
++    """
++    def __init__(self, binary_path: Optional[str] = None):
++        self.bin = binary_path or shutil.which("sigrok-cli")
++
++    def decode_i2c_from_vcd(
++        self, vcd_path: Path, scl_channel: str = "SCL", sda_channel: str = "SDA"
++    ) -> List[str]:
++        """
++        Invokes:
++          sigrok-cli -i <vcd_path> -I vcd -P i2c:scl=<SCL>:sda=<SDA>
++        and returns decoded I2C frames (Start, Address Read/Write, ACK/NACK, Data bytes, Stop).
++        """
++        if not self.bin:
++            raise RuntimeError("sigrok-cli not found in PATH. Install via `sudo apt install sigrok-cli`.")
++
++        cmd = [
++            self.bin,
++            "-i", str(vcd_path),
++            "-I", "vcd",
++            "-P", f"i2c:scl={scl_channel}:sda={sda_channel}",
++            "-A", "i2c=start:repeat-start:stop:ack:nack:address-read:address-write:data-read:data-write"
++        ]
++        proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
++        if proc.returncode != 0 and proc.stderr.strip():
++            return [f"[sigrok-cli error] {proc.stderr.strip()}"]
++        return [line.strip() for line in proc.stdout.splitlines() if line.strip()]
++
++    @staticmethod
++    def write_sample_i2c_vcd(vcd_path: Path, temp_celsius: int = 27) -> Path:
++        """
++        Writes a standard IEEE 1364 VCD file representing an MCP9800 I2C read transaction
++        (Address 0x91 -> Data temp_celsius -> NACK -> Stop) so sigrok-cli can decode it immediately.
++        """
++        bits_addr = [int(b) for b in f"{0x91:08b}"]
++        bits_data = [int(b) for b in f"{temp_celsius & 0xFF:08b}"]
++
++        vcd_lines = [
++            "$timescale 1us $end",
++            "$scope module logic $end",
++            "$var wire 1 ! SCL $end",
++            "$var wire 1 # SDA $end",
++            "$upscope $end",
++            "$enddefinitions $end",
++            "#0", "1!", "1#",
++            # Start condition: SDA goes low while SCL is high
++            "#10", "0#", "#15", "0!",
++        ]
++        t = 20
++        # Clock out 0x91 (Read Address) + ACK (0)
++        for bit in bits_addr + [0]:
++            vcd_lines.extend([f"#{t}", f"{bit}#", f"#{t+5}", "1!", f"#{t+15}", "0!"])
++            t += 20
++        # Clock out temperature byte + NACK (1)
++        for bit in bits_data + [1]:
++            vcd_lines.extend([f"#{t}", f"{bit}#", f"#{t+5}", "1!", f"#{t+15}", "0!"])
++            t += 20
++        # Stop condition: SDA rises while SCL is high
++        vcd_lines.extend([f"#{t}", "0#", f"#{t+5}", "1!", f"#{t+10}", "1#", f"#{t+20}"])
++        vcd_path.write_text("\n".join(vcd_lines) + "\n", encoding="utf-8")
++        return vcd_path
++
++# =====================================================================
++# 3. GDB-MI3 UNIVERSAL DEBUGGER BACKEND (Replaces VSM Studio Debugger)
++# =====================================================================
++
++class GDBMIBackend:
++    """
++    Hardware-agnostic source/assembly debugger using `gdb-multiarch --interpreter=mi3`
++    via `pygdbmi` (or raw subprocess MI3 pipe).
++    Connects to any emulator offering a GDB stub:
++      - simavr (`simavr -g`)
++      - renode (`machine StartGdbServer 1234`)
++      - qemu-system-arm / qemu-system-riscv32 (`-S -gdb tcp::1234`)
++      - openocd / picsim
++    """
++    def __init__(self, elf_path: Path, remote_target: str = "localhost:1234"):
++        self.elf_path = elf_path
++        self.remote_target = remote_target
++        self.gdb_bin = shutil.which("gdb-multiarch") or shutil.which("gdb")
++        self.controller = None
++
++    def start_session(self) -> List[dict]:
++        from pygdbmi.gdbcontroller import GdbController
++        if not self.gdb_bin:
++            raise RuntimeError("gdb / gdb-multiarch not found in PATH.")
++        self.controller = GdbController(command=[self.gdb_bin, "--nx", "--quiet", "--interpreter=mi3"])
++        resp = []
++        resp.extend(self.controller.write(f"-file-exec-and-symbols {self.elf_path.as_posix()}"))
++        resp.extend(self.controller.write(f"-target-select remote {self.remote_target}"))
++        return resp
++
++    def set_breakpoint(self, location: str) -> List[dict]:
++        """Set breakpoint by file:line (`main.c:45`) or symbol (`display_test`)."""
++        return self.controller.write(f"-break-insert {location}")
++
++    def set_watchpoint(self, expression: str, mode: str = "write") -> List[dict]:
++        """Set hardware/software watchpoint (`ADRESH == 1`, `PORTE`)."""
++        flag = "-a" if mode == "access" else ("-r" if mode == "read" else "")
++        return self.controller.write(f"-break-watch {flag} {expression}".strip())
++
++    def step_instruction(self, disassembly_level: bool = False) -> List[dict]:
++        cmd = "-exec-step-instruction" if disassembly_level else "-exec-step"
++        return self.controller.write(cmd)
++
++    def evaluate_watch_variable(self, var_name: str) -> str:
++        resp = self.controller.write(f"-data-evaluate-expression {var_name}")
++        for msg in resp:
++            if msg.get("message") == "done" and msg.get("payload"):
++                return msg["payload"].get("value", "N/A")
++        return "N/A"
++
++    def disassemble_current_frame(self) -> List[dict]:
++        """Returns mixed source + disassembly instructions around $pc (mode 4)."""
++        return self.controller.write("-data-disassemble -s $pc -e \"$pc + 32\" -- 4")
++
++    def close(self) -> None:
++        if self.controller:
++            self.controller.exit()
++
++# =====================================================================
++# 4. GPSIM CLI ADAPTER FOR MICROCHIP PIC (PIC10F / PIC16F / PIC18F)
++# =====================================================================
++
++class GpsimPICRunner:
++    """
++    Drives the open-source `gpsim` CLI for Microchip PIC microcontrollers
++    (e.g. PIC10F200, PIC16F84A, PIC16F1937, PIC18F452) using `.cod` or `.hex` files.
++    """
++    def __init__(self, processor: str = "p16f84", cod_or_hex: Optional[Path] = None):
++        self.bin = shutil.which("gpsim")
++        self.processor = processor
++        self.cod_or_hex = cod_or_hex
++        self.proc: Optional[subprocess.Popen] = None
++
++    def start_interactive(self) -> None:
++        if not self.bin:
++            raise RuntimeError("gpsim CLI not found. Install via `sudo apt install gpsim`.")
++        cmd = [self.bin, "-i"]  # -i: CLI only mode (no GTK GUI)
++        if self.cod_or_hex:
++            if self.cod_or_hex.suffix.lower() == ".cod":
++                cmd.extend(["-s", str(self.cod_or_hex)])
++            else:
++                cmd.extend(["-p", self.processor, str(self.cod_or_hex)])
++        self.proc = subprocess.Popen(
++            cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1
++        )
++
++    def send_cmd(self, command: str) -> None:
++        if self.proc and self.proc.stdin:
++            self.proc.stdin.write(command.strip() + "\n")
++            self.proc.stdin.flush()
++
++# =====================================================================
++# SELF-TEST / CLI VERIFICATION DEMO
++# =====================================================================
++
++if __name__ == "__main__":
++    status = FlossToolchainStatus()
++    print("=== PyVSM FLOSS Backend Toolchain Discovery ===")
++    for tool, path in status.summary().items():
++        print(f"  {tool:<12} : {path}")
++
++    # 1. Test sigrok-cli I2C Protocol Decoding if installed
++    if status.sigrok_cli:
++        print("\n=== Running sigrok-cli I2C Protocol Decoder on MCP9800 VCD Trace ===")
++        tmp_vcd = Path(tempfile.gettempdir()) / "mcp9800_test.vcd"
++        SigrokProtocolAnalyzer.write_sample_i2c_vcd(tmp_vcd, temp_celsius=27)
++        analyzer = SigrokProtocolAnalyzer(status.sigrok_cli)
++        decoded_lines = analyzer.decode_i2c_from_vcd(tmp_vcd, scl_channel="SCL", sda_channel="SDA")
++        for line in decoded_lines[:12]:
++            print(" ", line)
++
++    # 2. Test ngspice Transient Simulation if installed
++    if status.ngspice:
++        print("\n=== Running ngspice Transient Analysis on Amplifier Netlist ===")
++        ng = NgspiceCLIRunner(status.ngspice)
++        raw_out = Path(tempfile.gettempdir()) / "amp_tran.txt"
++        deck = NgspiceCLIRunner.build_741_amplifier_analyses()
++        log, _ = ng.run_netlist_and_export(deck, ascii_raw_out=raw_out)
++        print(f"  Ngspice completed. Output file exists: {raw_out.exists()} ({raw_out})")

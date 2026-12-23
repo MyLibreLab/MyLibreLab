@@ -46,7 +46,7 @@ The existing Firmata and RS232 elements stay as they are. They save the position
 
 ### 4. Threads
 
-Network and serial traffic run in a worker. The element exchanges values with it in `processClock`, i.e. in the thread of the VM. The worker never touches the event list.
+Network and serial traffic run in a worker. The element exchanges values with it in `processClock`, i.e. in the thread of the VM. The worker never touches the event list. The element publishes new values only when the diagram has worked through the last ones, at the latest after 100 ms. Before, a diagram slower than the simulation worked through a growing queue of old values: the reaction took half a second, and a position controller oscillated.
 
 ### 5. The simulator is a child process
 
@@ -163,7 +163,7 @@ The open standards are at the outer edges: Modelica (`*.mo`), FMU and URDF can b
 
 **Safety.** A machine with drives always has the input `enable` and the outputs `drives_on` and `fault`.
 
-- The drives are off after the start. They are switched on when `enable` *changes* from false to true. An emergency stop is `enable` = false.
+- The drives are off after the start. They are switched on when `enable` *changes* from false to true, and both must come from the same client. Otherwise a controller which sends true all the time would undo the emergency stop in FreeCAD's window. An emergency stop is `enable` = false.
 - The drives are switched off if a client which has written a value closes its connection, or sends nothing for the time `watchdog_s` (1 s). The element also stops sending if the diagram itself hangs.
 - After that they stay off, even if the client connects again and sends `enable` = true as before. Someone must switch off and on again, as an emergency stop of a real machine requires.
 - A drive without power coasts, brakes by its short-circuited winding, or is held by a brake, as chosen in FreeCAD. End stops are part of the mechanics. Set points outside of the limits of a joint are limited.
@@ -173,7 +173,7 @@ This makes the twin behave like a safe machine. It is not a safety function for 
 
 **Errors.** Mistakes in the model are reported in FreeCAD with the name of the part. If the solver fails, the drives go off, the state is `failed`, and `status` has the reason; `reset` starts again. Each machine file has a fingerprint of its model. The element says so if the machine has changed since its signals were read, and FreeCAD says so if a machine file is older than the assembly.
 
-**Proposed additions to Board Link.** Both are optional keys of the description, so that old clients and servers work as before. They are announced in `capabilities`. The patch for the specification with conformance cases is `docs/board-link-additions.patch`.
+**Proposed additions to Board Link.** Both are optional keys of the description, so that old clients and servers work as before. They are announced in `capabilities`. The patch for the specification with conformance cases is [board-link-additions.patch](board-link-additions.patch); PyVSM passes its own protocol tests with it, and the server of a mechanism passes the new cases.
 
 | Capability | Addition |
 |---|---|
