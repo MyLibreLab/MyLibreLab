@@ -1,0 +1,16 @@
+{"schema": 1, "generator": "pyvsm", "components": [
+  {"ref": "U1", "kind": "ATMEGA328P", "grid_pos": [40, 24], "rotation_deg": 0, "params": {"firmware": "program/program.hex", "clock_hz": "16e6"}},
+  {"ref": "VCC", "kind": "V_SOURCE", "grid_pos": [-6, -4], "rotation_deg": 0, "params": {"dc": "5", "waveform": "DC"}},
+  {"ref": "GND1", "kind": "GND", "grid_pos": [-6, 0], "rotation_deg": 0, "params": {}},
+  {"ref": "GND2", "kind": "GND", "grid_pos": [30, 14], "rotation_deg": 0, "params": {}},
+  {"ref": "POSITION", "kind": "V_SOURCE", "grid_pos": [20, 34], "rotation_deg": 0, "params": {"dc": "2.5", "waveform": "DC"}},
+  {"ref": "GND3", "kind": "GND", "grid_pos": [20, 38], "rotation_deg": 0, "params": {}},
+  {"ref": "TARGET", "kind": "V_SOURCE", "grid_pos": [28, 36], "rotation_deg": 0, "params": {"dc": "2.5", "waveform": "DC"}},
+  {"ref": "GND4", "kind": "GND", "grid_pos": [28, 40], "rotation_deg": 0, "params": {}}],
+ "wires": [
+  {"wire_id": "W1", "start": [-6, -2], "end": [-6, 0]}, {"wire_id": "W2", "start": [-6, -6], "end": [32, -6]},
+  {"wire_id": "W3", "start": [32, -6], "end": [32, 12]}, {"wire_id": "W4", "start": [32, 12], "end": [36, 12]},
+  {"wire_id": "W5", "start": [36, 14], "end": [30, 14]},
+  {"wire_id": "W6", "start": [20, 32], "end": [36, 32]}, {"wire_id": "W7", "start": [20, 36], "end": [20, 38]},
+  {"wire_id": "W8", "start": [28, 34], "end": [36, 34]}, {"wire_id": "W9", "start": [28, 38], "end": [28, 40]}],
+ "probes": [], "current_probes": [], "simulation": {}, "wire_counter": 9}
