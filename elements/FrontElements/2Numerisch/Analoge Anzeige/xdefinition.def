@@ -1,6 +1,6 @@
 ISDIRECTORY  = FALSE
 CAPTION      = Analoge Anzeige
-CAPTION_EN= Analog Display
+CAPTION_EN= Analog Display (old)
 CAPTION_ES= Display Analógico
 Jar          = bin/AnalogAnzeige.jar
 ClassCircuit = AnalogAnzeige

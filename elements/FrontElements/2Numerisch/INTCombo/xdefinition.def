@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= ComboBox (INT)
-CAPTION_EN= ComboBox (INT)
+CAPTION_EN= ComboBox (INT, old)
 CAPTION_ES= Entrada (numérica)
 Jar = INTCombo
 ClassCircuit = INTCombo
