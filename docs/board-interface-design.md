@@ -1,6 +1,6 @@
-# Boards in MyLibreLab: design of the PyVSM integration
+# Boards in MyLibreLab: design of the simulator integration
 
-Goal: develop a front panel for a microcontroller board, and control or program that board from a diagram, against the board simulated by [PyVSM](https://github.com/Foadsf/pyvsm) first and against the real board later, by changing only the connection.
+Goal: develop a front panel for a microcontroller board, and control or program that board from a diagram, against the board simulated by [PyVSM](https://github.com/Foadsf/pyvsm) or [SimulIDE](https://simulide.com) first and against the real board later, by changing only the connection.
 
 ## Starting point
 
@@ -33,7 +33,7 @@ A *board* (for example `arduino-uno.json`) names the pins of a board and says wh
 
 | Connection | Meaning |
 |---|---|
-| `simulator` | start PyVSM with the plant file, use Board Link |
+| `simulator` | start the simulator of the plant file: PyVSM with Board Link, or SimulIDE (decision 7) |
 | `simulator:firmata` | the same simulator, Firmata over the simulated UART |
 | `simulator:uart` | the same simulator, the lines of the firmware over the simulated UART |
 | `link://host:port` | a running PyVSM |
@@ -62,8 +62,55 @@ Interpreting the diagram on the board was rejected: it needs a runtime for each 
 
 Flashing always asks for the port and a confirmation. Nothing is preselected.
 
+### 7. SimulIDE is a second simulator of the same element
+
+A circuit of SimulIDE (`*.sim1`, `*.sim2`) as the plant selects SimulIDE. Panel, diagram, `plant.link.json` and the created program stay the same. The class `SimulatedBoard` is what both simulators have in common: signals, a UART as a stream of bytes, and an end.
+
+These versions were examined, from the sources and the running programs:
+
+| | 1.1.0-SR2 (stable, 12 March 2026) | 2.0.0 R261223 ("unstable", "stable enough to be used daily") |
+|---|---|---|
+| Licence | GPL-3.0 | AGPL-3.0 |
+| Start with a running circuit | no, someone must click on the power button | `simulide -test <folder>` |
+| Network in scripted parts | no. The part *Esp01* can send but never receives | TCP client |
+| Own parts | in the folder `data` next to the circuit | the same |
+| Builds | Windows, Linux | Windows, Linux |
+
+The repository `SimulIDE/SimulIDE` on GitHub is a fork which stopped at 0.4.13 in 2021. The development is in `Arcachofo/SimulIDE-dev`.
+
+| Way to connect | Signals of the circuit | Installation | Maintenance | Result |
+|---|---|---|---|---|
+| Virtual serial ports and the part *Serial Port* | UART only | a driver with administrator rights on Windows, a helper program on Linux and macOS | none | documented for SimulIDE 1.1 and other programs, not used |
+| TCP server in SimulIDE | | | | does not exist |
+| Part *Esp01* as a network connection | UART only, one direction | none | none | does not work, see above |
+| Scripted part with a TCP client | everything: pins, voltages, PWM, UART, switches, properties of parts | none | one script of about 350 lines | **chosen** |
+| Change SimulIDE | everything | a build of our own for each platform | permanent, and AGPL-3.0 | rejected |
+
+The unmodified release is used. MyLibreLab writes a copy of the circuit to a temporary folder and adds the scripted part, tunnels to the measured pins, and links to the operated parts. The circuit of the user is never changed. The script connects to a port on 127.0.0.1 and proves itself with a random token, so another program on the computer cannot take its place.
+
+Consequences:
+
+- *Values are exchanged once per picture* (50 ms), because SimulIDE is written so that a script may use the network only while the simulation waits. PWM is measured in the script from the edges, so its value is exact.
+- *The simulated time cannot be stopped or stepped.* `run` is reported as not available. `reset` pulls the reset pin.
+- *A push button becomes a switch in the copy*, because SimulIDE cannot hold a push button from outside.
+- *SimulIDE survives a crash of MyLibreLab.* There is no option like the end of the standard input of PyVSM. In all other cases MyLibreLab ends the process which it started and deletes the copy.
+
+Two defects of R261223 needed a way around:
+
+- `asCContext::executeJit0` starts the functions `voltChanged`, `runEvent`, `runStep` and `extClock` of a script without clearing their local object variables. A script which uses an array there releases a random address, and SimulIDE crashes. In the bridge these functions only call another function, whose variables are cleared as usual.
+- `UartRx::byteReceived` accepts three bytes for a buffer of two, and the third overwrites its counter. The receiver does not work after that. The bridge sends a byte only while the board sends nothing. With `UART_Panel` 546 of 546 commands arrived this way, and 1 of 47 without it. The public repository has already corrected this function.
+
+These earlier decisions were changed:
+
+| Before | Now | Reason |
+|---|---|---|
+| "PyVSM" is the only simulator, the property of the element is named after it | the property is named *Simulator*. Its place in the saved file is the same. | it chooses a folder of either program |
+| Every simulator speaks Board Link | Board Link stays the interface for PyVSM and other servers. SimulIDE has a small protocol of its own between MyLibreLab and the script. | AngelScript in SimulIDE has no JSON, and TCP carries text only |
+| The simulator describes itself | with SimulIDE, MyLibreLab reads the circuit file. The rules of `plant.link.json` are the same. | the signals must be known without starting SimulIDE |
+| Virtual serial ports are not used | still so, but `uart://` and `firmata://` now accept them on Linux | users of other programs need them |
+
 ## What this is not
 
-The firmware is the real binary and the circuit is solved by ngspice, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with PyVSM and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.
+The firmware is the real binary and the circuit is solved by ngspice or SimulIDE, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with a simulator and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.
 
-GPIO, ADC and circuit exchange values once per step (10 ms by default). Effects within a step, such as the ripple of a filtered PWM signal, are not simulated; the circuit sees the mean value of the PWM output.
+With PyVSM, GPIO, ADC and circuit exchange values once per step (10 ms by default). Effects within a step, such as the ripple of a filtered PWM signal, are not simulated; the circuit sees the mean value of the PWM output.

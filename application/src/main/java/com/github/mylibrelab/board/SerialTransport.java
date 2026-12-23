@@ -21,6 +21,8 @@
 package com.github.mylibrelab.board;
 
 import java.io.IOException;
+import java.nio.file.InvalidPathException;
+import java.nio.file.Path;
 
 import jssc.SerialPort;
 import jssc.SerialPortException;
@@ -36,12 +38,25 @@ final class SerialTransport implements Transport {
         port = new SerialPort(name);
         try {
             port.openPort();
-            if (!port.setParams(baud, SerialPort.DATABITS_8, SerialPort.STOPBITS_1, SerialPort.PARITY_NONE)) {
+            if (!port.setParams(baud, SerialPort.DATABITS_8, SerialPort.STOPBITS_1, SerialPort.PARITY_NONE)
+                    && !isVirtual(name)) {
                 port.closePort();
                 throw new IOException("The port " + name + " doesn't support " + baud + " baud");
             }
         } catch (SerialPortException e) {
             throw new IOException("The port " + name + " can't be used: " + e.getExceptionType(), e);
+        }
+    }
+
+    /**
+     * Returns true for a pseudo terminal of Linux or macOS, for example one side of {@code socat}. It
+     * has no baud rate and no control lines, therefore jSSC reports an error after setting it up.
+     */
+    private static boolean isVirtual(final String name) {
+        try {
+            return Path.of(name).toRealPath().toString().matches("/dev/(pts/\\d+|ttys\\d+)");
+        } catch (IOException | InvalidPathException e) {
+            return false;
         }
     }
 

@@ -37,11 +37,11 @@ public final class BoardSettings {
 
     /** The connection, see {@link BoardAddress}. */
     public String connection = "simulator";
-    /** The schematic of PyVSM, relative to the folder of the diagram if possible. */
+    /** The schematic of PyVSM or SimulIDE, relative to the folder of the diagram if possible. */
     public String plant = "";
     /** A HEX or ELF file to simulate instead of the one in the schematic, or empty. */
     public String firmware = "";
-    /** The folder or program of PyVSM, or empty to search for it. */
+    /** The folder or program of the simulator, or empty to search for it. */
     public String pyvsm = "";
     /** The pins for Firmata and for programs created from the diagram. */
     public String pins = "";
@@ -117,6 +117,9 @@ public final class BoardSettings {
             }
             // The lines of the firmware are part of the description sent by the simulator.
             used.connection = "simulator";
+        }
+        if (address.isSimulator() && !used.usesPins() && SimulideCircuit.isCircuit(resolve(plant))) {
+            return Simulide.readDescription(resolve(plant), pyvsm);
         }
         try (BoardConnector connector = used.createConnector(); BoardConnection board = connector.open(progress)) {
             return board.getDescription();

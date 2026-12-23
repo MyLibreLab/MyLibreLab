@@ -29,7 +29,8 @@ import java.util.regex.Pattern;
  * Where a board is and which protocol it speaks.
  *
  * <p>
- * {@code simulator}, {@code simulator:firmata} and {@code simulator:uart} start PyVSM.
+ * {@code simulator}, {@code simulator:firmata} and {@code simulator:uart} start PyVSM or
+ * SimulIDE, depending on the plant.
  * {@code link://host:port} is a running PyVSM. {@code firmata://COM5?baud=57600} and
  * {@code uart://COM5?baud=38400} are real boards; {@code host:port} instead of a serial port is a
  * network connection.
@@ -107,7 +108,7 @@ public final class BoardAddress {
     }
 
     /**
-     * Returns true if PyVSM must be started for this address.
+     * Returns true if a simulator must be started for this address.
      */
     public boolean isSimulator() {
         return target.isEmpty();

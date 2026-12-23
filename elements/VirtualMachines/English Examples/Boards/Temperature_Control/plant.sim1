@@ -1,0 +1,67 @@
+<circuit version="" rev="2208" stepSize="1000000" stepsPS="1000000" NLsteps="100000" reaStep="10000000" animate="0" >
+
+<item itemtype="Subcircuit" CircId="Uno-1" mainComp="false" Show_id="false" Show_Val="true" Pos="0,0" rotation="0" hflip="1" vflip="1" label="Arduino Uno" Logic_Symbol="false" >
+<mainCompProps MainCompId="mega328-109" Frequency="16 MHz" Program="firmware/StandardFirmata.hex" Auto_Load="false" saveEepr="true" />
+</item>
+
+<item itemtype="Resistor" CircId="Resistor-2" mainComp="false" Show_id="false" Show_Val="true" Pos="-72,96" rotation="0" hflip="1" vflip="1" label="R_HEAT" Resistance="10 kΩ" ShowProp="Resistance" />
+
+<item itemtype="Node" CircId="Node-3" mainComp="false" Show_id="false" Show_Val="true" Pos="-136,96" rotation="0" hflip="1" vflip="1" label="Node-3" />
+
+<item itemtype="Node" CircId="Node-4" mainComp="false" Show_id="false" Show_Val="true" Pos="-136,184" rotation="0" hflip="1" vflip="1" label="Node-4" />
+
+<item itemtype="Node" CircId="Node-5" mainComp="false" Show_id="false" Show_Val="true" Pos="-136,256" rotation="0" hflip="1" vflip="1" label="Node-5" />
+
+<item itemtype="Node" CircId="Node-6" mainComp="false" Show_id="false" Show_Val="true" Pos="-184,96" rotation="0" hflip="1" vflip="1" label="Node-6" />
+
+<item itemtype="Capacitor" CircId="Capacitor-7" mainComp="false" Show_id="false" Show_Val="true" Pos="-240,96" rotation="0" hflip="1" vflip="1" label="C_HEAT" Capacitance="300 µF" ShowProp="Capacitance" />
+
+<item itemtype="Ground" CircId="Ground-8" mainComp="false" Show_id="false" Show_Val="true" Pos="-288,128" rotation="0" hflip="1" vflip="1" label="Ground-8" />
+
+<item itemtype="Resistor" CircId="Resistor-9" mainComp="false" Show_id="false" Show_Val="true" Pos="-208,184" rotation="0" hflip="1" vflip="1" label="R_LOSS" Resistance="5 kΩ" ShowProp="Resistance" />
+
+<item itemtype="Rail" CircId="Rail-10" mainComp="false" Show_Val="true" Pos="-296,184" rotation="0" hflip="1" vflip="1" label="ROOM 1 V" Show_id="true" Voltage="1 V" />
+
+<item itemtype="Resistor" CircId="Resistor-11" mainComp="false" Show_id="false" Show_Val="true" Pos="-208,256" rotation="0" hflip="1" vflip="1" label="R_WINDOW" Resistance="10 kΩ" ShowProp="Resistance" />
+
+<item itemtype="Switch" CircId="Switch-12" mainComp="false" Show_Val="true" Pos="-272,256" rotation="0" hflip="1" vflip="1" label="WINDOW" Show_id="true" />
+
+<item itemtype="Ground" CircId="Ground-13" mainComp="false" Show_id="false" Show_Val="true" Pos="-320,296" rotation="0" hflip="1" vflip="1" label="Ground-13" />
+
+<item itemtype="Probe" CircId="Probe-14" mainComp="false" Show_Val="true" Pos="-64,312" rotation="0" hflip="1" vflip="1" label="TEMP" Show_id="true" ShowVolt="true" />
+
+<item itemtype="Tunnel" CircId="Tunnel-15" mainComp="false" Show_id="false" Show_Val="true" Pos="-184,40" rotation="90" hflip="1" vflip="1" label="Tunnel-15" Name="TEMPERATURE" />
+
+<item itemtype="Tunnel" CircId="Tunnel-16" mainComp="false" Show_id="false" Show_Val="true" Pos="216,56" rotation="0" hflip="-1" vflip="1" label="Tunnel-16" Name="TEMPERATURE" Rotated="true" />
+
+<item itemtype="Connector" uid="Connector-1" startpinid="Uno-1-9" endpinid="Resistor-2-rPin" pointList="8,96,-56,96" />
+
+<item itemtype="Connector" uid="Connector-2" startpinid="Resistor-2-lPin" endpinid="Node-3-0" pointList="-88,96,-136,96" />
+
+<item itemtype="Connector" uid="Connector-3" startpinid="Node-3-1" endpinid="Node-4-0" pointList="-136,96,-136,184" />
+
+<item itemtype="Connector" uid="Connector-4" startpinid="Node-4-1" endpinid="Node-5-0" pointList="-136,184,-136,256" />
+
+<item itemtype="Connector" uid="Connector-5" startpinid="Node-3-2" endpinid="Node-6-0" pointList="-136,96,-184,96" />
+
+<item itemtype="Connector" uid="Connector-6" startpinid="Node-6-1" endpinid="Capacitor-7-rPin" pointList="-184,96,-224,96" />
+
+<item itemtype="Connector" uid="Connector-7" startpinid="Capacitor-7-lPin" endpinid="Ground-8-Gnd" pointList="-256,96,-272,96,-272,112,-288,112" />
+
+<item itemtype="Connector" uid="Connector-8" startpinid="Node-6-2" endpinid="Tunnel-15-pin" pointList="-184,96,-184,40" />
+
+<item itemtype="Connector" uid="Connector-9" startpinid="Node-4-2" endpinid="Resistor-9-rPin" pointList="-136,184,-192,184" />
+
+<item itemtype="Connector" uid="Connector-10" startpinid="Resistor-9-lPin" endpinid="Rail-10-outnod" pointList="-224,184,-280,184" />
+
+<item itemtype="Connector" uid="Connector-11" startpinid="Node-5-1" endpinid="Resistor-11-rPin" pointList="-136,256,-192,256" />
+
+<item itemtype="Connector" uid="Connector-12" startpinid="Resistor-11-lPin" endpinid="Switch-12-switch0pinN" pointList="-224,256,-256,256" />
+
+<item itemtype="Connector" uid="Connector-13" startpinid="Switch-12-pinP0" endpinid="Ground-13-Gnd" pointList="-288,256,-304,256,-304,280,-320,280" />
+
+<item itemtype="Connector" uid="Connector-14" startpinid="Node-5-2" endpinid="Probe-14-inpin" pointList="-136,256,-112,256,-112,312,-88,312" />
+
+<item itemtype="Connector" uid="Connector-15" startpinid="Uno-1-A0" endpinid="Tunnel-16-pin" pointList="152,56,216,56" />
+
+</circuit>

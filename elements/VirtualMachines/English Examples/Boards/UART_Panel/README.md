@@ -4,7 +4,9 @@ The board runs its own firmware, `firmware/uno_io.c`. It sends lines such as `B=
 
 ## Run it with the simulator
 
-1. Install PyVSM, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project, start `Main.vlogic` and wait for *Connected*.
+PyVSM and SimulIDE can simulate the board. The elements use PyVSM (`plant.json`). For SimulIDE, double-click both elements and choose `plant.sim1` as the plant. The values below are the same with both.
+
+1. Install PyVSM or SimulIDE 2, see [Boards](https://github.com/MyLibreLab/MyLibreLab/blob/dev/docs/boards.md). Open the project, start `Main.vlogic` and wait for *Connected*.
 2. Turn *Knob*. *Reading of A0* follows, 0.25 gives 256.
 3. Hold *Press the button*. The firmware switches the LED on and reports the button.
 4. *Switch the LED on* and *Reset the count* are commands to the firmware.
@@ -26,5 +28,6 @@ This was tested with the simulated board only, not with a real one.
 | File | Content |
 |---|---|
 | `plant.json` | the circuit for PyVSM: Uno, button, potentiometer, LED, filter at D9 |
+| `plant.sim1` | the same circuit for SimulIDE |
 | `plant.link.json` | the signals and the lines of the firmware |
 | `firmware/` | source and HEX file of the firmware |

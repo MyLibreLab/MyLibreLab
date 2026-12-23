@@ -95,7 +95,7 @@ final class PyVsmLocator {
             throw new BoardException(BoardException.SIMULATOR,
                     "PyVSM was not found. Searched for: " + String.join(", ", tried)
                             + ". Get it from https://github.com/Foadsf/pyvsm and set " + HOME
-                            + " or the property \"PyVSM\" of the element to its folder or program.");
+                            + " or the property \"Simulator\" of the element to its folder or program.");
         }
         return found;
     }

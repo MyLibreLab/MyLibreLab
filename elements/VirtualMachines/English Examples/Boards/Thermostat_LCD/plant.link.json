@@ -1,0 +1,15 @@
+{
+  "format": "board-link-profile/1",
+  "title": "Thermostat with sensor and display",
+  "board": "arduino-uno",
+  "uart": {"baud": 38400, "line": {"prefix": "T=", "separator": ",", "assign": "="}},
+  "signals": [
+    {"name": "room", "direction": "in", "type": "float", "unit": "°C", "min": 5, "max": 35, "initial": 18, "sink": {"param": "SENSOR.Temp"}, "description": "Temperature at the simulated sensor"},
+    {"name": "setpoint", "direction": "in", "type": "float", "unit": "°C", "min": 5, "max": 35, "sink": {"uart": "S{value:d}\n", "scale": 10}, "description": "Command to the firmware"},
+
+    {"name": "temperature", "direction": "out", "type": "float", "unit": "°C", "source": {"uart": {"key": "T", "scale": 0.1}}, "description": "Temperature read by the firmware"},
+    {"name": "setpoint", "direction": "out", "type": "float", "unit": "°C", "source": {"uart": {"key": "S", "scale": 0.1}}, "description": "Setpoint used by the firmware"},
+    {"name": "heating", "direction": "out", "type": "bool", "source": {"pin": "D13"}, "description": "Relay of the heating"},
+    {"name": "sensor_error", "direction": "out", "type": "bool", "source": {"uart": {"key": "E"}}, "description": "The firmware can't reach the sensor"}
+  ]
+}
