@@ -135,6 +135,28 @@ class PaletteSearchTest {
     }
 
     @Test
+    void exactNamesComeFirst() {
+        for (PaletteEntry root : List.of(circuit, front)) {
+            PaletteSearch search = new PaletteSearch(root);
+            List<String> wrong = root.elements().map(PaletteEntry::getName).distinct()
+                    .filter(name -> !search.find(name).get(0).getName().equals(name)).collect(Collectors.toList());
+            assertEquals(List.of(), wrong);
+        }
+    }
+
+    @Test
+    void exactNamesInOtherCaseFindTheUsualElement() {
+        // There are elements for microcontrollers with the names ADD, AND, NOT and "Input Pin".
+        assertEquals("addierer", ids(circuit, "add").get(0));
+        assertEquals("Input Pin", new PaletteSearch(circuit).find("Input Pin").get(0).getName());
+        assertEquals("InputPin", ids(circuit, "input pin").get(0));
+        assertEquals("NOT", ids(circuit, "not").get(0));
+        assertEquals("NOT-Gate", new PaletteSearch(circuit).find("not").get(0).getName());
+        assertEquals("HexToBytes", ids(circuit, "hex to bytes").get(0));
+        assertEquals("LED_rectangle", ids(front, "rectangle led").get(0));
+    }
+
+    @Test
     void everySynonymFindsSomething() {
         PaletteSearch circuitSearch = new PaletteSearch(circuit);
         PaletteSearch frontSearch = new PaletteSearch(front);
