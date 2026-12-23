@@ -185,7 +185,7 @@ public class FrameRunning extends javax.swing.JFrame {
 
     private void jButtonDebugConsoleActionPerformed(java.awt.event.ActionEvent evt) {
         if (basis.frameCircuit != null) {
-            basis.console.setVisible(true);
+            basis.getConsoleWindow().setVisible(true);
         }
     }
 
@@ -196,7 +196,7 @@ public class FrameRunning extends javax.swing.JFrame {
 
     private void jButtonAnalogWindowActionPerformed(java.awt.event.ActionEvent evt) {
         if (basis.frameCircuit != null) {
-            basis.frameDoubleGraph.setVisible(true);
+            basis.getNumericGraphWindow().setVisible(true);
         }
     }
 
@@ -219,13 +219,13 @@ public class FrameRunning extends javax.swing.JFrame {
 
     private void jButtonTestPointActionPerformed(java.awt.event.ActionEvent evt) {
         if (basis.frameCircuit != null) {
-            basis.dialogTestpoint.setVisible(true);
+            basis.getTestpointWindow().setVisible(true);
         }
     }
 
     private void jButtonDigitalWindowActionPerformed(java.awt.event.ActionEvent evt) {
         if (basis.frameCircuit != null) {
-            basis.frameBooleanGraph.setVisible(true);
+            basis.getBooleanGraphWindow().setVisible(true);
         }
     }
 

@@ -21,7 +21,6 @@
 package VisualLogic;
 
 import java.awt.BorderLayout;
-import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
@@ -34,6 +33,7 @@ import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 import java.awt.event.KeyEvent;
+import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
 import java.awt.print.PrinterException;
 import java.awt.print.PrinterJob;
@@ -46,18 +46,22 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.net.URL;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
+import javax.swing.Box;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JComponent;
+import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -75,7 +79,6 @@ import javax.swing.filechooser.FileView;
 import javax.swing.plaf.ColorUIResource;
 import javax.swing.plaf.metal.DefaultMetalTheme;
 import javax.swing.plaf.metal.OceanTheme;
-import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreePath;
 import javax.tools.JavaCompiler;
 import javax.tools.StandardJavaFileManager;
@@ -88,11 +91,23 @@ import com.github.mylibrelab.project.OpenProjects;
 import com.github.mylibrelab.project.Project;
 import com.github.mylibrelab.project.ProjectListener;
 import com.github.mylibrelab.project.ProjectType;
+import com.github.mylibrelab.project.RecentFiles;
 import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ProjectLinks;
+import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.UIUtil;
 import com.github.mylibrelab.ui.icons.AllIcons;
 import com.github.mylibrelab.ui.icons.Icons;
+import com.github.mylibrelab.ui.main.DataTypeLegend;
+import com.github.mylibrelab.ui.main.MainToolBar;
+import com.github.mylibrelab.ui.main.MainWindowPanel;
+import com.github.mylibrelab.ui.main.StartPageModule;
+import com.github.mylibrelab.ui.main.StatusBar;
+import com.github.mylibrelab.ui.main.WindowLayout;
+import com.github.mylibrelab.ui.palette.ElementPaletteModule;
+import com.github.mylibrelab.ui.palette.PaletteCatalog;
+import com.github.mylibrelab.ui.palette.PaletteEntry;
+import com.github.mylibrelab.ui.palette.QuickInsertPopup;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import BasisStatus.StatusGummiBandX;
@@ -160,25 +175,189 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     public boolean modePanel = false;
     public Settings settings = new Settings();
     // private FrameMain frameMain;
-    private final ElementPalette elementPaletteCircuit;
-    private final ElementPalette elementPaletteFront;
+    private final ElementPaletteModule elementPalette;
+    private final StartPageModule startPage;
+    private final MainWindowPanel mainPanel;
     private final projectfolder.ProjectPalette projectPalette1;
     private final PropertyEditor propertyEditor;
 
-    private void reLoadElementPaletteDipendentFromProjectType() {
+    /**
+     * Shows the elements for the current panel. A programmable logic controller has its own elements.
+     */
+    private void updatePalette() {
         Basis basis = getActualBasis();
-        if (basis.projectPath != null && basis.projectPath.length() > 0) {
-
-            if (isSpsProject(basis)) {
-                elementPaletteCircuit.init(this, basis, elementPath, "/CircuitElements/MCU/StackInterpreter/"); // NOI18N
-                elementPaletteFront.init(this, basis, elementPath, "/FrontElements/MCU/Interpreter"); // NOI18N
-            } else {
-
-                elementPaletteCircuit.init(this, basis, elementPath, "/CircuitElements"); // NOI18N
-                elementPaletteFront.init(this, basis, elementPath, "/FrontElements"); // NOI18N
-            }
+        mainPanel.setVMsVisible(basis != null);
+        if (basis == null) {
+            elementPalette.show(null);
+        } else if (getVMObject() == basis.getFrontBasis()) {
+            elementPalette.show(isSpsProject(basis) ? "/FrontElements/MCU/Interpreter" : PaletteCatalog.FRONT);
+        } else {
+            elementPalette.show(
+                    isSpsProject(basis) ? "/CircuitElements/MCU/StackInterpreter" : PaletteCatalog.CIRCUIT);
         }
     }
+
+    /** Does what the user chooses on the start page. */
+    private final class StartPageHandler implements StartPageModule.Handler {
+
+        @Override
+        public void createProject() {
+            FrameMain.this.createProject();
+        }
+
+        @Override
+        public void openProject() {
+            chooseProject();
+        }
+
+        @Override
+        public void openFile(Path file) {
+            Path project = findProject(file);
+            if (project != null) {
+                openProjects.open(project);
+            }
+            openVM(file, project);
+        }
+
+        @Override
+        public void openLink(String url) {
+            Tools.openUrl(FrameMain.this, url);
+        }
+    }
+
+    /**
+     * Returns the directory of the project which contains the file or null if there is none.
+     */
+    private static Path findProject(Path file) {
+        Path directory = file.getParent();
+        while (directory != null && !Project.isProject(directory.toFile())) {
+            directory = directory.getParent();
+        }
+        return directory;
+    }
+
+    /**
+     * Opens a VM in the background.
+     *
+     * @param project the directory of its project or null if it does not belong to a project.
+     */
+    private void openVM(Path file, Path project) {
+        mainPanel.getStatusBar()
+                .setTask(Resources.getString("status.opening").replace("{0}", file.getFileName().toString()));
+        setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
+        new SwingWorker<Basis, Object>() {
+
+            @Override
+            protected Basis doInBackground() {
+                Basis basis = addBasisToVMPanel(file.toString(), project == null ? "" : project.toString(), true);
+                if (basis != null) {
+                    startPage.addRecentFile(file);
+                }
+                return basis;
+            }
+
+            @Override
+            protected void done() {
+                mainPanel.getStatusBar().setTask("");
+                setCursor(Cursor.getDefaultCursor());
+                try {
+                    Basis basis = get();
+                    if (basis != null) {
+                        jPaneVMPanels.setSelectedComponent(basis.ownerVMPanel);
+                        // Afterwards, the user already sees the VM.
+                        SwingUtilities.invokeLater(basis::createMonitors);
+                    }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    org.tinylog.Logger.error(ex);
+                    Tools.showMessage(FrameMain.this, String.valueOf(ex.getCause()));
+                }
+            }
+        }.execute();
+    }
+
+    /**
+     * Opens the main VM of a project. It is what the user wants to see in most cases.
+     */
+    private void openMainVM(Path project) {
+        try {
+            Project.load(project).getMainVm().map(vm -> project.resolve(vm.getName()))
+                    .filter(java.nio.file.Files::exists)
+                    .ifPresentOrElse(vm -> openVM(vm, project), mainPanel::showProjects);
+        } catch (IOException ex) {
+            org.tinylog.Logger.error(ex);
+            Tools.showMessage(this, ex.toString());
+        }
+    }
+
+    /** What happens with the elements which the user chooses in the palette. */
+    private final class PaletteHandler implements ElementPaletteModule.Handler {
+
+        @Override
+        public void startAdding(PaletteEntry element) {
+            VMObject panel = getVMObject();
+            if (panel != null && panel.canInsert(element)) {
+                panel.newElement = element.getParameters();
+            }
+        }
+
+        @Override
+        public void insert(PaletteEntry element) {
+            VMObject panel = getVMObject();
+            if (panel != null) {
+                Rectangle visible = panel.getVisibleRect();
+                panel.insertElement(element, new Point((int) visible.getCenterX(), (int) visible.getCenterY()));
+            }
+        }
+
+        @Override
+        public void manage(PaletteEntry category) {
+            showElementManager(category.getPath());
+        }
+    }
+
+    /**
+     * Shows a window to create, change and delete elements.
+     */
+    private void showElementManager(String path) {
+        boolean front = path.startsWith(PaletteCatalog.FRONT);
+        ElementPalette manager = new ElementPalette(this);
+        manager.frameCircuit = this;
+        manager.init(this, null, elementPath, front ? PaletteCatalog.FRONT : PaletteCatalog.CIRCUIT);
+        manager.loadFolder(path);
+
+        JDialog dialog = new JDialog(this, Resources.getString("palette.manage"));
+        dialog.setDefaultCloseOperation(javax.swing.WindowConstants.DISPOSE_ON_CLOSE);
+        dialog.add(manager);
+        dialog.addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosed(WindowEvent e) {
+                elementPalette.reload();
+            }
+        });
+        dialog.setSize(700, 170);
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    /**
+     * Lets the user add an element with the keyboard.
+     */
+    private void quickInsert() {
+        VMObject panel = getVMObject();
+        if (panel == null || !panel.isInsertable()) {
+            return;
+        }
+        Rectangle visible = panel.getVisibleRect();
+        Point pointer = panel.getPointer();
+        Point position = pointer != null && visible.contains(pointer) ? pointer
+                : new Point((int) visible.getCenterX(), (int) visible.getCenterY());
+        QuickInsertPopup.show(elementPalette, panel, position, element -> panel.insertElement(element, position));
+    }
+
+    /** The project types by directory. The type is needed several times per second. */
+    private final Map<String, Boolean> spsProjects = new ConcurrentHashMap<>();
 
     /**
      * Whether the VM is part of a project for a programmable logic controller.
@@ -187,8 +366,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         if (basis.projectPath == null || basis.projectPath.isBlank()) {
             return false;
         }
+        Boolean isSps = spsProjects.get(basis.projectPath);
+        if (isSps == null) {
+            isSps = loadIsSpsProject(basis.projectPath);
+            spsProjects.put(basis.projectPath, isSps);
+        }
+        return isSps;
+    }
+
+    private boolean loadIsSpsProject(String projectPath) {
         try {
-            return Project.load(Path.of(basis.projectPath)).getType() == ProjectType.SPS;
+            return Project.load(Path.of(projectPath)).getType() == ProjectType.SPS;
         } catch (IOException ex) {
             org.tinylog.Logger.error(ex);
             Tools.showMessage(this, ex.toString());
@@ -197,11 +385,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void reloadElementPalettes() {
-        // reLoadElementPaletteDipendentFromProjectType();
-        Basis basis = getActualBasis();
-
-        elementPaletteCircuit.init(this, basis, elementPath, elementPaletteCircuit.aktuellesVerzeichniss);
-        elementPaletteFront.init(this, basis, elementPath, elementPaletteFront.aktuellesVerzeichniss);
+        elementPalette.reload();
     }
 
     // ------- BEGIN INTERFACES Implementation ---------------------
@@ -436,33 +620,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 || extension.equalsIgnoreCase("htm"))) {
             Tools.editFile(this, new File(path));
         } else if (extension != null && extension.equalsIgnoreCase("vlogic")) {
-            globalProjectPath = node.projectPath;
-            globalPath = path;
-
-            SwingWorker worker = new SwingWorker<Object, Object>() {
-
-                public Object doInBackground() {
-                    Tools.dialogWait = new DialogWait();
-
-                    // Tools.dialogWait.setLocation(Tools.dialogWait.getLocation().x,
-                    // Tools.dialogWait.getLocation().y -
-                    // 150);
-                    Tools.dialogWait.setVisible(true);
-
-                    Basis oBasis = addBasisToVMPanel(globalPath, globalProjectPath, true);
-                    if (oBasis != null) {
-                        jPaneVMPanels.setSelectedComponent(oBasis.ownerVMPanel);
-                    }
-
-                    return null;
-                }
-
-                protected void done() {
-                    Tools.dialogWait.dispose();
-                }
-            };
-
-            worker.execute();
+            openVM(Path.of(path), Path.of(node.projectPath));
         }
     }
 
@@ -664,6 +822,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
 
             DialogProjectProperties.execute(this, file.getAbsolutePath());
+            spsProjects.clear();
         }
     }
 
@@ -791,23 +950,27 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         propertyEditor.vmobject = null;
         propertyEditor.clear();
 
-        if (vmobject == basis.getCircuitBasis()) {
-            jPanelElementPalette.removeAll();
-            jPanelElementPalette.add(elementPaletteCircuit, BorderLayout.CENTER);
-            elementPaletteFront.setVisible(false);
-            elementPaletteCircuit.setVisible(true);
-            // elementPaletteCircuit.loadFolder(elementPaletteCircuit.aktuellesVerzeichniss);
-        }
-        if (vmobject == basis.getFrontBasis()) {
-            jPanelElementPalette.removeAll();
-            jPanelElementPalette.add(elementPaletteFront, BorderLayout.CENTER);
-            elementPaletteFront.setVisible(true);
-            elementPaletteCircuit.setVisible(false);
-            // elementPaletteFront.loadFolder(elementPaletteFront.aktuellesVerzeichniss);
-        }
-        reLoadElementPaletteDipendentFromProjectType();
+        updatePalette();
 
         listeAllElements();
+        Element selected = basis.isRunning() || basis.vmProtected ? null : getVMObject().getSelectedElement();
+        activate_DocFrame(selected);
+        if (selected != null) {
+            selected.processPropertyEditor();
+        }
+    }
+
+    /**
+     * Shows the pins of the element whose properties are being shown.
+     *
+     * @param vmObject the panel of the element.
+     * @param element the element or null if the properties of the panel itself are shown.
+     */
+    public void showPinsOf(VMObject vmObject, Element element) {
+        Element documented = element == null || element.definition_def == null ? null : element;
+        if (vmObject.owner == getActualBasis() && documented != panelDoc.getElement()) {
+            activate_DocFrame(documented);
+        }
     }
 
     // ------- END INTERFACES Implementation ---------------------
@@ -829,16 +992,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void saveConfiFile() {
-        settings.setElementSplitterPosition(jSplitPane3.getDividerLocation());
-        settings.setElementSplitterHozPosition(jSplitPane1.getDividerLocation());
-
-        settings.setRightSplitterPos(jPanelHelpWindow.getPreferredSize().width);
+        settings.setLeftWidth(mainPanel.getLeftWidth());
+        settings.setInspectorWidth(mainPanel.getInspectorWidth());
 
         settings.setDocumentation_language(panelDoc.selectedLanguage);
 
         settings.setStatus(getExtendedState());
-        settings.setCircuitWindowLocation(getLocation());
-        settings.setCircuitWindowDimension(getSize());
+        if (getExtendedState() == NORMAL) {
+            // Otherwise it would have the size of the screen as soon as it is not maximized anymore.
+            settings.setCircuitWindowLocation(getLocation());
+            settings.setCircuitWindowDimension(getSize());
+        }
 
         // settings.userdefinedElementsPath=
         if (docFrame != null) {
@@ -1061,15 +1225,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             // lblStatus.setText(java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Basis
             // loading Time") + time2 + " ms");
             basis.isFileLoaded = true;
-            // if (basisPanelVisible)
-            {
-                XaddBasisToVMPanel(basis);
-            }
+            UIUtil.runAndWait(() -> XaddBasisToVMPanel(basis));
             propertyEditor.locked = false;
 
             timer.start();
-
-            reLoadElementPaletteDipendentFromProjectType();
 
             return basis;
         } else {
@@ -1092,29 +1251,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         System.setErr(new PrintStream(new TextAreaStream(errorWarnings)));
 
-        // setTitle(Version.strApplicationTitle+" ["+new File(fileName).getName()+"]");
-        setSize(settings.getCircuitWindowDimension());
-
-        setSize(2000, 2000);
-        setPreferredSize(new Dimension(2000, 2000));
-        setBackground(Color.white);
-
-        // frontBasis.setPreferredSize(new Dimension(500,500));
-        int pos;
-        pos = settings.getElementSplitterPosition();
-        jSplitPane3.setDividerLocation(pos);
-
-        pos = settings.getElementSplitterHozPosition();
-        jSplitPane1.setDividerLocation(pos);
-
-        setLocation(settings.getCircuitWindowLocation());
-        setSize(settings.getCircuitWindowDimension());
-
-        // setExtendedState(settings.getStatus());
-
         String ver = Version.strApplicationVersion + " " + Version.strStatus;
 
-        setTitle(Version.strApplicationTitle + " Version-" + ver.trim());
+        setTitle(Version.strApplicationTitle + " " + ver.trim());
 
         // Loesche alle tmp Dateien implements User Verzeichniss //Borrar los archivos
         // temporales
@@ -1247,9 +1386,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         String fileName = getUserDirectory() + File.separator + "userdefinedElements.path";
 
         if (!new File(fileName).exists()) {
-            String path = DialogUserdefinedElementsHome.execute(this);
-
-            createUserElementSubDirs(path);
+            // It can be changed in the options.
+            createUserElementSubDirs(System.getProperty("user.home") + File.separator + "MyLibreLab" + File.separator
+                    + "UserElements");
         }
 
         String fn = getUserDirectory() + File.separator + "userdefinedElements.path";
@@ -1281,11 +1420,23 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
+    private static boolean hasUserElements() {
+        for (String panel : new String[] {"CircuitElements", "FrontElements"}) {
+            File[] elements = new File(Tools.userElementPath, panel).listFiles(File::isDirectory);
+            if (elements != null && elements.length > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public void copyUserdefElements() {
-        int result = JOptionPane.showConfirmDialog(this,
-                java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("CopyElements"),
-                java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Important"),
-                JOptionPane.YES_NO_OPTION);
+        // Only ask if there is something which would be overwritten.
+        int result = !hasUserElements() ? JOptionPane.OK_OPTION
+                : JOptionPane.showConfirmDialog(this,
+                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("CopyElements"),
+                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Important"),
+                        JOptionPane.YES_NO_OPTION);
 
         if (result == JOptionPane.OK_OPTION) {
             // Check if there are in the actual Userdef-Element-Path
@@ -1385,28 +1536,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 }
             }
         }
-    }
-
-    public void frmDTLengend() {
-        Image image = this.getIconImage();
-        setIconImage(image);
-
-        String filename = "types_en.htm";
-
-        /*
-         * try { URL url = getClass().getResource("/legend/"+filename);
-         * jTextPane1.setContentType("text/html"); jTextPane1.setPage(url); } catch
-         * (Exception ex)
-         * {System.out.println(ex.toString());}
-         */
-        java.awt.event.ActionListener actionListener = new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent actionEvent) {
-                dispose();
-            }
-        };
-
-        javax.swing.KeyStroke stroke = javax.swing.KeyStroke.getKeyStroke(java.awt.event.KeyEvent.VK_ESCAPE, 0);
-        rootPane.registerKeyboardAction(actionListener, stroke, javax.swing.JComponent.WHEN_IN_FOCUSED_WINDOW);
     }
 
     public FrameMain(String[] args) {
@@ -1556,10 +1685,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jButtonRepository_T.setMnemonic(KeyEvent.VK_T);
         jButtonAbout_U.setMnemonic(KeyEvent.VK_U);
         installShortcuts();
+        getContentPane().add(createToolBar(), BorderLayout.NORTH);
 
         panelDoc = new PanelDokumentation();
-        jPanel9.add(panelDoc, BorderLayout.CENTER);
-
         initDocs();
 
         jmiSaveAsModul.setVisible(false);
@@ -1583,23 +1711,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         drivers.stream().forEach(driver -> Tools.driverManager.registerDriver(driver));
         // End Loading Drivers.
 
-        setLocation(settings.getCircuitWindowLocation());
-        setSize(settings.getCircuitWindowDimension());
-
-        if (settings.getRightSplitterPos() < 10) {
-            settings.setRightSplitterPos(10);
-        }
-        jPanelHelpWindow.setPreferredSize(new Dimension(settings.getRightSplitterPos(), 10));
         panelDoc.setSelectedLanguage(settings.getDocumentation_language());
-
-        int xx = settings.getRightSplitterPos();
-
-        if (xx < 20) {
-            Icons.install(jButton13, AllIcons.Legacy.ARROW_LEFT, 16); // NOI18N
-        } else {
-            Icons.install(jButton13, AllIcons.Legacy.ARROW_RIGHT, 16); // NOI18N
-        }
-        jButton13.updateUI();
 
         if (args.length >= 3 && args[2].equalsIgnoreCase("runtime=true")) {
 
@@ -1622,29 +1734,22 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         // this.frameMain=frameMain;
         propertyEditor = new PropertyEditor(this);
-        jTabPropertyEditor.addTab(
-                java.util.ResourceBundle.getBundle("VisualLogic/FrameCircuit").getString("Property-Editor"),
-                propertyEditor);
+        jPanelPropertyEditor.add(propertyEditor, BorderLayout.CENTER);
 
         projectPalette1 = new ProjectPalette(this);
-        jPanelProjectExplorer.add(projectPalette1);
+        elementPalette = new ElementPaletteModule(elementPath, new PaletteHandler());
+        elementPalette.preload();
 
-        elementPaletteCircuit = new ElementPalette(this);
-        elementPaletteCircuit.frameCircuit = this;
-        elementPaletteFront = new ElementPalette(this);
-        elementPaletteFront.frameCircuit = this;
-
-        elementPaletteCircuit.init(this, null, elementPath, "/CircuitElements");
-        elementPaletteFront.init(this, null, elementPath, "/FrontElements");
-
-        /*
-         * elementPaletteCircuit.aktuellesVerzeichniss=;
-         * elementPaletteFront.aktuellesVerzeichniss=oldPanelDirectory;
-         */
-        // elementPalette.aktuellesVerzeichniss=oldPanelDirectory;
-        jPanelElementPalette.add(elementPaletteCircuit);
-        // jPanelElementPalette.add(elementPaletteFront);
-
+        startPage = new StartPageModule(new StartPageHandler(),
+                new RecentFiles(getUserDirectory().toPath().resolve("recentFiles.txt")), Path.of(elementPath, vms));
+        mainPanel = new MainWindowPanel(elementPalette.getComponent(), projectPalette1, startPage.getComponent(),
+                jPaneVMPanels,
+                jPanelPropertyEditor, panelDoc);
+        mainPanel.setLeftWidth(settings.getLeftWidth());
+        mainPanel.setInspectorWidth(settings.getInspectorWidth());
+        getContentPane().add(mainPanel, BorderLayout.CENTER);
+        WindowLayout.restore(this, new Rectangle(settings.getCircuitWindowLocation(),
+                settings.getCircuitWindowDimension()), settings.getStatus() != NORMAL);
         reloadProjectPanel();
         EventBus.get(ProjectListener.TOPIC).subscribe(projectListener);
 
@@ -1663,18 +1768,32 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void showPinDescription(JPin pin) {
+        showPinDescription(pin, null);
+    }
 
-        String desc = pin.getDescription();
-        desc += " (" + VSDataType.getDataTypeShortCut(pin.dataType) + ")";
+    /**
+     * Shows the name of a pin beside the mouse.
+     *
+     * @param problem why the pin can not be connected or null.
+     */
+    public void showPinDescription(JPin pin, String problem) {
+        VMObject panel = getVMObject();
+        Point p = panel == null ? null : panel.getPointer();
+        if (p == null) {
+            return;
+        }
+        String desc = " " + pin.getDescription() + " (" + VSDataType.getDataTypeShortCut(pin.dataType) + ") ";
+        if (problem != null) {
+            desc += "\u2013 " + problem + " ";
+        }
         JLabel lbl = layedLabel;
 
         lbl.setText(desc);
 
-        Point p = getMousePosition();
-
         FontMetrics fm = lbl.getFontMetrics(lbl.getFont());
         int xx = fm.stringWidth(desc);
-        lbl.setLocation(p.x + 10, p.y - fm.getHeight() * 2);
+        p = SwingUtilities.convertPoint(panel, p, getLayeredPane());
+        lbl.setLocation(Math.max(0, Math.min(p.x + 10, getLayeredPane().getWidth() - xx)), p.y - fm.getHeight() * 2);
         lbl.setSize(xx, fm.getHeight());
         lbl.setOpaque(true);
 
@@ -1689,6 +1808,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 // settings.rightSplitterPos=jTabbedPane1.getWidth()+15;
 
                 Basis basis = getActualBasis();
+                updateStatusBar(basis);
 
                 if (basis == null) {
                     jButtonVariables_H.setEnabled(false);
@@ -1715,8 +1835,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     jSpinnerDebugDelayTime.setEnabled(false);
                     jButtonConsoleOut_S.setEnabled(false);
 
-                    // elementPaletteCircuit.setEnabled(false);
-                    // elementPaletteFront.setEnabled(false);
                     jmniDefineVariables.setEnabled(false);
                     jmniPasswordProtection.setEnabled(false);
                     jmniDeletePasswordProtection.setEnabled(false);
@@ -1748,8 +1866,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 jmiShowDigitalWindow.setEnabled(true);
                 jmiShowTestpointWindow.setEnabled(true);
 
-                // elementPaletteCircuit.setEnabled(true);
-                // elementPaletteFront.setEnabled(true);
                 jmniDeletePasswordProtection.setEnabled(true);
                 jmiEigenschaten.setEnabled(true);
                 jmiUndo.setEnabled(true);
@@ -1899,6 +2015,24 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         listeAllElements();
     }
 
+    private void updateStatusBar(Basis basis) {
+        StatusBar.State state = StatusBar.State.NO_VM;
+        String hint = "";
+        VMObject panel = getVMObject();
+        if (basis != null && panel != null) {
+            if (!basis.isRunning()) {
+                state = StatusBar.State.STOPPED;
+            } else if (panel.isPaused()) {
+                state = StatusBar.State.PAUSED;
+            } else {
+                state = basis.debugMode ? StatusBar.State.DEBUGGING : StatusBar.State.RUNNING;
+            }
+            hint = panel.getHint();
+        }
+        mainPanel.getStatusBar().setState(state);
+        mainPanel.getStatusBar().setHint(hint);
+    }
+
     private boolean comboIsEditing = false;
 
     public void listeAllElements() {
@@ -1913,72 +2047,106 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 element = vmObject.getElement(i);
                 jComboBoxElementList.addItem(element);
             }
+            jComboBoxElementList.setSelectedItem(vmObject.getSelectedElement());
             comboIsEditing = false;
         }
     }
 
     private final List<String> selectedPaths = new ArrayList<String>();
 
-    public void recursionSaveProjectStatus(MyNode node) {
-        if (node instanceof MyNode) {
-            MyNode nodex = node;
-
-            if (nodex.isExpanded) {
-                File file = new File(node.projectPath + node.relativePath);
-                String path = file.getPath();
-
-                selectedPaths.add(path);
-                org.tinylog.Logger.info("" + path);
-            }
-            recursionSaveProjectStatus((MyNode) nodex.getNextNode());
-        }
-    }
-
-    public boolean isPathInSelectedPaths(String path) {
-        for (int i = 0; i < selectedPaths.size(); i++) {
-            String str = selectedPaths.get(i);
-
-            if (str.equalsIgnoreCase(path)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    public void saveProjectPanelStatus() {
+    private void saveProjectPanelStatus() {
         selectedPaths.clear();
-        TreeModel model = projectPalette1.jTree1.getModel();
-        recursionSaveProjectStatus((MyNode) model.getRoot());
+        MyNode node = (MyNode) projectPalette1.jTree1.getModel().getRoot();
+        while (node != null) {
+            if (node.isExpanded) {
+                selectedPaths.add(node.toString());
+            }
+            node = (MyNode) node.getNextNode();
+        }
     }
 
-    public void recursionRestoreProjectStatus() {
+    private void recursionRestoreProjectStatus() {
         for (int i = 0; i < projectPalette1.jTree1.getRowCount(); i++) {
             TreePath selPath = projectPalette1.jTree1.getPathForRow(i);
-
-            int c = selPath.getPathCount();
-            String path = selPath.getPath()[c - 1].toString();
-
-            if (isPathInSelectedPaths(path)) {
+            if (selectedPaths.contains(selPath.getLastPathComponent().toString())) {
                 projectPalette1.jTree1.expandRow(i);
             }
         }
     }
 
+    private int projectPanelVersion;
+
+    /**
+     * Reads the files of all projects in the background and shows them.
+     */
     public void reloadProjectPanel() {
-        saveProjectPanelStatus();
-        projectPalette1.init();
+        projectPanelVersion++;
+        int version = projectPanelVersion;
+        List<Path> directories = openProjects.getDirectories();
+        new SwingWorker<List<MyNode>, Object>() {
 
-        for (Path directory : openProjects.getDirectories()) {
-            projectPalette1.listAllFilesFromProjectPath(directory.toString());
-        }
+            @Override
+            protected List<MyNode> doInBackground() {
+                return projectPalette1.loadProjects(directories);
+            }
 
-        recursionRestoreProjectStatus();
-        projectPalette1.expandRow(0);
+            @Override
+            protected void done() {
+                if (version != projectPanelVersion) {
+                    // The projects have changed in the meantime.
+                    return;
+                }
+                try {
+                    List<MyNode> projects = get();
+                    saveProjectPanelStatus();
+                    projectPalette1.setProjects(projects);
+                    projectPalette1.expandRow(0);
+                    recursionRestoreProjectStatus();
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    org.tinylog.Logger.error(ex);
+                }
+            }
+        }.execute();
     }
 
     public void removeVMPanel(VMEditorPanel panel) {
         jPaneVMPanels.remove(panel);
         desktop.remove(panel.basis);
+    }
+
+    private MainToolBar createToolBar() {
+        MainToolBar toolBar = new MainToolBar();
+        toolBar.addButton(jButtonNewProject_A, jmiNewProject.getAccelerator());
+        toolBar.addButton(jButtonOpenProject_B, jmiOpenProject.getAccelerator());
+        toolBar.addButton(jButtonSave_C, jmiSave.getAccelerator());
+        toolBar.addGroup();
+        toolBar.addButton(jButtonUndo_D, jmiUndo.getAccelerator());
+        toolBar.addButton(jButtonRedo_E, jmiRedo.getAccelerator());
+        toolBar.addGroup();
+        toolBar.addTextButton(jButtonStart_J, Resources.getString("toolbar.run"), jmiStart.getAccelerator());
+        toolBar.addTextButton(jButtonStop_L, Resources.getString("toolbar.stop"), jmiStop.getAccelerator());
+        toolBar.addButton(jButtonPause_M, jmiPause.getAccelerator());
+        toolBar.addButton(jButtonResume_N, jmiResume.getAccelerator());
+        toolBar.addGroup();
+        toolBar.addButton(jButtonDebug_K, null);
+        toolBar.addButton(jButtonStep_O, jmiStep.getAccelerator());
+        toolBar.addField(jLabelDebugDelay, jSpinnerDebugDelayTime);
+        toolBar.addGroup();
+        toolBar.addButton(jButtonAnalogWindow_P, null);
+        toolBar.addButton(jButtonDigitalWindow_Q, null);
+        toolBar.addButton(jButtonTestPointWin_R, null);
+        toolBar.addButton(jButtonConsoleOut_S, null);
+        toolBar.addGroup();
+        toolBar.addButton(jButtonRefreshVM_F, null);
+        toolBar.addButton(jButtonVariables_H, null);
+        toolBar.addButton(jButtonWireLegends_I, null);
+        toolBar.add(Box.createHorizontalGlue());
+        toolBar.addButton(jButtonOptions_G, null);
+        toolBar.addButton(jButtonRepository_T, null);
+        toolBar.addButton(jButtonAbout_U, null);
+        return toolBar;
     }
 
     /**
@@ -1999,6 +2167,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmiPause.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F6, 0));
         jmiStep.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F7, 0));
         jmiResume.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F8, 0));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "quickInsert",
+                javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, java.awt.event.InputEvent.CTRL_DOWN_MASK),
+                e -> quickInsert());
     }
 
     /**
@@ -2106,8 +2277,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmiCopyToClip = new javax.swing.JMenuItem();
         jPopupMenu2 = new javax.swing.JPopupMenu();
         jmniCloseAllVMs = new javax.swing.JMenuItem();
-        jPanelMainToolsMenuAndDebugTime = new javax.swing.JPanel();
-        jToolBar_MainToolbar = new javax.swing.JToolBar();
         jButtonNewProject_A = new javax.swing.JButton();
         jButtonOpenProject_B = new javax.swing.JButton();
         jButtonSave_C = new javax.swing.JButton();
@@ -2129,25 +2298,12 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jButtonConsoleOut_S = new javax.swing.JButton();
         jButtonRepository_T = new javax.swing.JButton();
         jButtonAbout_U = new javax.swing.JButton();
-        jPanelDebugTimeSettings = new javax.swing.JPanel();
         jLabelDebugDelay = new javax.swing.JLabel();
         jSpinnerDebugDelayTime = new javax.swing.JSpinner();
-        jSplitPane3 = new javax.swing.JSplitPane();
-        jPanelLeft = new javax.swing.JPanel();
-        jSplitPane1 = new javax.swing.JSplitPane();
         jPanelPropertyEditor = new javax.swing.JPanel();
-        jTabPropertyEditor = new javax.swing.JTabbedPane();
         jPanelElementList = new javax.swing.JPanel();
         jComboBoxElementList = new javax.swing.JComboBox();
-        jPanelProjectExplorer = new javax.swing.JPanel();
-        jPanelCenter = new javax.swing.JPanel();
-        jPanelElementPalette = new javax.swing.JPanel();
-        jPanelVMsWorkSpace = new javax.swing.JPanel();
         jPaneVMPanels = new javax.swing.JTabbedPane();
-        jPanelHelpWindow = new javax.swing.JPanel();
-        jPanel8 = new javax.swing.JPanel();
-        jButton13 = new javax.swing.JButton();
-        jPanel9 = new javax.swing.JPanel();
         jMenuBar_MainMenuBar = new javax.swing.JMenuBar();
         jmnuDatei = new javax.swing.JMenu();
         jmiNewProject = new javax.swing.JMenuItem();
@@ -2227,7 +2383,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jPopupMenu2.add(jmniCloseAllVMs);
 
         setDefaultCloseOperation(javax.swing.WindowConstants.DO_NOTHING_ON_CLOSE);
-        setExtendedState(6);
         setLocationByPlatform(true);
         addWindowFocusListener(new java.awt.event.WindowFocusListener() {
             public void windowGainedFocus(java.awt.event.WindowEvent evt) {
@@ -2271,227 +2426,161 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
 
-        jPanelMainToolsMenuAndDebugTime.setPreferredSize(new java.awt.Dimension(100, 38));
-
-        jToolBar_MainToolbar.setBorder(null);
-        jToolBar_MainToolbar.setRollover(true);
-        jToolBar_MainToolbar.setBorderPainted(false);
-        jToolBar_MainToolbar.setOpaque(false);
-        jToolBar_MainToolbar.setPreferredSize(new java.awt.Dimension(70, 35));
-
         Icons.install(jButtonNewProject_A, AllIcons.Legacy.NEW_DOCUMENT, 24); // NOI18N
         jButtonNewProject_A.setToolTipText(bundle.getString("NewProject")); // NOI18N
-        jButtonNewProject_A.setBorderPainted(false);
-        jButtonNewProject_A.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonNewProject_A.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonNewProject_AActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonNewProject_A);
 
         Icons.install(jButtonOpenProject_B, AllIcons.Legacy.OPEN, 24); // NOI18N
         jButtonOpenProject_B.setToolTipText(bundle.getString("openProject")); // NOI18N
-        jButtonOpenProject_B.setBorderPainted(false);
-        jButtonOpenProject_B.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonOpenProject_B.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonOpenProject_BActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonOpenProject_B);
 
         Icons.install(jButtonSave_C, AllIcons.Legacy.SAVE, 24); // NOI18N
         jButtonSave_C.setToolTipText(bundle.getString("VM_Speichern")); // NOI18N
-        jButtonSave_C.setBorderPainted(false);
-        jButtonSave_C.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonSave_C.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonSave_CActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonSave_C);
 
         Icons.install(jButtonUndo_D, AllIcons.Legacy.UNDO, 24); // NOI18N
         jButtonUndo_D.setToolTipText(bundle.getString("Rueckgaengig")); // NOI18N
-        jButtonUndo_D.setBorderPainted(false);
-        jButtonUndo_D.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonUndo_D.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonUndo_DActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonUndo_D);
 
         Icons.install(jButtonRedo_E, AllIcons.Legacy.REDO, 24); // NOI18N
         jButtonRedo_E.setToolTipText(bundle.getString("Wiederholen")); // NOI18N
-        jButtonRedo_E.setBorderPainted(false);
-        jButtonRedo_E.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonRedo_E.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonRedo_EActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonRedo_E);
 
         Icons.install(jButtonRefreshVM_F, AllIcons.Legacy.REFRESH, 24); // NOI18N
         jButtonRefreshVM_F.setToolTipText(bundle.getString("Reload VM")); // NOI18N
-        jButtonRefreshVM_F.setBorderPainted(false);
-        jButtonRefreshVM_F.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonRefreshVM_F.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonRefreshVM_FActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonRefreshVM_F);
 
         Icons.install(jButtonOptions_G, AllIcons.Legacy.PREFERENCES, 24); // NOI18N
         jButtonOptions_G.setToolTipText(bundle.getString("Options")); // NOI18N
-        jButtonOptions_G.setBorderPainted(false);
-        jButtonOptions_G.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonOptions_G.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonOptions_GActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonOptions_G);
 
         Icons.install(jButtonVariables_H, AllIcons.Legacy.VARIABLES, 24); // NOI18N
         jButtonVariables_H.setToolTipText(bundle.getString("variable_definition")); // NOI18N
-        jButtonVariables_H.setBorderPainted(false);
-        jButtonVariables_H.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonVariables_H.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonVariables_HActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonVariables_H);
 
         Icons.install(jButtonWireLegends_I, AllIcons.Legacy.LEGEND, 24); // NOI18N
         jButtonWireLegends_I.setToolTipText(bundle.getString("Datentyp-Legende")); // NOI18N
-        jButtonWireLegends_I.setBorderPainted(false);
-        jButtonWireLegends_I.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonWireLegends_I.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonWireLegends_IActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonWireLegends_I);
 
         Icons.install(jButtonStart_J, AllIcons.Legacy.PLAY, 24); // NOI18N
         jButtonStart_J.setToolTipText(bundle.getString("Start_VM")); // NOI18N
-        jButtonStart_J.setBorderPainted(false);
-        jButtonStart_J.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonStart_J.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonStart_JActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonStart_J);
 
         Icons.install(jButtonDebug_K, AllIcons.Legacy.DEBUG, 24); // NOI18N
         jButtonDebug_K.setToolTipText(bundle.getString("Start_VM_(Debug_Modus)")); // NOI18N
-        jButtonDebug_K.setBorderPainted(false);
-        jButtonDebug_K.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonDebug_K.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonDebug_KActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonDebug_K);
 
         Icons.install(jButtonStop_L, AllIcons.Legacy.STOP, 24); // NOI18N
         jButtonStop_L.setToolTipText(bundle.getString("Stop_VM")); // NOI18N
-        jButtonStop_L.setBorderPainted(false);
-        jButtonStop_L.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonStop_L.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonStop_LActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonStop_L);
 
         Icons.install(jButtonPause_M, AllIcons.Legacy.PAUSE, 24); // NOI18N
         jButtonPause_M.setToolTipText(bundle.getString("Pause_VM")); // NOI18N
-        jButtonPause_M.setBorderPainted(false);
-        jButtonPause_M.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonPause_M.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonPause_MActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonPause_M);
 
         Icons.install(jButtonResume_N, AllIcons.Legacy.RESUME, 24); // NOI18N
         jButtonResume_N.setToolTipText(bundle.getString("Weiter_VM")); // NOI18N
-        jButtonResume_N.setBorderPainted(false);
-        jButtonResume_N.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonResume_N.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonResume_NActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonResume_N);
 
         Icons.install(jButtonStep_O, AllIcons.Legacy.STEP, 24); // NOI18N
         jButtonStep_O.setToolTipText(bundle.getString("Schritt_VM")); // NOI18N
-        jButtonStep_O.setBorderPainted(false);
-        jButtonStep_O.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonStep_O.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonStep_OActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonStep_O);
 
         Icons.install(jButtonAnalogWindow_P, AllIcons.Legacy.GRAPH_NUMERIC, 24); // NOI18N
         jButtonAnalogWindow_P.setToolTipText(bundle.getString("NumerikGraphWindow")); // NOI18N
-        jButtonAnalogWindow_P.setBorderPainted(false);
-        jButtonAnalogWindow_P.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonAnalogWindow_P.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonAnalogWindow_PActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonAnalogWindow_P);
 
         Icons.install(jButtonDigitalWindow_Q, AllIcons.Legacy.GRAPH_DIGITAL, 24); // NOI18N
         jButtonDigitalWindow_Q.setToolTipText(bundle.getString("DigitalGraphWindow")); // NOI18N
-        jButtonDigitalWindow_Q.setBorderPainted(false);
-        jButtonDigitalWindow_Q.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonDigitalWindow_Q.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonDigitalWindow_QActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonDigitalWindow_Q);
 
         Icons.install(jButtonTestPointWin_R, AllIcons.Legacy.TESTPOINT, 24); // NOI18N
         jButtonTestPointWin_R.setToolTipText(bundle.getString("TestpointWindow")); // NOI18N
-        jButtonTestPointWin_R.setBorderPainted(false);
-        jButtonTestPointWin_R.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonTestPointWin_R.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonTestPointWin_RActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonTestPointWin_R);
 
         Icons.install(jButtonConsoleOut_S, AllIcons.Legacy.TERMINAL, 24); // NOI18N
         jButtonConsoleOut_S.setToolTipText(bundle.getString("FrameMain.jButtonConsoleOut_S.toolTipText")); // NOI18N
-        jButtonConsoleOut_S.setBorderPainted(false);
-        jButtonConsoleOut_S.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonConsoleOut_S.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonConsoleOut_SActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonConsoleOut_S);
 
         Icons.install(jButtonRepository_T, AllIcons.Legacy.PACKAGE, 24); // NOI18N
         jButtonRepository_T.setText(bundle.getString("FrameMain.jButtonRepository_T.text")); // NOI18N
         jButtonRepository_T.setToolTipText(bundle.getString("FrameMain.jButtonRepository_T.toolTipText")); // NOI18N
-        jButtonRepository_T.setBorderPainted(false);
         jButtonRepository_T.setEnabled(false);
         jButtonRepository_T.setFocusable(false);
         jButtonRepository_T.setHorizontalTextPosition(javax.swing.SwingConstants.CENTER);
@@ -2501,32 +2590,19 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 jButtonRepository_TActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonRepository_T);
 
         Icons.install(jButtonAbout_U, AllIcons.Legacy.INFORMATION, 24); // NOI18N
         jButtonAbout_U.setToolTipText(bundle.getString("Info")); // NOI18N
-        jButtonAbout_U.setBorderPainted(false);
-        jButtonAbout_U.setPreferredSize(new java.awt.Dimension(28, 25));
         jButtonAbout_U.addActionListener(new java.awt.event.ActionListener() {
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 jButtonAbout_UActionPerformed(evt);
             }
         });
-        jToolBar_MainToolbar.add(jButtonAbout_U);
 
-        jPanelDebugTimeSettings.setPreferredSize(new java.awt.Dimension(230, 30));
-
-        jLabelDebugDelay.setFont(new java.awt.Font("Dialog", 1, 12)); // NOI18N
-        jLabelDebugDelay.setHorizontalAlignment(javax.swing.SwingConstants.RIGHT);
         jLabelDebugDelay.setText(bundle.getString("Delay")); // NOI18N
         jLabelDebugDelay.setToolTipText(bundle.getString("FrameMain.jLabelDebugDelay.toolTipText")); // NOI18N
-        jLabelDebugDelay.setHorizontalTextPosition(javax.swing.SwingConstants.RIGHT);
-        jLabelDebugDelay.setPreferredSize(new java.awt.Dimension(120, 15));
 
         jSpinnerDebugDelayTime.setToolTipText(bundle.getString("FrameMain.jSpinnerDebugDelayTime.toolTipText")); // NOI18N
-        jSpinnerDebugDelayTime.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(153, 153, 153)));
-        jSpinnerDebugDelayTime.setMinimumSize(new java.awt.Dimension(41, 55));
-        jSpinnerDebugDelayTime.setPreferredSize(new java.awt.Dimension(80, 27));
         jSpinnerDebugDelayTime.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
                 jSpinnerDebugDelayTimeStateChanged(evt);
@@ -2538,94 +2614,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
 
-        org.jdesktop.layout.GroupLayout jPanelDebugTimeSettingsLayout = new org.jdesktop.layout.GroupLayout(
-                jPanelDebugTimeSettings);
-        jPanelDebugTimeSettings.setLayout(jPanelDebugTimeSettingsLayout);
-        jPanelDebugTimeSettingsLayout.setHorizontalGroup(
-                jPanelDebugTimeSettingsLayout.createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                        .add(jPanelDebugTimeSettingsLayout.createSequentialGroup()
-                                .add(jLabelDebugDelay, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 144,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(org.jdesktop.layout.LayoutStyle.RELATED)
-                                .add(jSpinnerDebugDelayTime, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 67,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .addContainerGap()));
-        jPanelDebugTimeSettingsLayout.setVerticalGroup(
-                jPanelDebugTimeSettingsLayout.createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                        .add(jPanelDebugTimeSettingsLayout.createParallelGroup(org.jdesktop.layout.GroupLayout.BASELINE)
-                                .add(jLabelDebugDelay, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 27,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .add(jSpinnerDebugDelayTime, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE,
-                                        org.jdesktop.layout.GroupLayout.DEFAULT_SIZE,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)));
-
-        org.jdesktop.layout.GroupLayout jPanelMainToolsMenuAndDebugTimeLayout = new org.jdesktop.layout.GroupLayout(
-                jPanelMainToolsMenuAndDebugTime);
-        jPanelMainToolsMenuAndDebugTime.setLayout(jPanelMainToolsMenuAndDebugTimeLayout);
-        jPanelMainToolsMenuAndDebugTimeLayout.setHorizontalGroup(
-                jPanelMainToolsMenuAndDebugTimeLayout.createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                        .add(jPanelMainToolsMenuAndDebugTimeLayout.createSequentialGroup()
-                                .add(jToolBar_MainToolbar, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 711,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .addPreferredGap(org.jdesktop.layout.LayoutStyle.RELATED, 256, Short.MAX_VALUE)
-                                .add(jPanelDebugTimeSettings, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 225,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)));
-        jPanelMainToolsMenuAndDebugTimeLayout.setVerticalGroup(jPanelMainToolsMenuAndDebugTimeLayout
-                .createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                .add(jPanelMainToolsMenuAndDebugTimeLayout.createSequentialGroup()
-                        .add(jPanelMainToolsMenuAndDebugTimeLayout
-                                .createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING, false)
-                                .add(jPanelDebugTimeSettings, org.jdesktop.layout.GroupLayout.DEFAULT_SIZE, 38,
-                                        Short.MAX_VALUE)
-                                .add(jToolBar_MainToolbar, org.jdesktop.layout.GroupLayout.DEFAULT_SIZE, 38,
-                                        Short.MAX_VALUE))
-                        .addContainerGap(org.jdesktop.layout.GroupLayout.DEFAULT_SIZE, Short.MAX_VALUE)));
-
-        getContentPane().add(jPanelMainToolsMenuAndDebugTime, java.awt.BorderLayout.NORTH);
-
-        jSplitPane3.setBorder(null);
-        jSplitPane3.setDividerLocation(150);
-        jSplitPane3.setContinuousLayout(true);
-        jSplitPane3.setMinimumSize(new java.awt.Dimension(200, 66));
-        jSplitPane3.setPreferredSize(new java.awt.Dimension(550, 62));
-
-        jPanelLeft.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelLeft.setMinimumSize(new java.awt.Dimension(100, 12));
-        jPanelLeft.setPreferredSize(new java.awt.Dimension(300, 257));
-        jPanelLeft.setLayout(new java.awt.BorderLayout());
-
-        jSplitPane1.setBorder(null);
-        jSplitPane1.setDividerLocation(100);
-        jSplitPane1.setOrientation(javax.swing.JSplitPane.VERTICAL_SPLIT);
-        jSplitPane1.setContinuousLayout(true);
-        jSplitPane1.setMinimumSize(new java.awt.Dimension(160, 12));
-        jSplitPane1.setPreferredSize(new java.awt.Dimension(202, 257));
-        jSplitPane1.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                jSplitPane1PropertyChange(evt);
-            }
-        });
-
-        jPanelPropertyEditor.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelPropertyEditor.setPreferredSize(new java.awt.Dimension(150, 5));
         jPanelPropertyEditor.setLayout(new java.awt.BorderLayout());
 
-        jTabPropertyEditor.setBackground(new java.awt.Color(214, 217, 223));
-        jTabPropertyEditor.setToolTipText(bundle.getString("FrameMain.jTabPropertyEditor.toolTipText")); // NOI18N
-        jTabPropertyEditor.setPreferredSize(new java.awt.Dimension(100, 5));
-        jPanelPropertyEditor.add(jTabPropertyEditor, java.awt.BorderLayout.CENTER);
-
-        jPanelElementList.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelElementList.setMinimumSize(new java.awt.Dimension(112, 50));
-        jPanelElementList.setPreferredSize(new java.awt.Dimension(100, 40));
         jPanelElementList.setLayout(new java.awt.BorderLayout());
 
         jComboBoxElementList.setToolTipText(bundle.getString("FrameMain.jComboBoxElementList.toolTipText")); // NOI18N
-        jComboBoxElementList.setBorder(javax.swing.BorderFactory.createCompoundBorder(
-                javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED),
-                javax.swing.BorderFactory.createBevelBorder(javax.swing.border.BevelBorder.RAISED)));
-        jComboBoxElementList.setMinimumSize(new java.awt.Dimension(100, 50));
-        jComboBoxElementList.setPreferredSize(new java.awt.Dimension(100, 40));
         jComboBoxElementList.addItemListener(new java.awt.event.ItemListener() {
             public void itemStateChanged(java.awt.event.ItemEvent evt) {
                 jComboBoxElementListItemStateChanged(evt);
@@ -2650,55 +2643,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         jPanelPropertyEditor.add(jPanelElementList, java.awt.BorderLayout.NORTH);
 
-        jSplitPane1.setRightComponent(jPanelPropertyEditor);
-
-        jPanelProjectExplorer.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelProjectExplorer.setToolTipText(bundle.getString("FrameMain.jPanelProjectExplorer.toolTipText")); // NOI18N
-        jPanelProjectExplorer.setPreferredSize(new java.awt.Dimension(200, 0));
-        jPanelProjectExplorer.addHierarchyBoundsListener(new java.awt.event.HierarchyBoundsListener() {
-            public void ancestorMoved(java.awt.event.HierarchyEvent evt) {}
-
-            public void ancestorResized(java.awt.event.HierarchyEvent evt) {
-                jPanelProjectExplorerAncestorResized(evt);
-            }
-        });
-        jPanelProjectExplorer.setLayout(new java.awt.BorderLayout());
-        jSplitPane1.setTopComponent(jPanelProjectExplorer);
-
-        jPanelLeft.add(jSplitPane1, java.awt.BorderLayout.CENTER);
-
-        jSplitPane3.setLeftComponent(jPanelLeft);
-
-        jPanelCenter.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelCenter.setLayout(new java.awt.BorderLayout());
-
-        jPanelElementPalette.setBackground(new java.awt.Color(214, 217, 223));
-        jPanelElementPalette.setToolTipText(bundle.getString("FrameMain.jPanelElementPalette.toolTipText")); // NOI18N
-        jPanelElementPalette.setAutoscrolls(true);
-        jPanelElementPalette.setFocusTraversalPolicyProvider(true);
-        jPanelElementPalette.setMinimumSize(new java.awt.Dimension(50, 75));
-        jPanelElementPalette.setPreferredSize(new java.awt.Dimension(150, 100));
-        jPanelElementPalette.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
-            public void mouseMoved(java.awt.event.MouseEvent evt) {
-                jPanelElementPaletteMouseMoved(evt);
-            }
-        });
-        jPanelElementPalette.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mousePressed(java.awt.event.MouseEvent evt) {
-                jPanelElementPaletteMousePressed(evt);
-            }
-        });
-        jPanelElementPalette.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                jPanelElementPaletteComponentResized(evt);
-            }
-        });
-        jPanelElementPalette.setLayout(new java.awt.BorderLayout());
-        jPanelCenter.add(jPanelElementPalette, java.awt.BorderLayout.NORTH);
-
-        jPanelVMsWorkSpace.setLayout(new java.awt.BorderLayout());
-
-        jPaneVMPanels.setBackground(new java.awt.Color(214, 217, 223));
         jPaneVMPanels.setPreferredSize(new java.awt.Dimension(500, 500));
         jPaneVMPanels.addChangeListener(new javax.swing.event.ChangeListener() {
             public void stateChanged(javax.swing.event.ChangeEvent evt) {
@@ -2710,65 +2654,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 jPaneVMPanelsMousePressed(evt);
             }
         });
-        jPanelVMsWorkSpace.add(jPaneVMPanels, java.awt.BorderLayout.CENTER);
-
-        jPanelHelpWindow.setFocusTraversalPolicyProvider(true);
-        jPanelHelpWindow.setPreferredSize(new java.awt.Dimension(300, 100));
-        jPanelHelpWindow.setRequestFocusEnabled(false);
-        jPanelHelpWindow.setLayout(new java.awt.BorderLayout());
-
-        jPanel8.setAutoscrolls(true);
-        jPanel8.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        jPanel8.setFocusable(false);
-        jPanel8.setPreferredSize(new java.awt.Dimension(10, 518));
-        jPanel8.addMouseMotionListener(new java.awt.event.MouseMotionAdapter() {
-            public void mouseDragged(java.awt.event.MouseEvent evt) {
-                jPanel8MouseDragged(evt);
-            }
-        });
-
-        jButton13.setBackground(new java.awt.Color(204, 204, 204));
-        jButton13.setText(bundle.getString("FrameMain.jButton13.text")); // NOI18N
-        jButton13.setToolTipText(bundle.getString("FrameMain.jButton13.toolTipText")); // NOI18N
-        jButton13.setCursor(new java.awt.Cursor(java.awt.Cursor.DEFAULT_CURSOR));
-        jButton13.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jButton13ActionPerformed(evt);
-            }
-        });
-
-        org.jdesktop.layout.GroupLayout jPanel8Layout = new org.jdesktop.layout.GroupLayout(jPanel8);
-        jPanel8.setLayout(jPanel8Layout);
-        jPanel8Layout
-                .setHorizontalGroup(jPanel8Layout.createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                        .add(jPanel8Layout
-                                .createSequentialGroup().add(jButton13, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE,
-                                        11, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .add(0, 0, Short.MAX_VALUE)));
-        jPanel8Layout
-                .setVerticalGroup(jPanel8Layout.createParallelGroup(org.jdesktop.layout.GroupLayout.LEADING)
-                        .add(jPanel8Layout.createSequentialGroup().add(43, 43, 43)
-                                .add(jButton13, org.jdesktop.layout.GroupLayout.PREFERRED_SIZE, 43,
-                                        org.jdesktop.layout.GroupLayout.PREFERRED_SIZE)
-                                .addContainerGap(439, Short.MAX_VALUE)));
-
-        jPanelHelpWindow.add(jPanel8, java.awt.BorderLayout.WEST);
-
-        jPanel9.setBackground(new java.awt.Color(214, 217, 223));
-        jPanel9.setToolTipText(bundle.getString("FrameMain.jPanel9.toolTipText")); // NOI18N
-        jPanel9.setEnabled(false);
-        jPanel9.setPreferredSize(new java.awt.Dimension(100, 518));
-        jPanel9.setLayout(new java.awt.BorderLayout());
-        jPanelHelpWindow.add(jPanel9, java.awt.BorderLayout.CENTER);
-
-        jPanelVMsWorkSpace.add(jPanelHelpWindow, java.awt.BorderLayout.EAST);
-
-        jPanelCenter.add(jPanelVMsWorkSpace, java.awt.BorderLayout.CENTER);
-
-        jSplitPane3.setRightComponent(jPanelCenter);
-
-        getContentPane().add(jSplitPane3, java.awt.BorderLayout.CENTER);
-
         jMenuBar_MainMenuBar.setBorder(javax.swing.BorderFactory.createEtchedBorder());
         jMenuBar_MainMenuBar.setFont(new java.awt.Font("Serif", 3, 36)); // NOI18N
 
@@ -3917,29 +3802,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
                     frm.generateSrcFiles(basisDir, srcDir, DialogNewJavaComponentAssistent.type);
 
-                    if (DialogNewJavaComponentAssistent.type == 0) {
-                        jPanelElementPalette.removeAll();
-                        jPanelElementPalette.add(elementPaletteCircuit, BorderLayout.CENTER);
-                        elementPaletteFront.setVisible(false);
-                        elementPaletteCircuit.setVisible(true);
-
-                        // elementPaletteCircuit.aktuellesVerzeichniss =
-                        // "/CircuitElements/2user-defined/";
-                        elementPaletteCircuit.aktuellesVerzeichniss = File.separator + "CircuitElements"
-                                + File.separator + "2user-defined" + File.separator;
-                        elementPaletteCircuit.loadFolder(elementPaletteCircuit.aktuellesVerzeichniss);
-                    } else {
-                        jPanelElementPalette.removeAll();
-                        jPanelElementPalette.add(elementPaletteFront, BorderLayout.CENTER);
-                        elementPaletteFront.setVisible(true);
-                        elementPaletteCircuit.setVisible(false);
-
-                        // elementPaletteFront.aktuellesVerzeichniss = "/FrontElements/2user-defined/";
-                        elementPaletteFront.aktuellesVerzeichniss = File.separator + "FrontElements" + File.separator
-                                + "2user-defined" + File.separator;
-                        elementPaletteFront.loadFolder(elementPaletteFront.aktuellesVerzeichniss);
-                    }
-
                     Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/Messages")
                             .getString("Don't forget to compile the new Element"));
 
@@ -3961,8 +3823,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     org.tinylog.Logger.error(ex);
                 }
 
-                elementPaletteCircuit.loadFolder(elementPaletteCircuit.aktuellesVerzeichniss);
-                elementPaletteFront.loadFolder(elementPaletteFront.aktuellesVerzeichniss);
+                elementPalette.reload();
             }
             frm.dispose();
             // frameCircuit.openJavaEditor(element);
@@ -4444,7 +4305,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     private void jButtonConsoleOut_SActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
-            getActualBasis().console.setVisible(true);
+            getActualBasis().getConsoleWindow().setVisible(true);
         }
     }
 
@@ -4703,29 +4564,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             File file = chooser.getSelectedFile();
             settings.setCurrentDirectory(chooser.getCurrentDirectory().getPath());
 
-            globalPath = file.getAbsolutePath();
-
-            SwingWorker worker = new SwingWorker<Object, Object>() {
-
-                DialogWait frm;
-
-                public Object doInBackground() {
-                    Tools.dialogWait = new DialogWait();
-                    Tools.dialogWait.setVisible(true);
-                    // Tools.dialogWait.setLocation(Tools.dialogWait.getLocation().x,
-                    // Tools.dialogWait.getLocation().y -
-                    // 150);
-
-                    addBasisToVMPanel(globalPath, "", true);
-                    return null;
-                }
-
-                protected void done() {
-                    Tools.dialogWait.dispose();
-                }
-            };
-
-            worker.execute();
+            openVM(file.toPath(), null);
         }
     }
 
@@ -4739,10 +4578,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     private void jmniCloseAllVmsActionPerformed(java.awt.event.ActionEvent evt) {
         closeAllVms();
-    }
-
-    private void jPanelProjectExplorerAncestorResized(java.awt.event.HierarchyEvent evt) {
-
     }
 
     public boolean closeAllVms() {
@@ -4769,6 +4604,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         Basis basis = getActualBasis();
         if (basis == null) {
+            propertyEditor.vmobject = null;
+            propertyEditor.clear();
+            activate_DocFrame(null);
+            updatePalette();
             return;
         }
         vmEditorPanelTabChanged(getVMObject());
@@ -4793,20 +4632,20 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private void jButtonAnalogWindow_PActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
-            getActualBasis().frameDoubleGraph.setVisible(true);
+            getActualBasis().getNumericGraphWindow().setVisible(true);
         }
     }
 
     private void jButtonDigitalWindow_QActionPerformed(java.awt.event.ActionEvent evt) {
         if (getActualBasis() != null) {
-            getActualBasis().frameBooleanGraph.setVisible(true);
+            getActualBasis().getBooleanGraphWindow().setVisible(true);
         }
     }
 
     private void jButtonTestPointWin_RActionPerformed(java.awt.event.ActionEvent evt) {
 
         if (getActualBasis() != null) {
-            getActualBasis().dialogTestpoint.setVisible(true);
+            getActualBasis().getTestpointWindow().setVisible(true);
         }
     }
 
@@ -5107,27 +4946,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     }
 
-    private void jPanelElementPaletteComponentResized(java.awt.event.ComponentEvent evt) {
-
-    }
-
-    private void jPanelElementPaletteMousePressed(java.awt.event.MouseEvent evt) {
-        // TODO add your handling code here:
-    }
-
-    private void jPanelElementPaletteMouseMoved(java.awt.event.MouseEvent evt) {
-        // TODO add your handling code here:
-    }
-
     private void formComponentShown(java.awt.event.ComponentEvent evt) {
         // TODO add your handling code here:
     }
 
     private void jmiClearWindowActionPerformed(java.awt.event.ActionEvent evt) {
-
-    }
-
-    private void jSplitPane1PropertyChange(java.beans.PropertyChangeEvent evt) {
 
     }
 
@@ -5188,8 +5011,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
      * Shows the colors of the data types.
      */
     public void showDatatypeLegend() {
-        frmDTLengend frm = new frmDTLengend(this.getIconImage());
-        frm.setVisible(true);
+        DataTypeLegend.show(this);
     }
 
     private void formComponentMoved(java.awt.event.ComponentEvent evt) {
@@ -5444,6 +5266,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         } else if (Project.isProject(project)) {
             openProjects.open(directory);
+            openMainVM(directory);
         } else {
             Tools.showMessage(this, "\"" + project.getName() + "\""
                     + java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("is not a project"));
@@ -5514,23 +5337,38 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     private void createNewProject(String projectName, boolean createMainVM, String mainVMFilename,
             ProjectType projectType) {
-        try {
-            Project project = Project.create(Path.of(projectName));
+        new SwingWorker<Path, Object>() {
 
-            if (createMainVM) {
-                String mainVM = mainVMFilename + ".vlogic";
-                Basis basis = new Basis(this, elementPath);
-                basis.saveToFile(projectName + File.separator + mainVM, false);
-                project = project.withMainVm(mainVM);
+            @Override
+            protected Path doInBackground() throws IOException {
+                Project project = Project.create(Path.of(projectName));
+
+                if (createMainVM) {
+                    String mainVM = mainVMFilename + ".vlogic";
+                    Basis basis = new Basis(FrameMain.this, elementPath);
+                    basis.saveToFile(projectName + File.separator + mainVM, false);
+                    project = project.withMainVm(mainVM);
+                }
+
+                project.withType(projectType).save();
+                return project.getDirectory();
             }
 
-            project.withType(projectType).save();
-            openProjects.open(project.getDirectory());
-        } catch (IOException | InvalidPathException ex) {
-            org.tinylog.Logger.error(ex);
-            Tools.showMessage(java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Could not create")
-                    + " " + projectName);
-        }
+            @Override
+            protected void done() {
+                try {
+                    Path directory = get();
+                    openProjects.open(directory);
+                    openMainVM(directory);
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    org.tinylog.Logger.error(ex);
+                    Tools.showMessage(FrameMain.this, java.util.ResourceBundle.getBundle("VisualLogic/Messages")
+                            .getString("Could not create") + " " + projectName);
+                }
+            }
+        }.execute();
     }
 
     private void jmiNewProjectActionPerformed(java.awt.event.ActionEvent evt) {
@@ -5730,34 +5568,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     }
 
-    private void jPanel8MouseDragged(java.awt.event.MouseEvent evt) {
-        Rectangle rect = getBounds();
-        int w = getWidth() + rect.x - evt.getXOnScreen() - 7;
-
-        if (w < 5) {
-            w = 5;
-        }
-        jPanelHelpWindow.setPreferredSize(new Dimension(w, 100));
-        jPanelHelpWindow.updateUI();
-    }
-
-    private void jButton13ActionPerformed(java.awt.event.ActionEvent evt) {
-
-        int xx = jPanelHelpWindow.getWidth();
-
-        if (xx < 20) {
-
-            jPanelHelpWindow.setPreferredSize(new Dimension(settings.getOldRightSplitterPos(), 100));
-            Icons.install(jButton13, AllIcons.Legacy.ARROW_RIGHT, 16); // NOI18N
-        } else {
-            settings.setOldRightSplitterPos(xx);
-            jPanelHelpWindow.setPreferredSize(new Dimension(10, 100));
-            Icons.install(jButton13, AllIcons.Legacy.ARROW_LEFT, 16); // NOI18N
-        }
-
-        jPanelHelpWindow.updateUI();
-    }
-
     public void showRepository() {
         String tmp = new File(elementPath).getAbsolutePath();
 
@@ -5889,7 +5699,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     // Variables declaration - do not modify
-    private javax.swing.JButton jButton13;
     private javax.swing.JButton jButtonAbout_U;
     private javax.swing.JButton jButtonAnalogWindow_P;
     private javax.swing.JButton jButtonConsoleOut_S;
@@ -5915,27 +5724,13 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JLabel jLabelDebugDelay;
     private javax.swing.JMenuBar jMenuBar_MainMenuBar;
     public javax.swing.JTabbedPane jPaneVMPanels;
-    private javax.swing.JPanel jPanel8;
-    private javax.swing.JPanel jPanel9;
-    private javax.swing.JPanel jPanelCenter;
-    private javax.swing.JPanel jPanelDebugTimeSettings;
     private javax.swing.JPanel jPanelElementList;
-    private javax.swing.JPanel jPanelElementPalette;
-    private javax.swing.JPanel jPanelHelpWindow;
-    private javax.swing.JPanel jPanelLeft;
-    private javax.swing.JPanel jPanelMainToolsMenuAndDebugTime;
-    private static javax.swing.JPanel jPanelProjectExplorer;
     private javax.swing.JPanel jPanelPropertyEditor;
-    private javax.swing.JPanel jPanelVMsWorkSpace;
     private javax.swing.JPopupMenu jPopupMenu1;
     public javax.swing.JPopupMenu jPopupMenu2;
     private javax.swing.JSeparator jSeparator1;
     private javax.swing.JSeparator jSeparator2;
     private javax.swing.JSpinner jSpinnerDebugDelayTime;
-    public javax.swing.JSplitPane jSplitPane1;
-    public javax.swing.JSplitPane jSplitPane3;
-    private javax.swing.JTabbedPane jTabPropertyEditor;
-    private javax.swing.JToolBar jToolBar_MainToolbar;
     private javax.swing.JMenuItem jmiClearWindow;
     private javax.swing.JMenuItem jmiCloseWindow;
     private javax.swing.JMenuItem jmiCopy;

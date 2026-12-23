@@ -27,6 +27,8 @@ import java.awt.event.MouseEvent;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.github.mylibrelab.ui.canvas.PinConnection;
+
 import VisualLogic.Element;
 import VisualLogic.JPin;
 import VisualLogic.VMObject;
@@ -49,6 +51,7 @@ public class StatusAddWire implements StatusBasisIF {
     private static final int VERT = 1;
     private int aktuellesPinType = HOZ;
     private StatusBasisIF status = null;
+    private final JPin source;
 
     public StatusAddWire(VMObject vmobject, Graphics g, int sourceElementID, int sourcePin) {
         this.vmobject = vmobject;
@@ -58,6 +61,7 @@ public class StatusAddWire implements StatusBasisIF {
 
         Element sourceElement = vmobject.getElementWithID(sourceElementID);
         JPin pin = sourceElement.getPin(sourcePin);
+        source = pin;
 
         if (pin.pinAlign == 1 || pin.pinAlign == 3)
             aktuellesPinType = HOZ;
@@ -85,7 +89,7 @@ public class StatusAddWire implements StatusBasisIF {
         if (lastOverElement != null) {
             lastOverElement = null;
         }
-        Point p = vmobject.getMousePosition();
+        Point p = vmobject.getPointer();
         if (p == null) return;
 
         int x = p.x;
@@ -110,6 +114,11 @@ public class StatusAddWire implements StatusBasisIF {
         if (status != null) status.draw(g);
     }
 
+    /** Marks the pins at which the wire can end. */
+    public void drawOnTop(Graphics g) {
+        PinConnection.paintTargets(g, vmobject, source);
+    }
+
     public void elementPinMouseReleased(MouseEvent e, int elementID, int pin) {}
 
     public void elementPinMousePressed(MouseEvent e, int elementID, int pin) {
@@ -118,7 +127,12 @@ public class StatusAddWire implements StatusBasisIF {
 
     public void mouseDblClick(MouseEvent e) {}
 
-    public void processKeyEvent(KeyEvent ke) {}
+    public void processKeyEvent(KeyEvent ke) {
+        if (ke.getID() == KeyEvent.KEY_PRESSED && ke.getKeyCode() == KeyEvent.VK_ESCAPE) {
+            vmobject.setModusIdle();
+            vmobject.repaint();
+        }
+    }
 
     public void mouseDragged(MouseEvent e) {}
 

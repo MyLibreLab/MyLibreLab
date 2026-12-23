@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = Monoestable
-CAPTION_EN      = Monoestable
+CAPTION_EN      = Monostable
 CAPTION_ES      = Monoestable
 VM              = Monoestable.vlogic
 VM_DIR_EDITABLE = false

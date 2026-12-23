@@ -23,7 +23,6 @@ package BasisStatus;
 import java.awt.Cursor;
 import java.awt.Graphics;
 import java.awt.Point;
-import java.awt.Toolkit;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 import java.io.File;
@@ -36,6 +35,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
+import com.github.mylibrelab.ui.canvas.PinConnection;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import VisualLogic.DFProperties;
@@ -351,14 +351,14 @@ public class StatusIdle implements StatusBasisIF {
         }
         // wenn auf Pin die Maustaste losgelassen wurde, dann Wireframe ziehen
         JPin xpin = ((Element) vmObject.getObjectWithID(elementID)).getPin(pin);
-        if (xpin != null && xpin.draht == null
-                && (xpin.pinIO == JPin.PIN_OUTPUT || xpin.pinIO == JPin.PIN_INPUT_OUTPUT)) // if (xpin!=null &&
-                                                                                           // xpin.draht==null &&
-                                                                                           // xpin.pinIO==JPin.PIN_OUTPUT)
-        {
+        if (xpin == null) {
+            return;
+        }
+        String problem = PinConnection.getStartProblem(xpin);
+        if (problem == null) {
             vmObject.setModusAddWireFrame(elementID, pin);
         } else {
-            Toolkit.getDefaultToolkit().beep();
+            getBasis().owner.frameCircuit.showPinDescription(xpin, problem);
         }
     }
 
@@ -459,6 +459,10 @@ public class StatusIdle implements StatusBasisIF {
              * { vmObject.owner.frameCircuit.openElementDocFile(aktuellesElement.docFileName,aktuellesElement);
              * } }
              */
+            if (code == KeyEvent.VK_ESCAPE) {
+                vmObject.newElement = null;
+            }
+
             if (code == KeyEvent.VK_DELETE) {
                 vmObject.owner.deleteAnythingSelected();
                 getBasis().owner.saveForUndoRedo();
@@ -837,38 +841,8 @@ public class StatusIdle implements StatusBasisIF {
 
         // JLabel lbl = getBasis().owner.frameCircuit.layedLabel;
         if (vmObject.newElement != null) {
-            String[] params = vmObject.newElement;
-
-            String mainPath = params[0];
-            String circuitClass = params[1];
-            String frontClass = params[2];
-            String icon = params[3];
-
-            String[] args = null;
-
-            if (params.length == 6) {
-                if (params[5].equalsIgnoreCase("LOADER")) {
-                    args = params;
-                }
-            }
-            if (circuitClass.endsWith("vlogic")) {
-                String theName = frontClass;
-                args = new String[3];
-                args[0] = mainPath + "/" + circuitClass;
-                args[1] = theName;
-                args[2] = icon;
-                mainPath = "/FrontElements/Version_2_0/VMElement";
-                circuitClass = "VMElement";
-
-                if (params[4].length() > 0) {
-                    frontClass = "VMPanel";
-                } else {
-                    frontClass = "";
-                }
-            }
-
             try {
-                vmObject.processAddElement(mainPath, circuitClass, frontClass, args);
+                vmObject.startAdding(vmObject.newElement);
             } /* TODO why the exception here? */ catch (Exception ex) {
                 vmObject.newElement = null;
             }

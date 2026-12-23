@@ -23,6 +23,7 @@ package VisualLogic;
 import java.io.File;
 
 import javax.swing.JFileChooser;
+import javax.swing.filechooser.FileSystemView;
 import javax.swing.filechooser.FileView;
 
 import com.github.mylibrelab.project.ProjectType;
@@ -42,7 +43,12 @@ public class DialogNewProject extends javax.swing.JDialog {
         this.parent = parent;
         initComponents();
 
-        String path = new File(parent.settings.getOldProjectPath()).getAbsolutePath();
+        String path = parent.settings.getOldProjectPath();
+        if (path.isEmpty()) {
+            // Not the current directory, this is the one of the program.
+            path = FileSystemView.getFileSystemView().getDefaultDirectory().getPath();
+        }
+        path = new File(path).getAbsolutePath();
         jTextField2.setText(path);
 
         make();

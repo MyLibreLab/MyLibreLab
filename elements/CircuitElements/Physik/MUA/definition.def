@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = MUA
-CAPTION_EN      = MUA
+CAPTION_EN      = Uniformly Accelerated Motion
 CAPTION_ES      = MUA
 VM              = MUA.vlogic
 VM_DIR_EDITABLE = false

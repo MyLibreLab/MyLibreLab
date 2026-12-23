@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Multivibrator
 CAPTION_ES      = Multivibrador
 VM              = Multivibrador.vlogic
 VM_DIR_EDITABLE = false

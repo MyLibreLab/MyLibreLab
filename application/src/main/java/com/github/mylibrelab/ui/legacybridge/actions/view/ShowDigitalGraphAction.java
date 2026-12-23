@@ -39,6 +39,6 @@ public class ShowDigitalGraphAction extends LegacyVMAction {
 
     @Override
     protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
-        vm.frameBooleanGraph.setVisible(true);
+        vm.getBooleanGraphWindow().setVisible(true);
     }
 }

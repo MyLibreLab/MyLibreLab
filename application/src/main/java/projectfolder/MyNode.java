@@ -37,6 +37,9 @@ public class MyNode extends DefaultMutableTreeNode {
     public String projectPath = "";
     public String relativePath = "";
 
+    /** The text in the tree. It is read in advance because the tree asks for it at every repaint. */
+    public String caption = "";
+
     public MyNode(Object userObject) {
         super(userObject, true);
     }

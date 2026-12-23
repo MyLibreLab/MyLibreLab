@@ -25,7 +25,11 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.GridBagConstraints;
+import java.awt.GridBagLayout;
+import java.awt.Insets;
 import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.Toolkit;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
@@ -33,6 +37,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JCheckBox;
 import javax.swing.JColorChooser;
@@ -41,9 +46,16 @@ import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTextField;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.Scrollable;
+import javax.swing.SwingUtilities;
 
-import org.tinylog.Logger;
+import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.ThemeColors;
+import com.github.mylibrelab.ui.UIUtil;
+import com.github.mylibrelab.ui.listeners.DocumentChangeListener;
 
 import CustomColorPicker.CustomColorPicker;
 import VisualLogic.DialogFontChooser;
@@ -149,13 +161,6 @@ class BooleanEditor extends JCheckBox implements PEIF {
         item.processChanged();
     }
 
-    @Override
-    public void paintComponent(Graphics g) {
-        super.paintComponent(g);
-        g.setColor(Color.BLACK);
-        g.drawRect(0, 0, getBounds().width - 1, getBounds().height - 1);
-    }
-
     public BooleanEditor(PropertyEditorItem item, VSBoolean referenz) {
         super();
         this.referenz = referenz;
@@ -216,13 +221,11 @@ class AdvancedColorEditor extends JPanel implements PEIF {
 
         this.frame = frame;
 
-        button.setPreferredSize(new Dimension(20, 10));
-        // button.setBackground(referenz.getValue());
         this.setLayout(new BorderLayout());
         this.add(button, BorderLayout.CENTER);
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
+        button.addActionListener(new ActionListener() {
             @Override
-            public void mousePressed(java.awt.event.MouseEvent evt) {
+            public void actionPerformed(ActionEvent evt) {
                 CustomColorPicker frm = new CustomColorPicker(null, true);
 
                 CustomColorPicker.modus = getRef().modus;
@@ -270,7 +273,7 @@ class ColorEditor extends JPanel implements PEIF {
 
     private void setColor(Color color) {
         referenz.setValue(color);
-        button.setBackground(referenz.getValue());
+        showColor();
         item.processChanged();
     }
 
@@ -293,26 +296,63 @@ class ColorEditor extends JPanel implements PEIF {
 
         this.frame = frame;
 
-        button.setPreferredSize(new Dimension(20, 10));
-        button.setBackground(referenz.getValue());
+        button.setIcon(new ColorIcon(referenz));
+        button.setHorizontalAlignment(javax.swing.SwingConstants.LEADING);
+        showColor();
         this.setLayout(new BorderLayout());
         this.add(button, BorderLayout.CENTER);
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
+        button.addActionListener(new ActionListener() {
             @Override
-            public void mousePressed(java.awt.event.MouseEvent evt) {
+            public void actionPerformed(ActionEvent evt) {
                 Color bgColor = JColorChooser.showDialog(getFrame(), java.util.ResourceBundle
                         .getBundle("Peditor/PropertyEditor").getString("Choose Background Color"), getColor());
                 if (bgColor != null) {
                     setColor(bgColor);
                 }
-                jChanged();
             }
         });
     }
 
+    private void showColor() {
+        Color color = getColor();
+        button.setText(color == null ? "" : String.format("#%06X", color.getRGB() & 0xffffff));
+        button.repaint();
+    }
+
     @Override
-    public void changed() {
-        referenz.setValue(button.getBackground());
+    public void changed() {}
+}
+
+
+class ColorIcon implements javax.swing.Icon {
+
+    private static final int WIDTH = 24;
+    private static final int HEIGHT = 12;
+
+    private final VSColor color;
+
+    ColorIcon(VSColor color) {
+        this.color = color;
+    }
+
+    @Override
+    public void paintIcon(java.awt.Component c, Graphics g, int x, int y) {
+        if (color.getValue() != null) {
+            g.setColor(color.getValue());
+            g.fillRect(x, y, WIDTH, HEIGHT);
+        }
+        g.setColor(ThemeColors.secondaryText(c.getBackground()));
+        g.drawRect(x, y, WIDTH - 1, HEIGHT - 1);
+    }
+
+    @Override
+    public int getIconWidth() {
+        return WIDTH;
+    }
+
+    @Override
+    public int getIconHeight() {
+        return HEIGHT;
     }
 }
 
@@ -343,9 +383,9 @@ class ReadonlySelector extends JButton implements PEIF {
         setText("...");
 
         // System.out.println("ref="+referenz.class.ge());
-        this.addMouseListener(new java.awt.event.MouseAdapter() {
+        this.addActionListener(new ActionListener() {
             @Override
-            public void mousePressed(java.awt.event.MouseEvent evt) {
+            public void actionPerformed(ActionEvent evt) {
                 callElementPropertyMethode();
                 jChanged();
             }
@@ -389,17 +429,15 @@ class OpenPropertyDialogEditor extends JPanel implements PEIF {
         this.element = element;
         this.referenz = referenz;
 
-        button.setPreferredSize(new Dimension(20, 10));
         this.setLayout(new BorderLayout());
         this.add(label, BorderLayout.CENTER);
-        button.setPreferredSize(new Dimension(20, 20));
         this.add(button, BorderLayout.EAST);
 
         label.setText(referenz.getText());
 
-        button.addMouseListener(new java.awt.event.MouseAdapter() {
+        button.addActionListener(new ActionListener() {
             @Override
-            public void mousePressed(java.awt.event.MouseEvent evt) {
+            public void actionPerformed(ActionEvent evt) {
                 callElementPropertyMethode();
                 jChanged();
             }
@@ -466,7 +504,6 @@ class FileEditor extends JPanel implements PEIF {
 
         this.setLayout(new BorderLayout());
 
-        button.setPreferredSize(new Dimension(20, 10));
 
         add(label, java.awt.BorderLayout.CENTER);
         add(button, java.awt.BorderLayout.EAST);
@@ -558,7 +595,6 @@ class FontEditor extends JPanel implements PEIF {
 
         this.setLayout(new BorderLayout());
 
-        button.setPreferredSize(new Dimension(20, 10));
 
         add(label, java.awt.BorderLayout.CENTER);
         add(button, java.awt.BorderLayout.EAST);
@@ -593,168 +629,166 @@ class FontEditor extends JPanel implements PEIF {
 }
 
 
-class DoubleEditor extends JTextField implements PEIF {
+/**
+ * A text field for a value. The value is taken over by the return key or as soon as the field
+ * looses the focus. Invalid
+ * texts are marked and do not change the value.
+ */
+abstract class ValueEditor extends JTextField implements PEIF {
 
-    private final VSDouble referenz;
+    private final VSObject referenz;
+    private final PropertyEditorItem item;
+    private final String hint;
+
+    protected ValueEditor(PropertyEditorItem item, VSObject referenz, String hint) {
+        this.item = item;
+        this.referenz = referenz;
+        this.hint = hint;
+        setToolTipText(hint);
+        addActionListener(e -> commit());
+        addFocusListener(new java.awt.event.FocusAdapter() {
+            @Override
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                commit();
+            }
+        });
+        getDocument().addDocumentListener((DocumentChangeListener) e -> setInvalid(false));
+    }
+
+    @Override
+    public Object getReference() {
+        return referenz;
+    }
+
+    /** Returns the current value as text. */
+    protected abstract String format();
+
+    /**
+     * Takes over a value.
+     *
+     * @throws NumberFormatException if the text is not a valid value.
+     */
+    protected abstract void parse(String text);
+
+    protected final void showValue() {
+        setText(format());
+        setCaretPosition(0);
+    }
+
+    private void commit() {
+        if (!isEditable() || !isEnabled() || getText().equals(format()) || item.isClosed()) {
+            return;
+        }
+        try {
+            // Also checks the text, the value is not changed if it is invalid.
+            parse(getText().trim());
+        } catch (NumberFormatException e) {
+            setInvalid(true);
+            return;
+        }
+        String text = getText();
+        item.processChanged();
+        if (text.equals(getText())) {
+            showValue();
+        }
+    }
+
+    private void setInvalid(boolean invalid) {
+        putClientProperty("JTextComponent.hasError", invalid);
+        setToolTipText(
+                invalid ? Resources.getString("properties.invalid").replace("{0}", getText()) + " " + hint : hint);
+        repaint();
+    }
+
+    protected static String range(double min, double max) {
+        boolean whole = min == Math.rint(min) && max == Math.rint(max) && Math.abs(min) < 1e9 && Math.abs(max) < 1e9;
+        return Resources.getString("properties.range")
+                .replace("{0}", whole ? Long.toString((long) min) : Double.toString(min))
+                .replace("{1}", whole ? Long.toString((long) max) : Double.toString(max));
+    }
+
+    @Override
+    public void changed() {
+        parse(getText().trim());
+    }
+}
+
+
+class DoubleEditor extends ValueEditor {
+
+    private final VSDouble value;
     private final double min;
     private final double max;
-    private final PropertyEditorItem item;
 
-    @Override
-    public Object getReference() {
-        return referenz;
-    }
-
-    public void jchanged() {
-        item.processChanged();
-    }
-
-    public DoubleEditor(PropertyEditorItem item, VSDouble referenz, double min, double max) {
-        super();
-        this.item = item;
+    public DoubleEditor(PropertyEditorItem item, VSDouble value, double min, double max) {
+        super(item, value, range(min, max));
+        this.value = value;
         this.min = min;
         this.max = max;
-        this.referenz = referenz;
-
-        setText("" + referenz.getValue());
-        this.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                if (evt.getKeyCode() == 10) {
-                    jchanged();
-                }
-            }
-        });
+        showValue();
     }
 
     @Override
-    public void changed() {
-        String txt = getText();
-        try {
+    protected String format() {
+        return Double.toString(value.getValue());
+    }
 
-            double value = Double.parseDouble(txt);
-
-            if (value < min) {
-                value = min;
-            }
-            if (value > max) {
-                value = max;
-            }
-
-            referenz.setValue(value);
-        } catch (NumberFormatException nfe) {
-            setText("");
-            Logger.error(nfe, "Error. {} is not a number", txt);
-        }
+    @Override
+    protected void parse(String text) {
+        // A comma is the decimal separator in many countries.
+        value.setValue(Math.min(max, Math.max(min, Double.parseDouble(text.replace(',', '.')))));
     }
 }
 
 
-class IntegerEditor extends JTextField implements PEIF {
+class IntegerEditor extends ValueEditor {
 
-    private final VSInteger referenz;
+    private final VSInteger value;
     private final int min;
     private final int max;
-    public PropertyEditorItem item;
 
-    @Override
-    public Object getReference() {
-        return referenz;
-    }
-
-    public void pChanged() {
-        item.processChanged();
-    }
-
-    public IntegerEditor(PropertyEditorItem item, VSInteger referenz, int min, int max) {
-        super();
+    public IntegerEditor(PropertyEditorItem item, VSInteger value, int min, int max) {
+        super(item, value, range(min, max));
+        this.value = value;
         this.min = min;
         this.max = max;
-        this.item = item;
-        this.referenz = referenz;
-        setText("" + referenz.getValue());
-
-        this.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                if (evt.getKeyCode() == 10) {
-                    pChanged();
-                }
-            }
-        });
+        showValue();
     }
 
     @Override
-    public void changed() {
-        final String text = getText();
-        try {
+    protected String format() {
+        return Integer.toString(value.getValue());
+    }
 
-            referenz.setValue(Integer.parseInt(text));
-
-            if (referenz.getValue() < min) {
-                referenz.setValue(min);
-            }
-            if (referenz.getValue() > max) {
-                referenz.setValue(max);
-            }
-        } catch (NumberFormatException nfe) {
-            setText("0");
-            Logger.error(nfe, "Error. {} is not a number", text);
-        }
+    @Override
+    protected void parse(String text) {
+        value.setValue(Math.min(max, Math.max(min, Integer.parseInt(text))));
     }
 }
 
 
-class ByteEditor extends JTextField implements PEIF {
+class ByteEditor extends ValueEditor {
 
-    private final VSByte referenz;
+    private final VSByte value;
     private final int min;
     private final int max;
-    public PropertyEditorItem item;
 
-    @Override
-    public Object getReference() {
-        return referenz;
-    }
-
-    public void pChanged() {
-        item.processChanged();
-    }
-
-    public ByteEditor(PropertyEditorItem item, VSByte referenz, int min, int max) {
-        super();
+    public ByteEditor(PropertyEditorItem item, VSByte value, int min, int max) {
+        super(item, value, range(min, max));
+        this.value = value;
         this.min = min;
         this.max = max;
-        this.item = item;
-        this.referenz = referenz;
-        setText("" + VSByte.toSigned(referenz.getValue()));
-
-        this.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                if (evt.getKeyCode() == 10) {
-                    pChanged();
-                }
-            }
-        });
+        showValue();
     }
 
     @Override
-    public void changed() {
-        String text = getText();
-        try {
-            short val = (short) (Integer.parseInt(text));
-            referenz.setValue(VSByte.toUnsigned(val));
+    protected String format() {
+        return Short.toString(VSByte.toSigned(value.getValue()));
+    }
 
-            if (VSByte.toSigned(referenz.getValue()) < min) {
-                referenz.setValue(VSByte.toUnsigned((short) min));
-            }
-            if (VSByte.toSigned(referenz.getValue()) > max) {
-                referenz.setValue(VSByte.toUnsigned((short) max));
-            }
-        } catch (NumberFormatException nfe) {
-            setText("0");
-            Logger.error(nfe, "Error. {} was not a number", text);
-        }
+    @Override
+    protected void parse(String text) {
+        value.setValue(VSByte.toUnsigned((short) Math.min(max, Math.max(min, Integer.parseInt(text)))));
     }
 }
 
@@ -806,7 +840,6 @@ class ImageEditor extends JPanel implements PEIF {
 
         this.setLayout(new BorderLayout());
 
-        button.setPreferredSize(new Dimension(20, 10));
 
         add(label, java.awt.BorderLayout.CENTER);
         add(button, java.awt.BorderLayout.EAST);
@@ -904,39 +937,24 @@ class PropertiesEditor extends JButton implements PEIF, ActionListener {
 }
 
 
-class StringEditor extends JTextField implements PEIF {
+class StringEditor extends ValueEditor {
 
-    private final VSString referenz;
-    private final PropertyEditorItem item;
+    private final VSString value;
 
-    @Override
-    public Object getReference() {
-        return referenz;
-    }
-
-    public void pChanged() {
-        item.processChanged();
-    }
-
-    public StringEditor(PropertyEditorItem item, VSString referenz) {
-        super();
-        this.referenz = referenz;
-        this.item = item;
-        setText(referenz.getValue());
-
-        this.addKeyListener(new java.awt.event.KeyAdapter() {
-            @Override
-            public void keyReleased(java.awt.event.KeyEvent evt) {
-                if (evt.getKeyCode() == 10) {
-                    pChanged();
-                }
-            }
-        });
+    public StringEditor(PropertyEditorItem item, VSString value) {
+        super(item, value, null);
+        this.value = value;
+        showValue();
     }
 
     @Override
-    public void changed() {
-        referenz.setValue(getText());
+    protected String format() {
+        return value.getValue() == null ? "" : value.getValue();
+    }
+
+    @Override
+    protected void parse(String text) {
+        value.setValue(getText());
     }
 }
 
@@ -944,42 +962,54 @@ class StringEditor extends JTextField implements PEIF {
 /**
  * @author Homer
  */
-public class PropertyEditor extends javax.swing.JPanel {
-    List<PropertyEditorItem> liste = new ArrayList<>();
-    private final int itemHeight = 25;
+public class PropertyEditor extends JPanel {
+
+    private static final int GAP = 4;
+    private static final int LABEL_WIDTH = 120;
+
+    /** The groups in the order on the screen. */
+    enum Group {
+        GENERAL("properties.general"),
+        SETTINGS("properties.settings"),
+        POSITION("properties.position");
+
+        private final String key;
+
+        Group(String key) {
+            this.key = key;
+        }
+    }
+
+    private final List<PropertyEditorItem> liste = new ArrayList<>();
     public Element element;
     public VMObject vmobject;
     private final JFrame frame;
     public boolean locked = false;
-    private final JPanel myGUI = null;
-
     public int mode = 0;
+    private final Form form = new Form();
+    private boolean updating = false;
 
     public void setElement(Element element) {
         this.element = element;
         this.vmobject = element.owner;
         element.initVars();
 
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("caption"), element.vCaption, 0,
-                0, true);
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Show_Caption"),
-                element.vShowCaption, 0, 0, true);
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Left"), element.vLeft, 0,
-                999999, true);
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Top"), element.vTop, 0, 999999,
-                true);
+        addItem(Group.GENERAL, getText("caption"), element.vCaption, 0, 0, true);
+        addItem(Group.GENERAL, getText("Show_Caption"), element.vShowCaption, 0, 0, true);
+        addItem(Group.POSITION, getText("Left"), element.vLeft, 0, 999999, true);
+        addItem(Group.POSITION, getText("Top"), element.vTop, 0, 999999, true);
 
         if (element.owner == element.owner.owner.getFrontBasis()) {
-            addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Visible"), element.vVisible,
-                    0, 0, true);
+            addItem(Group.GENERAL, getText("Visible"), element.vVisible, 0, 0, true);
         }
 
         boolean editable = element.isResizable();
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Width"), element.vWidth, 0,
-                99999, editable);
-        addItem(java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString("Height"), element.vHeight, 0,
-                99999, editable);
-        // addItem("", new VSNope(), 0, 0);
+        addItem(Group.POSITION, getText("Width"), element.vWidth, 0, 99999, editable);
+        addItem(Group.POSITION, getText("Height"), element.vHeight, 0, 99999, editable);
+    }
+
+    private static String getText(String key) {
+        return java.util.ResourceBundle.getBundle("Peditor/PropertyEditor").getString(key);
     }
 
     public void setVMObject(VMObject vmobject) {
@@ -991,210 +1021,96 @@ public class PropertyEditor extends javax.swing.JPanel {
      * Creates new form PropertyEditor
      */
     public PropertyEditor(JFrame frame) {
-
-        initComponents();
+        super(new BorderLayout());
         this.frame = frame;
+        JScrollPane scrollPane = new JScrollPane(form, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
+                ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+        scrollPane.setBorder(BorderFactory.createEmptyBorder());
+        add(scrollPane, BorderLayout.CENTER);
         clear();
     }
 
     /**
-     * Creates and arranges the components.
+     * Shows the items which have been added since the last call of {@link #clear()}.
      */
-    private void initComponents() {
-
-        jScrollPane1 = new javax.swing.JScrollPane();
-        jSplitPane1 = new javax.swing.JSplitPane();
-        leftPanel = new javax.swing.JPanel();
-        jLabel1 = new javax.swing.JLabel();
-        jLabel2 = new javax.swing.JLabel();
-        jLabel3 = new javax.swing.JLabel();
-        rightPanel = new javax.swing.JPanel();
-        jTextField1 = new javax.swing.JTextField();
-        jTextField2 = new javax.swing.JTextField();
-        jComboBox1 = new javax.swing.JComboBox();
-
-        setDoubleBuffered(false);
-        addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                formComponentResized(evt);
-            }
-        });
-        setLayout(new java.awt.BorderLayout());
-
-        jScrollPane1.setBorder(null);
-        jScrollPane1.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                jScrollPane1ComponentResized(evt);
-            }
-        });
-
-        jSplitPane1.setBorder(null);
-        jSplitPane1.setForeground(new java.awt.Color(250, 250, 150));
-        jSplitPane1.setAutoscrolls(true);
-        jSplitPane1.setMinimumSize(new java.awt.Dimension(100, 2));
-        jSplitPane1.setPreferredSize(new java.awt.Dimension(134, 100));
-        jSplitPane1.addMouseListener(new java.awt.event.MouseAdapter() {
-            public void mouseReleased(java.awt.event.MouseEvent evt) {
-                jSplitPane1MouseReleased(evt);
-            }
-        });
-        jSplitPane1.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                jSplitPane1PropertyChange(evt);
-            }
-        });
-        jSplitPane1.addVetoableChangeListener(new java.beans.VetoableChangeListener() {
-            public void vetoableChange(java.beans.PropertyChangeEvent evt) throws java.beans.PropertyVetoException {
-                jSplitPane1VetoableChange(evt);
-            }
-        });
-
-        leftPanel.setBackground(new java.awt.Color(255, 255, 255));
-        leftPanel.setMinimumSize(new java.awt.Dimension(20, 0));
-        leftPanel.setPreferredSize(new java.awt.Dimension(100, 10));
-        leftPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                leftPanelComponentResized(evt);
-            }
-        });
-        leftPanel.setLayout(null);
-
-        jLabel1.setText("jLabel1");
-        jLabel1.setBorder(javax.swing.BorderFactory.createEtchedBorder());
-        leftPanel.add(jLabel1);
-        jLabel1.setBounds(0, 0, 100, 30);
-
-        jLabel2.setText("jLabel2");
-        leftPanel.add(jLabel2);
-        jLabel2.setBounds(0, 30, 100, 30);
-
-        jLabel3.setText("jLabel3");
-        leftPanel.add(jLabel3);
-        jLabel3.setBounds(0, 60, 100, 30);
-
-        jSplitPane1.setLeftComponent(leftPanel);
-
-        rightPanel.setBackground(new java.awt.Color(255, 255, 255));
-        rightPanel.setPreferredSize(new java.awt.Dimension(30, 0));
-        rightPanel.addComponentListener(new java.awt.event.ComponentAdapter() {
-            public void componentResized(java.awt.event.ComponentEvent evt) {
-                rightPanelComponentResized(evt);
-            }
-        });
-        rightPanel.addKeyListener(new java.awt.event.KeyAdapter() {
-            public void keyPressed(java.awt.event.KeyEvent evt) {
-                rightPanelKeyPressed(evt);
-            }
-        });
-        rightPanel.setLayout(null);
-
-        jTextField1.setText("jTextField1");
-        jTextField1.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jTextField1ActionPerformed(evt);
-            }
-        });
-        jTextField1.addPropertyChangeListener(new java.beans.PropertyChangeListener() {
-            public void propertyChange(java.beans.PropertyChangeEvent evt) {
-                jTextField1PropertyChange(evt);
-            }
-        });
-        rightPanel.add(jTextField1);
-        jTextField1.setBounds(0, 0, 130, 30);
-
-        jTextField2.setText("jTextField2");
-        rightPanel.add(jTextField2);
-        jTextField2.setBounds(0, 30, 130, 30);
-
-        jComboBox1.setBorder(javax.swing.BorderFactory.createLineBorder(new java.awt.Color(0, 0, 0)));
-        jComboBox1.addFocusListener(new java.awt.event.FocusAdapter() {
-            public void focusLost(java.awt.event.FocusEvent evt) {
-                jComboBox1FocusLost(evt);
-            }
-        });
-        rightPanel.add(jComboBox1);
-        jComboBox1.setBounds(0, 60, 130, 30);
-
-        jSplitPane1.setRightComponent(rightPanel);
-
-        jScrollPane1.setViewportView(jSplitPane1);
-        jSplitPane1.getAccessibleContext().setAccessibleName("");
-
-        add(jScrollPane1, java.awt.BorderLayout.CENTER);
-    }
-
-    private void formComponentResized(java.awt.event.ComponentEvent evt) {
-        reorderItems();
-    }
-
-    private void jSplitPane1VetoableChange(java.beans.PropertyChangeEvent evt) throws java.beans.PropertyVetoException {
-
-    }
-
-    private void jSplitPane1PropertyChange(java.beans.PropertyChangeEvent evt) {
-
-    }
-
-    private void jSplitPane1MouseReleased(java.awt.event.MouseEvent evt) {
-
-    }
-
-    private void leftPanelComponentResized(java.awt.event.ComponentEvent evt) {
-
-        reorderItems();
-    }
-
-    private void rightPanelKeyPressed(java.awt.event.KeyEvent evt) {
-
-    }
-
-    private void rightPanelComponentResized(java.awt.event.ComponentEvent evt) {
-        reorderItems();
-    }
-
-    private void jComboBox1FocusLost(java.awt.event.FocusEvent evt) {
-
-    }
-
-    private void jTextField1PropertyChange(java.beans.PropertyChangeEvent evt) {
-
-    }
-
-    private void jTextField1ActionPerformed(java.awt.event.ActionEvent evt) {
-        // TODO add your handling code here:
-    }
-
-    private void jScrollPane1ComponentResized(java.awt.event.ComponentEvent evt) {
-        reorderItems();
-    }
-
     public void reorderItems() {
         if (vmobject != null && !vmobject.owner.isLoading()) {
-            PropertyEditorItem item = null;
-            int y = -1;
-            for (PropertyEditorItem propertyEditorItem : liste) {
-                item = propertyEditorItem;
-
-                item.label.setSize(new Dimension(leftPanel.getWidth() + 2, itemHeight));
-                item.label.setFont(Font.getFont("Tahoma"));
-                item.component.setSize(new Dimension(rightPanel.getWidth() + 1, itemHeight));
-
-                item.label.setLocation(-1, y);
-                item.component.setLocation(0, y);
-
-                y += itemHeight - 1;
-            }
-            jSplitPane1.setPreferredSize(new Dimension(100, y));
-
-            updateUI();
+            UIUtil.runAndWait(this::arrange);
         }
     }
 
     public void clear() {
         liste.clear();
-        leftPanel.removeAll();
-        rightPanel.removeAll();
-        repaint();
+        // Items are added immediately afterwards in most cases.
+        if (!updating) {
+            updating = true;
+            SwingUtilities.invokeLater(() -> {
+                if (updating) {
+                    arrange();
+                }
+            });
+        }
+    }
+
+    private void arrange() {
+        updating = false;
+        form.removeAll();
+        GridBagConstraints c = new GridBagConstraints();
+        c.fill = GridBagConstraints.HORIZONTAL;
+        c.anchor = GridBagConstraints.LINE_START;
+        c.gridy = 0;
+        List<PropertyEditorItem> items = new ArrayList<>(liste);
+        for (Group group : Group.values()) {
+            boolean first = true;
+            for (PropertyEditorItem item : items) {
+                if (item.group == group) {
+                    if (first) {
+                        first = false;
+                        addTitle(group, c);
+                    }
+                    addRow(item, c);
+                }
+            }
+        }
+        if (items.isEmpty()) {
+            JLabel empty = new JLabel("<html>" + Resources.getString("properties.empty") + "</html>");
+            empty.setForeground(ThemeColors.secondaryText(ThemeColors.background()));
+            c.weightx = 1;
+            c.insets = new Insets(2 * GAP, 2 * GAP, GAP, GAP);
+            form.add(empty, c);
+        }
+        c.gridy++;
+        c.weighty = 1;
+        form.add(new JLabel(), c);
+        form.revalidate();
+        form.repaint();
+    }
+
+    private void addTitle(Group group, GridBagConstraints c) {
+        JLabel title = new JLabel(Resources.getString(group.key));
+        title.setFont(title.getFont().deriveFont(Font.BOLD));
+        c.gridy++;
+        c.gridx = 0;
+        c.gridwidth = 2;
+        c.weightx = 1;
+        c.insets = new Insets(2 * GAP, 2 * GAP, GAP, GAP);
+        form.add(title, c);
+        c.gridwidth = 1;
+    }
+
+    private void addRow(PropertyEditorItem item, GridBagConstraints c) {
+        c.gridy++;
+        c.gridx = 0;
+        c.weightx = 0;
+        c.insets = new Insets(1, 2 * GAP, 1, GAP);
+        item.label.setPreferredSize(new Dimension(LABEL_WIDTH, item.label.getPreferredSize().height));
+        item.label.setMinimumSize(item.label.getPreferredSize());
+        form.add(item.label, c);
+        c.gridx = 1;
+        c.weightx = 1;
+        c.insets = new Insets(1, 0, 1, GAP);
+        item.component.setPreferredSize(new Dimension(1, item.component.getPreferredSize().height));
+        form.add(item.component, c);
     }
 
     public PropertyEditorItem getItem(int index) {
@@ -1206,27 +1122,52 @@ public class PropertyEditor extends javax.swing.JPanel {
     }
 
     public void addItem(String label, Object value, double min, double max, boolean editable) {
+        addItem(Group.SETTINGS, label, value, min, max, editable);
+    }
+
+    private void addItem(Group group, String label, Object value, double min, double max, boolean editable) {
         if (vmobject == null || vmobject.owner == null) {
             return;
         }
         boolean loading = vmobject.owner.isLoading();
         if (!loading && vmobject.owner.frameCircuit != null && !locked) {
-            PropertyEditorItem item = new PropertyEditorItem(this.mode, vmobject, element, frame, leftPanel, rightPanel,
-                    label, value, min, max, editable);
-            liste.add(item);
+            liste.add(new PropertyEditorItem(this.mode, group, vmobject, element, frame, label, value, min, max,
+                    editable));
         }
     }
 
-    // Variables declaration - do not modify
-    private javax.swing.JComboBox jComboBox1;
-    private javax.swing.JLabel jLabel1;
-    private javax.swing.JLabel jLabel2;
-    private javax.swing.JLabel jLabel3;
-    private javax.swing.JScrollPane jScrollPane1;
-    private javax.swing.JSplitPane jSplitPane1;
-    private javax.swing.JTextField jTextField1;
-    private javax.swing.JTextField jTextField2;
-    private javax.swing.JPanel leftPanel;
-    private javax.swing.JPanel rightPanel;
-    // End of variables declaration
+    /** Always as wide as the visible area. */
+    private static final class Form extends JPanel implements Scrollable {
+
+        private static final int UNIT = 20;
+
+        private Form() {
+            super(new GridBagLayout());
+        }
+
+        @Override
+        public Dimension getPreferredScrollableViewportSize() {
+            return getPreferredSize();
+        }
+
+        @Override
+        public int getScrollableUnitIncrement(Rectangle visible, int orientation, int direction) {
+            return UNIT;
+        }
+
+        @Override
+        public int getScrollableBlockIncrement(Rectangle visible, int orientation, int direction) {
+            return Math.max(UNIT, visible.height - UNIT);
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportWidth() {
+            return true;
+        }
+
+        @Override
+        public boolean getScrollableTracksViewportHeight() {
+            return getParent() != null && getPreferredSize().height < getParent().getHeight();
+        }
+    }
 }

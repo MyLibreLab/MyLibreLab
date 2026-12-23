@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Robot R1
 CAPTION_ES      = 
 VM              = Macro_robot.vlogic
 VM_DIR_EDITABLE = false

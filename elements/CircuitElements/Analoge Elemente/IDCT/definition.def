@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= IDCT (Inverse Discrete Cosinus Transformation)
-CAPTION_EN=IDCT (Inverse Discrete Cosinus Transformation)
+CAPTION_EN= IDCT (Inverse Discrete Cosine Transform)
 CAPTION_ES=IDCT (Tranformada inversa discreta del coseno)
 Jar= bin/IDCT.jar
 classCircuit =IDCT

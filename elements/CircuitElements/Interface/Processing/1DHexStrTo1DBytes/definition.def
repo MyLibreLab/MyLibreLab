@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = 1D Hex-Str Bytes
-CAPTION_EN      = 1D Hex-Str Bytes
+CAPTION_EN      = 1D Hex-Str To 1D-Bytes
 CAPTION_ES      = 1D Hex-Str Bytes
 VM              = 
 VM_DIR_EDITABLE = false

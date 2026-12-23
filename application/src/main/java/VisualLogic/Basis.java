@@ -59,6 +59,8 @@ import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.ui.UIUtil;
+
 import MyParser.OpenVariable;
 import MyParser.Parser;
 import Peditor.PropertyEditor;
@@ -96,10 +98,11 @@ public class Basis implements ElementIF, VSBasisIF {
     public DataHistory dataHistory = new DataHistory();
     public String elementPaletteCircuitElementsOldPath = "";
     public String elementPaletteFrontElementsOldPath = "";
-    public FrmTestpoints dialogTestpoint;
-    public FrameBooleanGraph frameBooleanGraph;
-    public FrameDoubleGraph frameDoubleGraph;
-    public FrameConsoleOutput console;
+    // Created as soon as they are needed, see createMonitors().
+    private volatile FrmTestpoints dialogTestpoint;
+    private volatile FrameBooleanGraph frameBooleanGraph;
+    private volatile FrameDoubleGraph frameDoubleGraph;
+    private volatile FrameConsoleOutput console;
     public String vmPassword = "";
     private JPanel oldPanelFront = null;
     public VMEditorPanel ownerVMPanel = null;
@@ -208,7 +211,7 @@ public class Basis implements ElementIF, VSBasisIF {
              * entry.values.add(in);
              */
             // dataHistory.list.addLast(new DataEntry(element.jGetCaption(),in));
-            if (dialogTestpoint != null) {
+            if (console != null) {
                 dialogTestpoint.addValue(element.jGetCaption(), in.toString());
 
                 if (in instanceof VSBoolean) {
@@ -828,11 +831,6 @@ public class Basis implements ElementIF, VSBasisIF {
         this.frameCircuit = frameCircuit;
         this.elementPath = elementPath;
 
-        dialogTestpoint = new FrmTestpoints(this);
-        frameBooleanGraph = new FrameBooleanGraph(this);
-        frameDoubleGraph = new FrameDoubleGraph(this);
-        console = new FrameConsoleOutput(this);
-
         circuitBasis = new VMObject(this, elementPath);
         circuitBasis.setRasterOn(false);
         circuitBasis.setSize(4000, 2000);
@@ -883,11 +881,57 @@ public class Basis implements ElementIF, VSBasisIF {
         frameCircuit.listeAllElements();
     }
 
+    /**
+     * Creates the windows which show the values of a running VM. VMs within others never need them.
+     */
+    void createMonitors() {
+        if (console == null) {
+            UIUtil.runAndWait(() -> {
+                if (console == null) {
+                    dialogTestpoint = new FrmTestpoints(this);
+                    frameBooleanGraph = new FrameBooleanGraph(this);
+                    frameDoubleGraph = new FrameDoubleGraph(this);
+                    console = new FrameConsoleOutput(this);
+                }
+            });
+        }
+    }
+
+    public FrmTestpoints getTestpointWindow() {
+        createMonitors();
+        return dialogTestpoint;
+    }
+
+    public FrameBooleanGraph getBooleanGraphWindow() {
+        createMonitors();
+        return frameBooleanGraph;
+    }
+
+    public FrameDoubleGraph getNumericGraphWindow() {
+        createMonitors();
+        return frameDoubleGraph;
+    }
+
+    public FrameConsoleOutput getConsoleWindow() {
+        createMonitors();
+        return console;
+    }
+
+    /** Records the values of the test points after a step of the VM. */
+    void processMonitors() {
+        if (console != null) {
+            dialogTestpoint.process();
+            frameBooleanGraph.process();
+            frameDoubleGraph.process();
+        }
+    }
+
     public void println(String message) {
         if (frameCircuit == null) {
             return;
         }
 
+        createMonitors();
         console.addMessageToConsole(message);
     }
 
@@ -1252,6 +1296,7 @@ public class Basis implements ElementIF, VSBasisIF {
 
     public void baseprintln(String value) {
 
+        createMonitors();
         console.setVisible(true);
         console.addMessageToConsole(value + "\n");
     }
@@ -1262,17 +1307,10 @@ public class Basis implements ElementIF, VSBasisIF {
         stack.clear();
 
         if (frameCircuit != null) {
-            if (frameBooleanGraph != null) {
-                frameBooleanGraph.init();
-            }
-
-            if (frameDoubleGraph != null) {
-                frameDoubleGraph.init();
-            }
-
-            if (dialogTestpoint != null) {
-                dialogTestpoint.init();
-            }
+            createMonitors();
+            frameBooleanGraph.init();
+            frameDoubleGraph.init();
+            dialogTestpoint.init();
         }
 
         this.debugMode = debugmode;

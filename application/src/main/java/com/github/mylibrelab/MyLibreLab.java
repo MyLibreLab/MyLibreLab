@@ -23,6 +23,7 @@ import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ErrorType;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.settings.StartupSettings;
+import com.github.mylibrelab.ui.FontPreloader;
 import com.github.mylibrelab.ui.component.AppContentPane;
 import com.github.mylibrelab.ui.dialog.LicenceAgreementDialog;
 import com.github.mylibrelab.ui.menu.ActionMenuBar;
@@ -72,6 +73,7 @@ public class MyLibreLab {
                 FrameMain.frm.setVisible(true);
             }
             AppLifecycleManager.INSTANCE.notifyAppFrameOpened();
+            FontPreloader.start();
         });
         if (Boolean.getBoolean("mylibrelab.experimentalUi")) {
             SwingUtilities.invokeLater(() -> {

@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Switch 2
 CAPTION_ES      = Interruptor de pared
 VM              = Interruptor2.vlogic
 VM_DIR_EDITABLE = false

@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = Senkrechter Wurf
-CAPTION_EN      = Senkrechter Wurf
+CAPTION_EN      = Vertical Throw
 CAPTION_ES      = Senkrechter Wurf
 VM              = Senkrechter_Wurf.vlogic
 VM_DIR_EDITABLE = false

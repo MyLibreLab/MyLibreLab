@@ -20,15 +20,9 @@
 
 package Peditor;
 
-import java.awt.Color;
-
-import javax.swing.BorderFactory;
 import javax.swing.JComponent;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
-import javax.swing.JPanel;
-import javax.swing.border.EmptyBorder;
-import javax.swing.border.LineBorder;
 
 import VisualLogic.Element;
 import VisualLogic.VMObject;
@@ -51,8 +45,7 @@ public class PropertyEditorItem {
     public String strLabel;
     public Object value;
 
-    private final JPanel leftPanel;
-    private final JPanel rightPanel;
+    final PropertyEditor.Group group;
 
     public JLabel label;
     public JComponent component;
@@ -79,24 +72,22 @@ public class PropertyEditorItem {
         return vmobject;
     }
 
-    public PropertyEditorItem(int modus, VMObject vmobject, Element element, JFrame frame, JPanel leftPanel,
-            JPanel rightPanel, String strLabel, Object value, double min, double max, boolean editable) {
-        this.leftPanel = leftPanel;
-        this.rightPanel = rightPanel;
+    /** Whether the VM has been closed in the meantime. */
+    boolean isClosed() {
+        VMObject owner = element == null ? vmobject : element.owner;
+        return owner == null || owner.owner == null || owner.owner.frameCircuit == null;
+    }
+
+    PropertyEditorItem(int modus, PropertyEditor.Group group, VMObject vmobject, Element element, JFrame frame,
+            String strLabel, Object value, double min, double max, boolean editable) {
+        this.group = group;
         this.strLabel = strLabel;
         this.value = value;
         this.element = element;
         this.vmobject = vmobject;
 
-        label = new JLabel(strLabel);
-        // label.setBorder(new LineBorder(Color.lightGray));
-
-        EmptyBorder eBorder = new EmptyBorder(2, 5, 2, 5); // oben, rechts, unten, links
-        LineBorder lBorder = new LineBorder(new Color(180, 180, 180));
-        label.setBorder(BorderFactory.createCompoundBorder(lBorder, eBorder));
-
-        label.setBackground(Color.WHITE);
-        leftPanel.add(label);
+        label = new JLabel(strLabel.replace('_', ' ').trim());
+        label.setToolTipText(label.getText());
 
         if (modus == 0) {
             if (value instanceof VSProperties) {
@@ -134,24 +125,9 @@ public class PropertyEditorItem {
             component = new ReadonlySelector(this, (VSObject) value);
         }
 
-        component.addFocusListener(new java.awt.event.FocusAdapter() {
-            /*
-             * public void focusGained(java.awt.event.FocusEvent evt) {
-             * //getVMObject().properyItemFocusGained(); }
-             */
-
-            @Override
-            public void focusLost(java.awt.event.FocusEvent evt) {
-                // processChanged();
-            }
-        });
-
+        label.setLabelFor(component);
+        component.getAccessibleContext().setAccessibleName(label.getText());
         component.setEnabled(editable);
 
-        EmptyBorder eBorder1 = new EmptyBorder(2, 5, 2, 5); // oben, rechts, unten, links
-        LineBorder lBorder1 = new LineBorder(new Color(180, 180, 180));
-        component.setBorder(BorderFactory.createCompoundBorder(lBorder1, eBorder1));
-
-        rightPanel.add(component);
     }
 }

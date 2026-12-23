@@ -325,15 +325,15 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
     @Override
     public void jConsolePrintln(String value) {
         if (owner.owner.frameCircuit != null) {
-            owner.owner.console.setVisible(true);
-            owner.owner.console.addMessageToConsole(value + "\n");
+            owner.owner.getConsoleWindow().setVisible(true);
+            owner.owner.getConsoleWindow().addMessageToConsole(value + "\n");
         }
     }
 
     public void jConsolePrint(String value) {
         if (owner.owner.frameCircuit != null) {
-            owner.owner.console.setVisible(true);
-            owner.owner.console.addMessageToConsole(value);
+            owner.owner.getConsoleWindow().setVisible(true);
+            owner.owner.getConsoleWindow().addMessageToConsole(value);
         }
     }
 
@@ -865,6 +865,8 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         this.add(layeredPane, 0);
         layeredPane.setVisible(false);
         setCaptionVisible(isCaptionVisible());
+        // The panels have the same light background in all themes.
+        lblName.setForeground(Color.BLACK);
         owner.add(lblName);
     }
 
@@ -1452,7 +1454,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
 
         if (lblName != null && owner != null) {
             Point p = lblName.getLocation();
-            owner.repaint(p.x, p.y + 10, lblName.getWidth(), lblName.getHeight());
+            owner.repaint(p.x, p.y, lblName.getWidth(), lblName.getHeight());
         }
 
         if (subElemente != null && owner != null) {
@@ -1461,7 +1463,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
                 if (o instanceof JPanel) {
                     JPanel panel = (JPanel) o;
                     Point p = panel.getLocation();
-                    owner.repaint(p.x - 20, p.y - 20, panel.getWidth() + 20, panel.getHeight() + 20);
+                    owner.repaint(p.x - 20, p.y - 20, panel.getWidth() + 40, panel.getHeight() + 40);
                 }
             }
         }
@@ -1469,7 +1471,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         super.redimLabel();
         if (owner != null) {
             int ed = elementRefreshDifferenz;
-            owner.repaint(getX() - ed, getY() - ed, getX() + getWidth() + 2 * ed, getX() + getHeight() + 2 * ed);
+            owner.repaint(getX() - ed, getY() - ed, getWidth() + 2 * ed, getHeight() + 2 * ed);
         } else {
             super.repaint();
         }
@@ -1589,7 +1591,7 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
         jLoadProperties();
 
         if (owner.owner.frameCircuit != null) {
-            // owner.owner.frameCircuit
+            owner.owner.frameCircuit.showPinsOf(owner, this);
         }
 
         if (owner.owner.propertyEditor != null) {

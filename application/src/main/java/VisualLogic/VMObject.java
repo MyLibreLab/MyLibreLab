@@ -61,10 +61,16 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
+import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.exception.StoreImageException;
+import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.canvas.CanvasColors;
+import com.github.mylibrelab.ui.palette.PaletteCatalog;
+import com.github.mylibrelab.ui.palette.PaletteEntry;
+import com.github.mylibrelab.ui.palette.PaletteTransferable;
 
 import BasisStatus.StatusAddElement;
 import BasisStatus.StatusAddWire;
@@ -516,6 +522,7 @@ public class VMObject extends JPanel
 
     public void processPropertyEditor() {
         if (owner.frameCircuit != null && owner.propertyEditor != null) {
+            owner.frameCircuit.showPinsOf(this, null);
             owner.propertyEditor.clear();
             owner.propertyEditor.setVMObject(this);
             vsWidth.setValue(getWidth());
@@ -651,15 +658,23 @@ public class VMObject extends JPanel
 
             // Die Maus bewegt sich �ber die Komponente
             public void dragOver(DropTargetDragEvent e) {
-
-                e.acceptDrag(DnDConstants.ACTION_COPY);
+                if (e.isDataFlavorSupported(PaletteTransferable.FLAVOR) && !isInsertable()) {
+                    e.rejectDrag();
+                } else {
+                    e.acceptDrag(DnDConstants.ACTION_COPY);
+                }
             }
 
             public void drop(DropTargetDropEvent e) {
                 try {
                     Transferable t = e.getTransferable();
 
-                    if (e.isDataFlavorSupported(DataFlavor.stringFlavor)) {
+                    if (e.isDataFlavorSupported(PaletteTransferable.FLAVOR)) {
+                        e.acceptDrop(DnDConstants.ACTION_COPY);
+                        PaletteEntry element = (PaletteEntry) t.getTransferData(PaletteTransferable.FLAVOR);
+                        insertElement(element, e.getLocation());
+                        e.dropComplete(true);
+                    } else if (e.isDataFlavorSupported(DataFlavor.stringFlavor)) {
                         e.acceptDrop(e.getDropAction());
 
                         String s;
@@ -729,7 +744,7 @@ public class VMObject extends JPanel
 
                 subVM = Tools.addSubVM(this, vmPanel, args);
 
-                Point p = this.getMousePosition();
+                Point p = this.getPointer();
                 if (p == null) {
                     p = new Point(40, 40);
                 }
@@ -1102,6 +1117,81 @@ public class VMObject extends JPanel
     public void processAddElement(String mainPath, String circuitClass, String panelClass, String[] args) {
         addElementModus = new StatusAddElement(this, mainPath, circuitClass, panelClass, args);
         status = addElementModus;
+    }
+
+    /**
+     * Creates an element which follows the mouse until the user puts it down.
+     *
+     * @param params the description of the element, see {@link #newElement}.
+     */
+    public void startAdding(String[] params) {
+        String mainPath = params[0];
+        String circuitClass = params[1];
+        String frontClass = params[2];
+        String icon = params[3];
+
+        String[] args = null;
+
+        if (params.length == 6 && params[5].equalsIgnoreCase("LOADER")) {
+            args = params;
+        }
+        if (circuitClass.endsWith("vlogic")) {
+            args = new String[] {mainPath + "/" + circuitClass, frontClass, icon};
+            mainPath = "/FrontElements/Version_2_0/VMElement";
+            circuitClass = "VMElement";
+            frontClass = params[4].isEmpty() ? "" : "VMPanel";
+        }
+        processAddElement(mainPath, circuitClass, frontClass, args);
+    }
+
+    /**
+     * Explains what the user can do next.
+     */
+    public String getHint() {
+        if (status instanceof StatusAddWire) {
+            return Resources.getString("status.wire");
+        } else if (newElement != null || status instanceof StatusAddElement) {
+            return Resources.getString("status.place");
+        }
+        long selected = elList.stream().filter(Element::isSelected).count();
+        if (selected > 1) {
+            return Resources.getString("status.selected").replace("{0}", Long.toString(selected));
+        }
+        return isInsertable() ? Resources.getString("status.ready") : "";
+    }
+
+    /**
+     * Whether elements can be added now.
+     */
+    public boolean isInsertable() {
+        return owner.isEditable() && !owner.vmProtected && !owner.isRunning();
+    }
+
+    /**
+     * Whether an element of the palette can be added to this panel now.
+     */
+    public boolean canInsert(PaletteEntry element) {
+        boolean front = element.getPath().startsWith(PaletteCatalog.FRONT);
+        return isInsertable() && this == (front ? owner.getFrontBasis() : owner.getCircuitBasis());
+    }
+
+    /**
+     * Creates an element at a position.
+     *
+     * @param element the element.
+     * @param center the center of the new element.
+     */
+    public void insertElement(PaletteEntry element, Point center) {
+        if (!canInsert(element)) {
+            return;
+        }
+        if (status instanceof StatusAddElement) {
+            ((StatusAddElement) status).cancel();
+        }
+        startAdding(element.getParameters());
+        addElementModus.placeAt(center);
+        addElementModus.confirm();
+        requestFocusInWindow();
     }
 
     // ************************* Element handling ***************************
@@ -1932,15 +2022,7 @@ public class VMObject extends JPanel
             return;
         }
 
-        if (owner.dialogTestpoint != null) {
-            owner.dialogTestpoint.process();
-        }
-        if (owner.frameBooleanGraph != null) {
-            owner.frameBooleanGraph.process();
-        }
-        if (owner.frameDoubleGraph != null) {
-            owner.frameDoubleGraph.process();
-        }
+        owner.processMonitors();
 
         Draht draht;
         synchronized (processList) {
@@ -2067,6 +2149,7 @@ public class VMObject extends JPanel
         if (owner.isEditable()) {
             status = leerLauf;
             if (owner.frameCircuit != null) {
+                owner.frameCircuit.removePinDescription();
                 owner.frameCircuit.listeAllElements();
             }
         }
@@ -2083,6 +2166,7 @@ public class VMObject extends JPanel
             addWireFrame = new StatusAddWire(this, getGraphics(), elementID, pin);
             status = addWireFrame;
             owner.setChanged(true);
+            repaint();
         }
     }
 
@@ -2612,6 +2696,30 @@ public class VMObject extends JPanel
     }
 
     public void reorderWireFrames() {
+        updateWireFrames();
+        repaint();
+    }
+
+    /**
+     * Lets the wires follow the elements while the user moves them. In contrast to
+     * {@link #reorderWireFrames()} only
+     * the wires which have changed are painted again.
+     */
+    public void followWireFrames() {
+        List<Rectangle> before = new ArrayList<>();
+        for (Draht draht : drahtLst) {
+            before.add(draht.getBounds());
+        }
+        updateWireFrames();
+        for (int i = 0; i < drahtLst.size(); i++) {
+            Rectangle now = drahtLst.get(i).getBounds();
+            if (i >= before.size() || !now.equals(before.get(i))) {
+                repaint(i < before.size() ? now.union(before.get(i)) : now);
+            }
+        }
+    }
+
+    private void updateWireFrames() {
         Draht draht;
         Element element;
         int sourcePin;
@@ -2751,9 +2859,6 @@ public class VMObject extends JPanel
             }
             draht.setPoint(draht.getPolySize() - 1, ax, ay);
         }
-
-        // reorderNodes(null);
-        repaint();
     }
 
     public Point ermittleMitteXY(ArrayList pins) {
@@ -2870,17 +2975,20 @@ public class VMObject extends JPanel
 
             Rectangle r = draht.getBounds();
 
+            if (r.isEmpty()) {
+                continue;
+            }
             if (r.x < minX) {
                 minX = r.x;
             }
             if (r.y < minY) {
                 minY = r.y;
             }
-            if (r.width > maxX) {
-                maxX = r.width;
+            if (r.x + r.width > maxX) {
+                maxX = r.x + r.width;
             }
-            if (r.height > maxY) {
-                maxY = r.height;
+            if (r.y + r.height > maxY) {
+                maxY = r.y + r.height;
             }
         }
 
@@ -2890,12 +2998,14 @@ public class VMObject extends JPanel
     // ***************** Begin BasisIF ********************
     // Diese Events kommen aus Element und Element bekommt diese aus jedem Pin
     public void elementPinMousePressed(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMousePressed(e, elementID, pin);
         }
     }
 
     public void elementPinMouseReleased(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMouseReleased(e, elementID, pin);
         }
@@ -2914,10 +3024,12 @@ public class VMObject extends JPanel
     }
 
     public void elementPinMouseDragged(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
 
     }
 
     public void elementPinMouseMoved(MouseEvent e, int elementID, int pin) {
+        trackPointer(e);
         if (status != null) {
             status.elementPinMouseMoved(e, elementID, pin);
         }
@@ -2932,6 +3044,7 @@ public class VMObject extends JPanel
     }
 
     public void elementMouseDblClick(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseDblClick(e);
         }
@@ -2956,24 +3069,28 @@ public class VMObject extends JPanel
     }
 
     public void elementMouseReleased(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseReleased(e);
         }
     }
 
     public void elementMousePressed(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mousePressed(e);
         }
     }
 
     public void elementMouseDragged(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseDragged(e);
         }
     }
 
     public void elementMouseMoved(MouseEvent e) {
+        trackPointer(e);
         if (status != null) {
             status.mouseMoved(e);
         }
@@ -3522,6 +3639,7 @@ public class VMObject extends JPanel
 
     // mouse listener for when the mouse button is released
     public void mouseReleased(MouseEvent e) {
+        trackPointer(e);
         aktuellIstBasis = false;
         if (status != null) {
             status.mouseReleased(e);
@@ -3537,6 +3655,7 @@ public class VMObject extends JPanel
     }
 
     public void mousePressed(MouseEvent e) {
+        trackPointer(e);
         /*
          * Element el=getElementWhereInMouse(e); if (el!=null) { aktuellesElement=el; el.mousePressed(e);
          * aktuellIstBasis=false; } else
@@ -3550,6 +3669,7 @@ public class VMObject extends JPanel
     }
 
     public void mouseDragged(MouseEvent e) {
+        trackPointer(e);
         /*
          * if (aktuellesElement!=null) { e.setSource(aktuellesElement);
          * //e.translatePoint(-aktuellesElement.getRealX(),-aktuellesElement.getRealY());
@@ -3581,6 +3701,7 @@ public class VMObject extends JPanel
     }
 
     public void mouseMoved(MouseEvent e) {
+        trackPointer(e);
 
         if (status != null) {
             status.mouseMoved(e);
@@ -3660,20 +3781,46 @@ public class VMObject extends JPanel
         g.setColor(new Color(170, 170, 170));
         if (owner != null) {
             if (owner.getCircuitBasis() == this) {
-                g.setColor(new Color(230, 230, 230));
+                g.setColor(CanvasColors.grid(this));
             }
         }
 
-        for (x = 0; x < getWidth(); x += rasterX) {
-            g.drawRect(x, 0, x, getHeight());
+        // Only the visible lines, most repaints concern a small part of the panel.
+        Rectangle clip = g.getClipBounds();
+        if (clip == null) {
+            clip = new Rectangle(0, 0, getWidth(), getHeight());
         }
-        for (y = 0; y < getHeight(); y += rasterY) {
-            g.drawRect(0, y, getWidth(), y);
+        int stepX = Math.max(1, rasterX);
+        int stepY = Math.max(1, rasterY);
+        int right = Math.min(getWidth(), clip.x + clip.width);
+        int bottom = Math.min(getHeight(), clip.y + clip.height);
+
+        for (x = Math.max(0, clip.x / stepX * stepX); x < right; x += stepX) {
+            g.drawLine(x, clip.y, x, bottom);
+        }
+        for (y = Math.max(0, clip.y / stepY * stepY); y < bottom; y += stepY) {
+            g.drawLine(clip.x, y, right, y);
+        }
+    }
+
+    @Override
+    protected void paintChildren(Graphics g) {
+        super.paintChildren(g);
+        if (status instanceof StatusGummiBand) {
+            ((StatusGummiBand) status).drawOnTop(g);
+        } else if (status instanceof StatusAddWire) {
+            ((StatusAddWire) status).drawOnTop(g);
         }
     }
 
     public void paintComponent(Graphics g) {
         super.paintComponent(g);
+
+        if (CanvasColors.isSoft(this, this)) {
+            // Not the background itself because that is saved.
+            g.setColor(CanvasColors.background(this));
+            g.fillRect(0, 0, getWidth(), getHeight());
+        }
 
         if (owner.vmProtected) {
             if (owner.getCircuitBasis() == this) {
@@ -3856,6 +4003,25 @@ public class VMObject extends JPanel
         }
 
         return minElement;
+    }
+
+    private Point pointer;
+
+    /**
+     * Returns the last known position of the mouse in this panel. In contrast to
+     * {@link #getMousePosition()} it is
+     * also available while the mouse is dragged outside of the panel or if the panel is zoomed.
+     *
+     * @return the position or null if the mouse has never been over the panel.
+     */
+    public Point getPointer() {
+        return pointer == null ? null : new Point(pointer);
+    }
+
+    private void trackPointer(MouseEvent e) {
+        if (e.getSource() instanceof Component) {
+            pointer = SwingUtilities.convertPoint((Component) e.getSource(), e.getPoint(), this);
+        }
     }
 
     public Point getMittenPunktOfPin(JPin pin) {

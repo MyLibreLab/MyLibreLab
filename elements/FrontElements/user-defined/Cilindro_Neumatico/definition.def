@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Pneumatic Cylinder
 CAPTION_ES      = Cilindro Neumatico
 VM              = Cilindro_Neumatico.vlogic
 VM_DIR_EDITABLE = false

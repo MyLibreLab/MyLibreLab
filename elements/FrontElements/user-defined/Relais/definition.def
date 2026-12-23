@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = Relais
-CAPTION_EN      = Relais
+CAPTION_EN      = Relay
 CAPTION_ES      = Relais
 VM              = Relais.vlogic
 VM_DIR_EDITABLE = false

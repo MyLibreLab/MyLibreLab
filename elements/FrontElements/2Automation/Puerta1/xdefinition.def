@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Door 1
 CAPTION_ES      = Puerta de Cochera
 VM              = Puerta1.vlogic
 VM_DIR_EDITABLE = false

@@ -99,13 +99,8 @@ public class StatusResizeElement implements StatusBasisIF {
             int x = e.getX() + oldP.x;
             int y = e.getY() + oldP.y;
 
-            int xx = 0;
-            int yy = 0;
-
-            if (vmobject != null) {
-                xx = vmobject.getMousePosition().x;
-                yy = vmobject.getMousePosition().y;
-            }
+            int xx = vmobject.getPointer().x;
+            int yy = vmobject.getPointer().y;
 
             Point p;
 

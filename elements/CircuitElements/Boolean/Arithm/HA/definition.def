@@ -1,7 +1,7 @@
 ISDIRECTORY     = FALSE
 REDIRECT        = 
 CAPTION         = Halb Addierer
-CAPTION_EN      = Half Addierer
+CAPTION_EN      = Half Adder
 CAPTION_ES      = Semi Sumador
 VM              = HA.vlogic
 VM_DIR_EDITABLE = false

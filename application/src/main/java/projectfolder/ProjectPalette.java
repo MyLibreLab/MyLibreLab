@@ -22,8 +22,11 @@ package projectfolder;
 
 import java.awt.Component;
 import java.io.File;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.List;
 
 import javax.swing.ImageIcon;
 import javax.swing.JTree;
@@ -62,30 +65,7 @@ class MyRenderer extends DefaultTreeCellRenderer {
             setIcon(node.iconCollapsed);
         }
 
-        if (node.isRoot()) {
-            setText(node.toString());
-        } else if (node.isProject) {
-            String caption = "";
-            File file = new File(node.projectPath + "/info.xml");
-            if (file.exists()) {
-                caption = Tools.getInfoXMLCaption(new File(node.projectPath));
-            } else {
-                caption = new File(node.projectPath).getName();
-            }
-
-            setText(caption);
-        } else if (node.isFolder) {
-            String caption = "";
-            File file = new File(node.projectPath + node.relativePath + "/info.xml");
-            if (file.exists()) {
-                caption = Tools.getInfoXMLCaption(new File(node.projectPath + node.relativePath));
-            } else {
-                caption = new File(node.projectPath + node.relativePath).getName();
-            }
-            setText(caption);
-        } else {
-            setText(new File(node.projectPath + node.relativePath).getName());
-        }
+        setText(node.isRoot() ? node.toString() : node.caption);
 
         /*
          * Object o=node.getUserObject(); if (o instanceof File) { File f=(File)o;
@@ -160,34 +140,55 @@ public class ProjectPalette extends javax.swing.JPanel {
         jTree1.setModel(new DefaultTreeModel(projects));
     }
 
-    public void listAllFilesFromProjectPath(String path) {
+    /**
+     * Reads the files of the projects. This takes a while, it should not be called on the event
+     * dispatch thread.
+     *
+     * @param directories the directories of the projects.
+     * @return a node for each existing project.
+     */
+    public List<MyNode> loadProjects(List<Path> directories) {
+        List<MyNode> nodes = new ArrayList<>();
+        for (Path directory : directories) {
+            File file = directory.toFile();
+            if (file.exists()) {
+                nodes.add(loadProject(file));
+            }
+        }
+        return nodes;
+    }
 
-        File file = new File(path);
+    private MyNode loadProject(File file) {
+        MyNode root = new MyNode(file);
+        root.isProject = true;
+        root.projectPath = file.getPath();
+        root.isFolder = file.isDirectory();
+        root.caption = getCaption(file);
 
-        if (file.exists()) {
-            File[] files = file.listFiles();
-
-            MyNode root = new MyNode(file);
-            root.isProject = true;
-            root.projectPath = file.getPath();
-
-            root.isFolder = file.isDirectory();
-
+        if (Project.isExecutable(file)) {
+            root.iconExpanded = iconExecExpanded;
+            root.iconCollapsed = iconExecCollapsed;
+        } else {
             root.iconExpanded = iconProjectExpanded;
             root.iconCollapsed = iconProjectCollapsed;
-
-            projects.add(root);
-
-            if (Project.isExecutable(file)) {
-                root.iconExpanded = iconExecExpanded;
-                root.iconCollapsed = iconExecCollapsed;
-
-                return;
-            }
-            rec(root, path, "");
+            rec(root, file.getPath(), "");
         }
+        return root;
+    }
 
-        jTree1.updateUI();
+    private static String getCaption(File directory) {
+        return new File(directory, "info.xml").exists() ? Tools.getInfoXMLCaption(directory) : directory.getName();
+    }
+
+    /**
+     * Shows the projects.
+     *
+     * @param nodes the nodes from {@link #loadProjects(List)}.
+     */
+    public void setProjects(List<MyNode> nodes) {
+        init();
+        nodes.forEach(projects::add);
+        ((DefaultTreeModel) jTree1.getModel()).reload();
     }
 
     public void rec(MyNode root, String projectPath, String path) {
@@ -228,6 +229,7 @@ public class ProjectPalette extends javax.swing.JPanel {
                     node.isFolder = true;
                     node.projectPath = projectPath;
                     node.relativePath = path + "/" + f.getName();
+                    node.caption = getCaption(f);
                     rec(node, projectPath, node.relativePath);
                 } else {
                     String extension = getExtension(f);
@@ -236,6 +238,7 @@ public class ProjectPalette extends javax.swing.JPanel {
 
                     node.projectPath = projectPath;
                     node.relativePath = path + "/" + f.getName();
+                    node.caption = f.getName();
 
                     if (extension != null && extension.equalsIgnoreCase("vlogic")) {
                         node.iconCollapsed = iconVM;

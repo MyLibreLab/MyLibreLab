@@ -39,6 +39,6 @@ public class ShowTestpointsAction extends LegacyVMAction {
 
     @Override
     protected void perform(@NotNull final FrameMain frame, @NotNull final Basis vm) {
-        vm.dialogTestpoint.setVisible(true);
+        vm.getTestpointWindow().setVisible(true);
     }
 }

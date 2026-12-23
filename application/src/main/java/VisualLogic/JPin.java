@@ -31,6 +31,8 @@ import java.awt.event.MouseEvent;
 import java.awt.event.MouseListener;
 import java.awt.event.MouseMotionListener;
 
+import com.github.mylibrelab.ui.canvas.CanvasColors;
+
 /**
  * @author Homer
  */
@@ -186,6 +188,13 @@ public class JPin extends VisualObject implements MouseListener, MouseMotionList
      * } }
      */
 
+    private void setWireStyle(Graphics2D g) {
+        VSDataType.setColorStrokeFromDataType(g, dataType);
+        if (element != null) {
+            g.setColor(CanvasColors.wire(g.getColor(), element.owner, this));
+        }
+    }
+
     protected void paintComponent(Graphics g) {
         super.paintComponent(g);
 
@@ -226,11 +235,11 @@ public class JPin extends VisualObject implements MouseListener, MouseMotionList
         if (pinAlign == 1 || pinAlign == 3) // Horizontal
         {
 
-            VSDataType.setColorStrokeFromDataType(g2, this.dataType);
+            setWireStyle(g2);
             g.drawLine(1, mitteY, getWidth() - 1, mitteY);
             // g.setColor(Color.black);
         } else {
-            VSDataType.setColorStrokeFromDataType(g2, this.dataType);
+            setWireStyle(g2);
             g.drawLine(mitteX, 1, mitteX, getHeight() - 1);
             // g.setColor(Color.black);
         }

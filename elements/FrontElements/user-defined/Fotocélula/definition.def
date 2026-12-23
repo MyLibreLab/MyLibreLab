@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Photocell
 CAPTION_ES      = Barrera Fotoeléctrica
 VM              = Fotocélula.vlogic
 VM_DIR_EDITABLE = false

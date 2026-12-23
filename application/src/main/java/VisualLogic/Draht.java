@@ -39,6 +39,8 @@ import java.util.List;
 
 import org.w3c.dom.NodeList;
 
+import com.github.mylibrelab.ui.canvas.CanvasColors;
+
 /**
  * @author Homer
  */
@@ -59,6 +61,7 @@ public class Draht implements Serializable {
     public List<PolyPoint> polyList = new ArrayList<>();
     public List<Line> lineList = new ArrayList<>();
     private final Stroke strockeStandard = new BasicStroke(1);
+    private static final Color SELECTED = new Color(38, 117, 191);
     private final Stroke strockeDick = new BasicStroke(3);
     private final Stroke strockeExtraDick = new BasicStroke(4);
 
@@ -316,7 +319,10 @@ public class Draht implements Serializable {
             if (line.getEndPoint().y > maxY) maxY = line.getEndPoint().y;
         }
 
-        return new Rectangle(minX - 10, minY - 10, maxX + 10, maxY + 10);
+        if (lineList.isEmpty()) {
+            return new Rectangle();
+        }
+        return new Rectangle(minX - 10, minY - 10, maxX - minX + 20, maxY - minY + 20);
     }
 
     public void refresh() {
@@ -639,6 +645,7 @@ public class Draht implements Serializable {
 
                 VSDataType.setColorStrokeFromDataType(g2, dataType);
                 if (resursive) g.setColor(Color.lightGray);
+                g.setColor(CanvasColors.wire(g.getColor(), vmobject, vmobject));
 
                 if (highlighted) {
                     // g2.setColor(Color.red);
@@ -647,7 +654,7 @@ public class Draht implements Serializable {
 
                 if (selected) {
                     g2.setStroke(strockeExtraDick);
-                    g2.setColor(Color.RED);
+                    g2.setColor(SELECTED);
                 }
                 if (bolOn) {
                     g2.setStroke(strockeExtraDick);

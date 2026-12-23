@@ -42,6 +42,8 @@ public class Settings {
     private int rightSplitterPos = 150;
     private int oldRightSplitterPos = 150;
     private String documentation_language = "";
+    private int leftWidth = 280;
+    private int inspectorWidth = 300;
     private String elementPalettePath = "";
     private String userdefinedElementsPath = "";
 
@@ -66,7 +68,7 @@ public class Settings {
 
     // private String panelDirectory="/FrontElements";
     // private String circuitDirectory="/CircuitElements";
-    private int status = 0;
+    private int status = java.awt.Frame.MAXIMIZED_BOTH;
     private Point circuitWindowLocation = new Point(0, 0);
     private Dimension circuitWindowDimension = new Dimension(640, 480);
 
@@ -759,5 +761,21 @@ public class Settings {
      */
     public void setOldRightSplitterPos(int oldRightSplitterPos) {
         this.oldRightSplitterPos = oldRightSplitterPos;
+    }
+
+    public int getLeftWidth() {
+        return leftWidth;
+    }
+
+    public void setLeftWidth(int leftWidth) {
+        this.leftWidth = leftWidth;
+    }
+
+    public int getInspectorWidth() {
+        return inspectorWidth;
+    }
+
+    public void setInspectorWidth(int inspectorWidth) {
+        this.inspectorWidth = inspectorWidth;
     }
 }

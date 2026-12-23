@@ -49,7 +49,7 @@ class PackageStructureTest {
             Map.entry("Peditor", 4),
             Map.entry("SimpleFileSystem", 3),
             Map.entry("SimulatorSocket", 4),
-            Map.entry("VisualLogic", 93),
+            Map.entry("VisualLogic", 91),
             Map.entry("VisualLogic.variables", 30),
             Map.entry("codeeditor", 8),
             Map.entry("create_new_group", 3),

@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = Senkrechter Wurf
-CAPTION_EN      = Perpendicular throw 
+CAPTION_EN      = Free Fall
 CAPTION_ES      = Movimiento Caida
 VM              = Mov_caida.vlogic
 VM_DIR_EDITABLE = false

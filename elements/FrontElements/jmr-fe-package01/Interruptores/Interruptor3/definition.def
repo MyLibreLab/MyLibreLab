@@ -1,6 +1,6 @@
 ISDIRECTORY     = FALSE
 CAPTION         = 
-CAPTION_EN      = 
+CAPTION_EN      = Switch 3
 CAPTION_ES      = Inerruptor Botón
 VM              = Interruptor3.vlogic
 VM_DIR_EDITABLE = false
