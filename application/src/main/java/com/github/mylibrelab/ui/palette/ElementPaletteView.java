@@ -22,6 +22,7 @@ package com.github.mylibrelab.ui.palette;
 
 import java.awt.BorderLayout;
 import java.awt.datatransfer.Transferable;
+import java.awt.dnd.DragSource;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
@@ -70,6 +71,7 @@ public class ElementPaletteView extends JPanel {
     private final PaletteList list = new PaletteList();
     private transient PaletteEntry shownRoot;
     private transient PaletteSearch paletteSearch;
+    private transient MouseEvent dragStart;
 
     /**
      * @param model the elements.
@@ -132,14 +134,21 @@ public class ElementPaletteView extends JPanel {
         list.connect(search, e -> choose(list.getSelectedValue()));
         UIUtil.bindAction(list, WHEN_FOCUSED, "palette-back", KeyStroke.getKeyStroke(KeyEvent.VK_BACK_SPACE, 0),
                 e -> goBack());
-        list.addMouseListener(new MouseAdapter() {
+        MouseAdapter mouse = new MouseAdapter() {
             @Override
             public void mousePressed(final MouseEvent e) {
+                dragStart = SwingUtilities.isLeftMouseButton(e) ? e : null;
                 showPopup(e);
             }
 
             @Override
+            public void mouseDragged(final MouseEvent e) {
+                drag(e);
+            }
+
+            @Override
             public void mouseReleased(final MouseEvent e) {
+                dragStart = null;
                 showPopup(e);
             }
 
@@ -147,7 +156,9 @@ public class ElementPaletteView extends JPanel {
             public void mouseClicked(final MouseEvent e) {
                 click(e);
             }
-        });
+        };
+        list.addMouseListener(mouse);
+        list.addMouseMotionListener(mouse);
         list.setTransferHandler(new TransferHandler() {
             @Override
             public int getSourceActions(final JComponent c) {
@@ -160,8 +171,25 @@ public class ElementPaletteView extends JPanel {
                 return entry == null || entry.isCategory() ? null : new PaletteTransferable(entry);
             }
         });
-        if (!java.awt.GraphicsEnvironment.isHeadless()) {
-            list.setDragEnabled(true);
+    }
+
+    /**
+     * Starts to drag the pressed element as soon as the mouse is far enough away. This is not left to
+     * JList#setDragEnabled, because the list of Darklaf then needs a class of SwingX, which is not part
+     * of the program, and throws an error for each press of the mouse button.
+     */
+    private void drag(final MouseEvent e) {
+        if (dragStart == null || Math.max(Math.abs(e.getX() - dragStart.getX()),
+                Math.abs(e.getY() - dragStart.getY())) <= DragSource.getDragThreshold()) {
+            return;
+        }
+        MouseEvent start = dragStart;
+        dragStart = null;
+        int index = list.indexAt(start.getPoint());
+        if (index >= 0 && !list.getModel().getElementAt(index).isCategory()) {
+            // The selection may have followed the mouse to the next entry.
+            list.setSelectedIndex(index);
+            list.getTransferHandler().exportAsDrag(list, start, TransferHandler.COPY);
         }
     }
 
