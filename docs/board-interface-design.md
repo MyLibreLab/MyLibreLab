@@ -128,6 +128,57 @@ These earlier decisions were changed:
 | The simulator describes itself | with SimulIDE, MyLibreLab reads the circuit file. The rules of `plant.link.json` are the same. | the signals must be known without starting SimulIDE |
 | Virtual serial ports are not used | still so, but `uart://` and `firmata://` now accept them on Linux | users of other programs need them |
 
+### 8. A mechanism is another partner of the same element
+
+A machine designed in [FreeCAD NX-Style](https://github.com/Foadsf/freecad-nxstyle) is connected like a board: it describes its signals, and the *Board* element creates its pins from the description. The [guide](mechanisms.md) shows the use.
+
+**Roles**
+
+| Part | Does | Repository |
+|---|---|---|
+| FreeCAD NX-Style | geometry, masses, joints, drives, sensors; writes the machine file; shows the moving parts | freecad-nxstyle |
+| Machine file `*.fmu` | the mechanism as an FMI 2.0 co-simulation FMU, its signals, and the server | made by the user |
+| Mechanism server | steps the FMU, speaks Board Link, switches the drives off if something is wrong | freecad-nxstyle, a copy is in every machine file |
+| *Board* element | starts the server, creates the pins, panel and controller | MyLibreLab |
+| Board Link | the protocol. Two optional additions are proposed below. | PyVSM |
+
+The machine file is an ordinary FMU, and at the same time a program for Python: `python axis.fmu` starts its server. A finished machine therefore needs Python 3.9 or newer, but neither FreeCAD, nor NX-Style, nor JModelica. The price is that a correction in the server reaches a machine only when it is exported again, and that the file works only on the kind of computer (for example Windows, 64 bits) on which it was exported. An FMU is a program, so only machine files from a trusted source should be opened.
+
+| Candidate | Result | Reason |
+|---|---|---|
+| Board Link and a small server which steps the FMU | **chosen** | the element, its dialog, its threads and its tests exist. The connection to a mechanism and to a board is the same, so one can replace the other. |
+| MyLibreLab as FMI master in Java | rejected | The native library would run inside MyLibreLab, and its crash would end the editor with the unsaved diagram. FreeCAD could not show the same run. Java has no maintained standard importer. |
+| FMI 3.0 | not yet | Its clocks and arrays are not needed here, and JModelica writes FMI 2.0. |
+| OPC UA | rejected as the inner connection | large stack on both sides for a connection on one computer. It is the right choice for a real PLC later, as a separate connection. |
+| ROS 2 | rejected | an installation of several gigabytes and a separate world on Windows. URDF, its robot description, is exported by NX-Style. |
+| URDF and an external simulator | rejected | URDF has no closed loops, so no four-bar linkage, and no motor model. |
+
+The open standards are at the outer edges: Modelica (`*.mo`), FMU and URDF can be used with other programs.
+
+**Signals and units.** The units are those of the drawing: degrees and mm, N m and N, V and A. The names consist of the label in FreeCAD and the quantity, for example `Motor.voltage` or `Encoder.counts`. A sensor gives what a real one gives: counts, volts, a contact. A diagram remembers the units with its pins. If the unit of a signal differs from the remembered one, the element refuses to connect, because a set point in the wrong unit moves the machine to the wrong place.
+
+**Time.** The server leads. It advances the FMU in steps (5 ms by default), not faster than real time. Inputs are constant during a step. If the computer is too slow, the simulated time falls behind and `status` shows it. With `pause` and `step` a run is repeatable. A mechanism together with a simulated board needs one clock for both, because PyVSM is slower than real time. The *wiring file* describes the wires between them, and the mechanism server then steps both alternately.
+
+**Start and stop.** The element starts the server as a child process, as with PyVSM (decision 5), and shares it between elements with the same file. The machine starts at rest in the position in which it was drawn. `reset` returns to it.
+
+**Safety.** A machine with drives always has the input `enable` and the outputs `drives_on` and `fault`.
+
+- The drives are off after the start. They are switched on when `enable` *changes* from false to true. An emergency stop is `enable` = false.
+- The drives are switched off if a client which has written a value closes its connection, or sends nothing for the time `watchdog_s` (1 s). The element also stops sending if the diagram itself hangs.
+- After that they stay off, even if the client connects again and sends `enable` = true as before. Someone must switch off and on again, as an emergency stop of a real machine requires.
+- A drive without power coasts, brakes by its short-circuited winding, or is held by a brake, as chosen in FreeCAD. End stops are part of the mechanics. Set points outside of the limits of a joint are limited.
+- The server listens at 127.0.0.1 only, unless asked otherwise. Board Link has no authentication.
+
+This makes the twin behave like a safe machine. It is not a safety function for a real one: that needs an emergency stop in hardware.
+
+**Errors.** Mistakes in the model are reported in FreeCAD with the name of the part. If the solver fails, the drives go off, the state is `failed`, and `status` has the reason; `reset` starts again. Each machine file has a fingerprint of its model. The element says so if the machine has changed since its signals were read, and FreeCAD says so if a machine file is older than the assembly.
+
+**Proposed additions to Board Link.** Both are optional keys of the description, so that old clients and servers work as before. They are announced in `capabilities`. The patch for the specification with conformance cases is `docs/board-link-additions.patch`.
+
+| Capability | Addition |
+|---|---|
+| `safe` | an input may have `safe`, the value which the server sets if the connection to a client which has written is lost. `watchdog_s` is the time after which a silent client counts as lost. |
+| `auxiliary` | a list like `signals` of further outputs, which are sent only if `get` names them. A number may have `size` and is then a list. The view in FreeCAD reads the positions of the parts this way, and they do not become pins. |
 ## What this is not
 
 The firmware is the real binary and the circuit is solved by ngspice or SimulIDE, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with a simulator and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.
