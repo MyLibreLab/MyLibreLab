@@ -6,6 +6,8 @@ import name.remal.gradle_plugins.sonarlint.SonarLint
 import name.remal.gradle_plugins.sonarlint.SonarLintExtension
 import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.jvm.toolchain.JavaLanguageVersion
+import org.jetbrains.kotlin.gradle.dsl.JvmDefaultMode
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 import org.jetbrains.kotlin.gradle.plugin.KaptExtension
 import org.jetbrains.kotlin.gradle.tasks.KotlinCompile
 
@@ -45,6 +47,35 @@ fun BaseFormatExtension.configFilter(init: PatternFilterable.() -> Unit) {
         }
         init()
     }
+}
+
+/** Adds tasks which check or format the files with ktlint to autostyleCheck and autostyleApply. */
+fun Project.ktlint(name: String, ktlintVersion: String, files: FileCollection, vararg disabled: String) {
+    apply(plugin = "jvm-toolchains")
+    val ktlintConfiguration = configurations.create("ktlint$name") {
+        isCanBeConsumed = false
+    }
+    dependencies.add(ktlintConfiguration.name, "com.pinterest:ktlint:$ktlintVersion")
+
+    fun register(taskName: String, applyFormat: Boolean) = tasks.register<Ktlint>(taskName) {
+        ktlintClasspath.from(ktlintConfiguration)
+        sources.from(files)
+        // ktlint reads its settings from this file.
+        inputs.file(rootProject.file(".editorconfig"))
+        disabledRules.addAll(*disabled)
+        format.set(applyFormat)
+        launcher.set(
+            project.the<JavaToolchainService>().launcherFor {
+                languageVersion.set(JavaLanguageVersion.of(17))
+            }
+        )
+    }
+
+    val apply = register("ktlint${name}Apply", true)
+    val check = register("ktlint${name}Check", false)
+    check.configure { mustRunAfter(apply) }
+    tasks.named("autostyleApply") { dependsOn(apply) }
+    tasks.named("autostyleCheck") { dependsOn(check) }
 }
 
 allprojects {
@@ -127,10 +158,8 @@ allprojects {
     if (!skipAutostyle) {
         apply(plugin = "com.github.autostyle")
 
+        ktlint("Gradle", "0.36.0", fileTree(projectDir) { include("*.gradle.kts", "gradle/*.gradle.kts") })
         autostyle {
-            kotlinGradle {
-                ktlint()
-            }
             format("properties") {
                 configFilter {
                     include("**/*.properties")
@@ -155,12 +184,10 @@ allprojects {
         plugins.withType<JavaBasePlugin> {
             autostyle {
                 kotlin {
-                    ktlint(version = "0.39.0") {
-                        userData(mapOf("disabled_rules" to "no-wildcard-imports"))
-                    }
                     cleanWhitespace()
                 }
             }
+            ktlint("Kotlin", "0.39.0", fileTree("src") { include("**/*.kt") }, "no-wildcard-imports")
         }
         plugins.withType<JavaPlugin> {
             autostyle {
@@ -199,12 +226,9 @@ allprojects {
     }
 
     tasks.withType<KotlinCompile>().configureEach {
-        kotlinOptions {
-            jvmTarget = "17"
-            freeCompilerArgs = listOf(
-                "-Xjvm-default=all",
-                "-opt-in=kotlin.RequiresOptIn"
-            )
+        compilerOptions {
+            jvmTarget.set(JvmTarget.JVM_17)
+            jvmDefault.set(JvmDefaultMode.NO_COMPATIBILITY)
         }
     }
 
@@ -252,10 +276,5 @@ subprojects {
         extensions.configure<JavaPluginExtension> {
             toolchain.languageVersion.set(JavaLanguageVersion.of(17))
         }
-    }
-
-    // keep Kotlin at 17 too (harmless if a subproject doesn't apply Kotlin)
-    tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompile>().configureEach {
-        kotlinOptions.jvmTarget = "17"
     }
 }

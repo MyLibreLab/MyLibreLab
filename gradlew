@@ -105,12 +105,12 @@ Please set the JAVA_HOME variable in your environment to match the
 location of your Java installation."
 fi
 
-# Gradle 8.14 fails with a misleading message if the Java version is not supported.
+# Gradle fails with a misleading message if the Java version is not supported.
 JAVA_MAJOR=`"$JAVACMD" -version 2>&1 | sed -n 's/.* version "\([0-9]*\).*/\1/p' | head -n 1`
-if [ -n "$JAVA_MAJOR" ] && { [ "$JAVA_MAJOR" -lt 17 ] || [ "$JAVA_MAJOR" -gt 24 ]; } ; then
+if [ -n "$JAVA_MAJOR" ] && { [ "$JAVA_MAJOR" -lt 17 ] || [ "$JAVA_MAJOR" -gt 25 ]; } ; then
     die "ERROR: Java $JAVA_MAJOR can not build MyLibreLab: $JAVACMD
 
-Please install a JDK from 17 to 24 and set the JAVA_HOME variable to its location.
+Please install a JDK from 17 to 25 and set the JAVA_HOME variable to its location.
 See docs/setup-guide.md for details."
 fi
 
