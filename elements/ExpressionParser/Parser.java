@@ -80,6 +80,8 @@ public class Parser
     private int pointer=0;
     private ArrayList vars = new ArrayList();
     private String errorMessage="";
+  /** Whether e is the number of Euler or the name of a variable. */
+  private final boolean eulerConstant;
     
     
     public String getErrorMessage()
@@ -122,6 +124,12 @@ public class Parser
     
     public Parser(String expression)
     {
+      this(expression, true);
+    }
+
+    public Parser(String expression, boolean eulerConstant)
+    {
+      this.eulerConstant = eulerConstant;
       setExpression(expression);
     }
     
@@ -393,7 +401,7 @@ public class Parser
             String str=tokenizer.nextToken();  
             
 
-            //if (str.equalsIgnoreCase("E")) str=""+Math.E;
+            if (eulerConstant && str.equalsIgnoreCase("E")) str=""+Math.E; 
             if (str.equalsIgnoreCase("PI")) str=""+Math.PI; 
             
             if (str!=" ") vector.add(str);

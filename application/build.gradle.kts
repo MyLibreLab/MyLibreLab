@@ -338,7 +338,7 @@ val compileElements = tasks.register("compileElements") {
         val failures = TreeMap<String, String>()
 
         // 1. Shared packages used by the elements.
-        for (name in listOf("SVGViewer", "tools", "RobotSimulator1")) {
+        for (name in listOf("SVGViewer", "tools", "RobotSimulator1", "ExpressionParser")) {
             compile(javaFiles(File(outElements, name)), outElements)?.let { failures[name] = it }
         }
 
