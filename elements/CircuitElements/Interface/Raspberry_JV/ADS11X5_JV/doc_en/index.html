@@ -1,0 +1,36 @@
+<html>
+<head>
+<title>ADS11X5_JV</title>
+</head>
+<body>
+<p><b><u>ELEMENT NAME:</u></b> cmdWrite_JV</p> 
+<p><b><u>DEVELOPED BY:</u></b> Robinson Javier vel&#225;squez <b>EMAIL:</b> javiervelasquez125@gmail.com <b>COUNTRY: </b>Colombia</p> 
+<p><b><u>DESCRIPTION:</u></b></p> 
+<p>This element lets to read Analog to Digital ADS11X5 Modules trought I2C Communication Port. Compatible with ADS1115 (16 bit of resolution) &#243; ADS1105 (12 bit of resolution).</p> 
+<p><b>EThis element is based on ADS11X5 Python Adafruit Library, you will need enable the I2C port on Raspbian Configuration and Install the Library from Linux Terminal.</b></p> 
+<p><b>To install the Library you can use the command </b>&#8220;<b>sudo pip install adafruit-ads1x15</b>&#8221; without quotes.</p> 
+<p>The default I2C Slave address is &#8220;0x48&#8221; and the bus id is &#8220;1&#8221; on raspberry pi model 3B, for models before 2012 year the bus id was &#8220;0&#8221;, you can modify this parameters in the properties list.</p> 
+<p>You can select the gain of the ADC Module:</p> 
+<p># - 1 = +/-4.096V</p> 
+<p># - 2 = +/-2.048V</p> 
+<p># - 4 = +/-1.024V</p> 
+<p># - 8 = +/-0.512V</p> 
+<p># - 16 = +/-0.256V</p> 
+<p># - 2/3 = +/-6.144V</p> 
+<p><b><u>BASIC EXAMPLE:</u></b></p> 
+<p>You can find this example at Projects windows of MyOpenLab &gt; "VirtualMachines&gt;<b>RaspberryPi&gt; Test_ADS11X5_JV</b>"</p> 
+<p><b><u>ELEMENT INPUTS:</u></b></p> 
+<p><b>1, "Enable_Element" (Boolean):</b></p> 
+<p>If <b>rising edge</b> detected it executes the code, if <b>false</b> do not run anything.</p> 
+<p><b> 2, "Enable_Debug_Window" (Boolean):</b></p> 
+<p>If <b>True </b> the element launches a pop-up window to show what is happening with the execution of the command. If <b>FALSE </b>do not show the pop-up window.</p> 
+<p><b><u>ELEMENT OUTPUTS:</u></b></p> 
+<p><b>4, "System_Out" (String):</b></p> 
+<p>This output is the response that came from CMD or TERMINAL by the executed command. Depending on the command and system operating this output may not return anything.</p> 
+<p>By example, if you execute in windows CMD the command "<b> msg * \"This is a Windows pop-up Message\" </b>" it will not return anything, only shows a pop-up window that says "<b> This is a Windows pop-up Message</b> " but if you executes the command "<b>ipconfig</b>" it returns the corresponding Ip configuration data.</p> 
+<p>For more info about operating system commands and it results please refers to your operating system help.</p> 
+<p><b>5, "Error_Out" (Boolean):</b></p> 
+<p>This indicator shows <b>TRUE</b> if there was error during the execution of the command entered and <b>FALSE</b> if no error.</p> 
+<p>For example, if you try to execute a Linux command "ifconfig" in windows CMD this will causes an error.</p>
+</body>
+</html>

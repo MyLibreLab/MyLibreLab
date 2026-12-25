@@ -1,0 +1,28 @@
+<html>
+<head>
+<title>MSE-PCIO-4E4S</title>
+</head>
+<body>
+<h1>MSE-PCIO-4E4S interface board</h1> <br> This component is used to control the MSE-PCIO-4E4S interface board from Ingenier&#237;a de Microsistemas Programados S.L. ( www.msebilbao.com ).<br> <br> The board is controlled from a PC, through the USB port, by means of a series of simple ASCII commands. These commands are completely encapsulated by the MyOpenLab MSE-PCIO-4E4S component, so it is not necessary to know their protocol.<br> <br> At www.msebilbao.com you can find a more detailed description of this board.<br> <br>
+<h2>Basic features of the board</h2> Here is an excerpt from the website:
+<ul>
+<li>4 relay outputs</li>
+<li>Maximum contact current: 2A at 24VDC; 1A at 125 VAC.</li>
+<li>4 opto-coupled digital inputs from 3.7V to 12 VDC.</li>
+<li>4 analog inputs from 0 to 5 V.</li>
+<li>Connection to the PC through the USB port.</li>
+<li>Powered from the USB port (by default).</li>
+<li>Optionally, it can be powered by an external 9 to 12 VDC supply.</li>
+<li>Approximate consumption of 250 mA with all inputs and outputs activated.</li>
+<li>Board dimensions 110 x 76 mm.</li>
+<li>Microchip driver available for WXP, Vista, W7, W8 and W10.</li> </ul>
+<h2>Property editor</h2> For this component only two properties need to be edited: the COM port to which it is connected and the sampling rate or time (in mS) <br>
+<h3>The COM port</h3> This is the one used to connect the MSE-PCIO-4E4S interface board to the USB port of the PC:
+<ul>
+<li>Please make sure that the board is connected to the PC before starting to work with MyOpenLab.</li>
+<li>Select the appropriate COM port before starting the virtual machine (Virtual Machine)</li> </ul>
+<h3>Sampling time</h3> The sampling time sets the time in milliseconds (mS) at which the MSE-PCIO-4E4S interface board updates the state of its inputs/outputs.<br> <br> Small value = High sampling and update rate<br> Large value = Low sampling and update rate<br>
+<ul>
+<li>NOTE: For a slow PC, a longer sampling time should be selected, otherwise the virtual machine may freeze.</li> </ul>
+</body>
+</html>

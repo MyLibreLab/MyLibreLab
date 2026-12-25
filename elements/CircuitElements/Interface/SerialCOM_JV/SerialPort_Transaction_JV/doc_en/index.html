@@ -1,0 +1,46 @@
+<html>
+<head>
+<title>SerialPort_Transaction_JV</title>
+</head>
+<body>
+<p><b><u>ELEMENT NAME:</u></b> Set_DI_RPI_JV</p> 
+<p><b><u>DEVELOPED BY:</u></b> Robinson Javier vel&#225;squez <b>EMAIL:</b> javiervelasquez125@gmail.com <b>COUNTRY: </b>Colombia</p> 
+<p><b><u>DESCRIPTION: </u></b><u>T</u>his element allows you to configure a Raspberry PI GPIO pin as Digital Input and its internal resistor to Pull-up or Pull-Down.</p> 
+<p>WiringPi GPIO utility v2.32 or better is required for use this element. (WiringPi GPIO utlity <b>preinstalled on Raspbian Jessie</b> you can see the version using "<b>gpio -v</b>" command in the <b>Terminal</b>).</p> 
+<p>Tested and developed on Raspberry PI 2 with Raspbian Jessie. 07-30-16</p> 
+<p>This element indicates if an error occurs and allows activate an option for debugging, when this option is <b>TRUE</b> the element launches a pop-up window to show what is happening with the execution of the command.</p> 
+<p><b><u>BASIC DIGITAL OUTPUT EXAMPLE:</u></b></p> 
+<p><img src="picture1.jpg" width="692" height="382"></p> 
+<p>You can find this example at Projects windows of MyOpenLab &gt; "<b>VirtualMachines&gt;Raspberry PI</b>"</p> 
+<p>This example shows how to use the element to configure the <b>Wiring PI GPIO 2 (</b>Physical Pin 13<b>)</b> as <b>digital Input</b> with <b>internal resistor Pull-Down</b> enabled.</p> 
+<p><b>Note:</b> To change between Pull-Down or Pull-Up resistor you must to set <b><u>Pull_Up(T)_Pull_Down(F)_in" </u></b> according to your needs, save it and restart the VM, because the configuration VM run only the first time.</p> 
+<p><b><u>ELEMENT INPUTS:</u></b></p> 
+<p><b><u>1, "Enable_VM_in"(Boolean): </u></b></p> 
+<p>If <b>TRUE</b> this element executes its function, if <b>FALSE</b> do not run anything. This value is duplicated to <b><u>"Enable_VM_out" </u></b>pin<b><u>.</u></b></p> 
+<p><b><u>2, "wPi_Pin_Number_in"(Integer):</u></b></p> 
+<p>This Input is the corresponding GPIO <b>Wiring PI Pin Number </b>to set as Digital Input or Digital Output. This value is duplicated to <b><u> "wPi_Pin_Number_out"</u></b> pin<b>.</b></p> 
+<p><b>Wiring PI GPIO (</b>Raspbery PI 2B y 3B<b>) :</b></p> 
+<p><img src="picture2.jpg" width="279" height="298"></p> 
+<p>For example, if you want to configure the <b>GPIO 2 (</b>Physical Pin 13<b>)</b> as Digital Input with pull-down resistor you must connect to <b><u>"wPi_Pin_Number_in"</u></b> input an integer constant "<b>2</b>" and connect to <b><u>"Pull_UP(T)_Pull_Down(F)_in"</u></b>. a Bolean <b>FALSE</b> constant.</p> 
+<p><b><u>3, "Pull_Up(T)_Pull_Down(F)_in"(Boolean):</u></b></p> 
+<p>This input allows to choose if you want a Digital Input with Pull Down or Pull Up.</p> 
+<p>If <b>TRUE </b>the <b><u>wPi_Pin_Number_in"</u></b> will be configured as Digital <b>INPUT </b>with Internal Pull-Up Resistor.</p> 
+<p>If <b>FALSE </b>the <b><u>wPi_Pin_Number_in"</u></b> will be configured as Digital <b>OUTPUT </b>with Internal Pull-Down Resistor.</p> 
+<p><b><u>4, "Debug_Window_Enable_in":</u></b></p> 
+<p>If <b>TRUE </b> the element launches a pop-up window to show what is happening with the execution of the command. If <b>FALSE </b>do not show the pop-up window. This value is duplicated to <b><u> "Debug_Window_Enable_out"</u></b> pin<b><u>.</u></b></p> 
+<p><b><u>5, "Error_in"(Boolean):</u></b></p> 
+<p>If <b>FALSE</b> this element executes its function, but if <b>TRUE</b> do not run anything and duplicate the error to the <b> "Error_Out" </b>to notify the error state to the next element and avoid slow execution caused by error propagation.</p> 
+<p>The last subVM of your program must handle the error with a pop-up window to notify the user and take actions to fix the error.</p> 
+<p><b><u>ELEMENT OUTPUTS:</u></b></p> 
+<p><b><u>0, "Enable_VM_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to <b><u>"Enable_VM_in" </u></b>to notify the next element.</p> 
+<p><b><u>1, "wPi_Pin_Number_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to <b><u>wPi_Pin_Number_in" </u></b>to notify the next element.</p> 
+<p><b><u>2, "System_out"(String):</u></b></p> 
+<p>This output is the response that came from Raspbian TERMINAL but this output may not return anything.</p> 
+<p><b><u>3, "Debug_Window_Enable_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to <b><u>"Debug_Window_Enable_in" </u></b>to notify the next element.</p> 
+<p><b><u>4, "Error_out"(Boolean):</u></b></p> 
+<p>This indicator shows <b>TRUE</b> if there was error during the execution of the command entered or if the <b><u>"Error_in"</u></b> was <b>TRUE</b> before executing this element and <b>FALSE</b> if the <b><u>"Error_in"</u></b> was <b>FALSE</b> before executing this element and no error during the execution of this element.</p>
+</body>
+</html>
