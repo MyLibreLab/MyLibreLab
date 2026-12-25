@@ -46,7 +46,7 @@ public class SummExpression extends JVSMain
   private VSDouble outValue= new VSDouble();
   private VSString outError= new VSString();
   
-  private Parser parser = new Parser("");
+  private Parser parser = new Parser("", false);
   private VSPropertyDialog more= new VSPropertyDialog();
 
 

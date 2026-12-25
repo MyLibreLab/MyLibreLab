@@ -37,7 +37,7 @@ public class MathCalc extends JVSMain
   private VSBoolean inCalc;
   private VSDouble outValue= new VSDouble();
   private VSString outError= new VSString();
-  private Parser parser = new Parser("");
+  private Parser parser = new Parser("", false);
   private VSInteger anzPins = new VSInteger(2);
 
   public void xpaint(java.awt.Graphics g)
