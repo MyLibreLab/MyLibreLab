@@ -94,7 +94,7 @@ public class Settings {
     private String proxy_host = "";
     private String proxy_port = "";
 
-    private String repository_domain = "https://myopenlab.de";
+    private String repository_domain = "";
     private String repository_login_username = "";
     private String repository_login_password = "";
 
@@ -697,6 +697,10 @@ public class Settings {
      * @return the repository_domain
      */
     public String getRepository_domain() {
+        // The former default server no longer exists, settings of older versions still name it.
+        if (repository_domain.matches("(?i)\\s*https?://(www\\.)?myopenlab\\.de/?\\s*")) {
+            return "";
+        }
         return repository_domain;
     }
 
