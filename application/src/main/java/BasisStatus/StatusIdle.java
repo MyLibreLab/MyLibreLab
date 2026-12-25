@@ -36,6 +36,7 @@ import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
 import com.github.mylibrelab.ui.canvas.PinConnection;
+import com.github.mylibrelab.ui.help.ElementHelp;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import VisualLogic.DFProperties;
@@ -182,14 +183,8 @@ public class StatusIdle implements StatusBasisIF {
                             {
                                 // String binPath = element.elementPath + element.mainPath + "/bin/";
 
-                                String mainPath = element.docPath;
-                                String docFileName = mainPath + "doc_en.html";
-                                if (!new File(docFileName).exists()) {
-                                    docFileName = mainPath + "doc_en/index.html";
-                                }
-
                                 {
-                                    File f = new File(docFileName);
+                                    File f = ElementHelp.findOrDefault(element.docPath);
                                     f.getParentFile().mkdirs();
 
                                     if (f.isDirectory()) {
