@@ -1,9 +1,0 @@
-ISDIRECTORY     = FALSE
-CAPTION         = 
-CAPTION_EN      = Photocell
-CAPTION_ES      = Barrera Fotoeléctrica
-VM              = FotocÚlula.vlogic
-VM_DIR_EDITABLE = false
-CLASSCIRCUIT    = 
-CLASSFRONT      = TRUE
-ICON            = icon.gif
