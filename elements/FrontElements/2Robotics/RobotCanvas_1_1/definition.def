@@ -5,4 +5,3 @@ CAPTION_ES   = Robot Canvas (Robi 2D) V. 1.1
 ClassCircuit = RobotCanvas
 ClassFront   = Panel
 icon         = bin/icon.png
-ClassPath    = bin/RobotSimulatorI.jar
