@@ -306,7 +306,7 @@ val compileElements = tasks.register("compileElements") {
         copy {
             from(srcElements)
             into(outElements)
-            exclude("**/Make.bat", "**/Clean.bat", "**/clear.bat", "**/compileExpression-java.bat")
+            exclude("**/compileExpression-java.bat")
         }
 
         val compiler = ToolProvider.getSystemJavaCompiler()

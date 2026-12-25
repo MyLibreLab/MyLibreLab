@@ -3798,8 +3798,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     copyFiles(elementPath + "/compTemplate/icon.gif", str + "/icon.gif", false);
                     copyFiles(elementPath + "/compTemplate/bin/image.gif", str + "/bin/image.gif", false);
 
-                    copyFiles(elementPath + "/compTemplate/src/make.bat", str + "/src/make.bat", false);
-
                     frm.generateSrcFiles(basisDir, srcDir, DialogNewJavaComponentAssistent.type);
 
                     Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/Messages")
