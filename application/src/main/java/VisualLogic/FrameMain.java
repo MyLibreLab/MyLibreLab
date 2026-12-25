@@ -1240,7 +1240,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     public void initApp() {
 
-        jmniUpdate.setVisible(false);
 
         System.setErr(new PrintStream(new TextAreaStream(errorWarnings)));
 
@@ -2347,7 +2346,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmiForum = new javax.swing.JMenuItem();
         jmiTutorials = new javax.swing.JMenuItem();
         jmiMantis = new javax.swing.JMenuItem();
-        jmniUpdate = new javax.swing.JMenuItem();
         jmiInfo = new javax.swing.JMenuItem();
 
         java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("VisualLogic/FrameCircuit"); // NOI18N
@@ -3057,15 +3055,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiMantis);
 
-        Icons.install(jmniUpdate, AllIcons.Legacy.UPDATE, 16); // NOI18N
-        jmniUpdate.setText(bundle.getString("Update")); // NOI18N
-        jmniUpdate.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jmniUpdateActionPerformed(evt);
-            }
-        });
-        jmnuHelp.add(jmniUpdate);
-
         Icons.install(jmiInfo, AllIcons.Legacy.INFORMATION, 16); // NOI18N
         jmiInfo.setText(bundle.getString("Info")); // NOI18N
         jmiInfo.addActionListener(new java.awt.event.ActionListener() {
@@ -3712,17 +3701,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         if (basis != null) {
             basis.saveAs();
-        }
-    }
-
-    private void jmniUpdateActionPerformed(java.awt.event.ActionEvent evt) {
-
-        if (Tools.appResult != 10) {
-            DialogUpdate frm = new DialogUpdate(this, true);
-            frm.setVisible(true);
-        } else {
-            Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/DialogUpdate")
-                    .getString("Please_restart_the_Application!"), JOptionPane.INFORMATION_MESSAGE);
         }
     }
 
@@ -5764,7 +5742,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JMenuItem jmniPrintVM;
     private javax.swing.JMenuItem jmniSaveAsSingleVM;
     private javax.swing.JMenuItem jmniShowErrorsAndWarnings;
-    private javax.swing.JMenuItem jmniUpdate;
     private javax.swing.JMenuItem jmniUpdater;
     private javax.swing.JMenu jmnuDatei;
     private javax.swing.JMenu jmnuDocs;

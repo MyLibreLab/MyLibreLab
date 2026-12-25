@@ -102,8 +102,6 @@ fun Jar.includeLicenses() {
     CrLfSpec(LineEndings.LF).run {
         into("META-INF") {
             filteringCharset = "UTF-8"
-            textFrom("$rootDir/licenses/INTELLIJ_LICENSE.txt")
-            textFrom("$rootDir/licenses/INTELLIJ_NOTICE.txt")
             textFrom("$rootDir/licenses/MIGLAYOUT_LICENSE.txt")
         }
     }

@@ -48,14 +48,14 @@ class PackageStructureTest {
             Map.entry("ParserCode", 1),
             Map.entry("Peditor", 4),
             Map.entry("SimpleFileSystem", 3),
-            Map.entry("SimulatorSocket", 4),
-            Map.entry("VisualLogic", 91),
+            Map.entry("SimulatorSocket", 1),
+            Map.entry("VisualLogic", 83),
             Map.entry("VisualLogic.variables", 30),
-            Map.entry("codeeditor", 8),
-            Map.entry("create_new_group", 3),
-            Map.entry("de.myopenlab.update", 10),
+            Map.entry("codeeditor", 6),
+            Map.entry("create_new_group", 2),
+            Map.entry("de.myopenlab.update", 9),
             Map.entry("de.myopenlab.update.exception", 1),
-            Map.entry("projectfolder", 4),
+            Map.entry("projectfolder", 3),
             Map.entry("ziputils", 1));
 
     @Test
