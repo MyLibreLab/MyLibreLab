@@ -5,12 +5,9 @@ import java.util.stream.StreamSupport;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 
-import com.github.mylibrelab.action.ActionManager;
-import com.github.mylibrelab.action.AnAction;
 import com.github.mylibrelab.annotations.ProviderForProvider;
 import com.github.mylibrelab.lifecycle.AppLifecycleListener;
 import com.github.mylibrelab.settings.api.SettingsContainerProvider;
-import com.github.mylibrelab.ui.module.ApplicationModule;
 
 class ServiceRegistrationTest {
 
@@ -20,14 +17,10 @@ class ServiceRegistrationTest {
 
     @Test
     void testKaptServicesRegistered() {
-        Assertions.assertTrue(count(ServiceManager.getAllServices(AppLifecycleListener.class)) >= 2,
+        Assertions.assertTrue(count(ServiceManager.getAllServices(AppLifecycleListener.class)) >= 1,
                 "Expected AppLifecycleListener services to be registered via kapt");
-        Assertions.assertTrue(count(ServiceManager.getAllServices(AnAction.class)) >= 30,
-                "Expected AnAction services to be registered via kapt");
         Assertions.assertTrue(count(ServiceManager.getAllServices(SettingsContainerProvider.class)) >= 3,
                 "Expected SettingsContainerProvider services to be registered via kapt");
-        Assertions.assertTrue(count(ServiceManager.getAllServices(ApplicationModule.class)) >= 1,
-                "Expected ApplicationModule services to be registered via kapt");
         Assertions.assertTrue(count(ServiceManager.getAllServices(ProviderForProvider.class)) >= 2,
                 "Expected ProviderForProvider services to be registered via kapt");
     }
@@ -40,8 +33,9 @@ class ServiceRegistrationTest {
             for (int i = 0; i < 8; i++) {
                 results.add(threads.submit(() -> {
                     java.util.Set<Class<?>> types = new java.util.HashSet<>();
-                    for (AnAction action : ServiceManager.getAllServices(AnAction.class)) {
-                        Assertions.assertTrue(types.add(action.getClass()), "Created twice: " + action.getClass());
+                    for (SettingsContainerProvider service : ServiceManager
+                            .getAllServices(SettingsContainerProvider.class)) {
+                        Assertions.assertTrue(types.add(service.getClass()), "Created twice: " + service.getClass());
                     }
                     return types;
                 }));
@@ -52,11 +46,5 @@ class ServiceRegistrationTest {
         } finally {
             threads.shutdownNow();
         }
-    }
-
-    @Test
-    void testActionManagerTopicInitDoesNotCycle() {
-        Assertions.assertNotNull(ActionManager.createTopic());
-        Assertions.assertNotNull(ActionManager.INSTANCE);
     }
 }

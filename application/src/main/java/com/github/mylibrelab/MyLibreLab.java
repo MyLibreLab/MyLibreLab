@@ -12,7 +12,6 @@ import java.util.Locale;
 import javax.swing.JFrame;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
-import javax.swing.WindowConstants;
 
 import org.tinylog.Logger;
 
@@ -24,9 +23,7 @@ import com.github.mylibrelab.resources.ErrorType;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.settings.StartupSettings;
 import com.github.mylibrelab.ui.FontPreloader;
-import com.github.mylibrelab.ui.component.AppContentPane;
 import com.github.mylibrelab.ui.dialog.LicenceAgreementDialog;
-import com.github.mylibrelab.ui.menu.ActionMenuBar;
 
 import VisualLogic.FrameMain;
 import VisualLogic.Tools;
@@ -75,20 +72,6 @@ public class MyLibreLab {
             AppLifecycleManager.INSTANCE.notifyAppFrameOpened();
             FontPreloader.start();
         });
-        if (Boolean.getBoolean("mylibrelab.experimentalUi")) {
-            SwingUtilities.invokeLater(() -> {
-                installLookAndFeel();
-                JFrame experimentalFrame = new JFrame();
-                experimentalFrame.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-                experimentalFrame.setContentPane(new AppContentPane());
-                experimentalFrame.setJMenuBar(new ActionMenuBar());
-                experimentalFrame.setTitle("MyLibreLab (Experimental UI)");
-                experimentalFrame.pack();
-                experimentalFrame.setLocationRelativeTo(null);
-                experimentalFrame.setVisible(true);
-            });
-        }
-
         // Necessary because the legacy code uses System#exit(int) in a lot of places
         // which makes
         // notifying the AppLifeCycleManager difficult.
