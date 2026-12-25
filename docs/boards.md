@@ -1,6 +1,6 @@
 # Boards: panels and programs for microcontrollers
 
-The element *Board* (Circuit elements > Interface > Board) connects a diagram to a microcontroller board. The board can be simulated by [PyVSM](https://github.com/Foadsf/pyvsm) or [SimulIDE](https://simulide.com), or be a real one; the panel and the diagram stay the same and only the connection changes. The [design document](board-interface-design.md) explains the decisions behind it.
+The element *Board* (Circuit elements > Interface > Board) connects a diagram to a microcontroller board. The board can be simulated by [PyVSM](https://github.com/Foadsf/pyvsm) or [SimulIDE](https://simulide.com), or be a real one; the panel and the diagram stay the same and only the connection changes. The same element runs machines from FreeCAD NX-Style with motors and sensors, see [Mechanisms](mechanisms.md). The [design document](board-interface-design.md) explains the decisions behind it.
 
 There are two ways to use it:
 

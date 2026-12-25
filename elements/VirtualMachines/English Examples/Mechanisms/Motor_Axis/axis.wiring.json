@@ -1,0 +1,10 @@
+{
+  "format": "mechanism-wiring/1",
+  "mechanism": "axis.fmu",
+  "board": "plant.json",
+  "wires": [
+    {"from": "board.forward", "to": "Motor.voltage", "scale": 24},
+    {"from": "board.reverse", "to": "Motor.voltage", "scale": -24},
+    {"from": "Pot.voltage", "to": "board.position"}
+  ]
+}
