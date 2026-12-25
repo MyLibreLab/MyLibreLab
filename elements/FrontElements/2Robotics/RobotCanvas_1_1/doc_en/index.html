@@ -1,0 +1,147 @@
+<html>
+<head>
+<title>RobotCanvas_1_1</title>
+</head>
+<body>
+<p>ROBOT Version 1.1</p>
+<p>List of variables</p>
+<table>
+<tr>
+<td><b>Name </b></td>
+<td><b>Var.</b></td>
+<td><b>(I/O)</b></td>
+<td><b>Description</b></td> </tr>
+<tr>
+<td>GoForward</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Moves the robot forward</td> </tr>
+<tr>
+<td>GoBack</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Moves the robot backward</td> </tr>
+<tr>
+<td>Stop</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Stops the robot</td> </tr>
+<tr>
+<td>SetAngle</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Assigns the value of the rotated angle</td> </tr>
+<tr>
+<td>Rotate Left</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Turn to the left</td> </tr>
+<tr>
+<td>Rotate Right</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Turn to the right</td> </tr>
+<tr>
+<td>Rotate Step (default 10&#186;)</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Step value of the rotated angle</td> </tr>
+<tr>
+<td>X-In</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Value of the X coordinate position</td> </tr>
+<tr>
+<td>Y-In</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Value of the Y coordinate position</td> </tr>
+<tr>
+<td>Goto (X-In y-In)</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Command to position the robot at the X,Y coordinate present on the inputs X-In, Y-In</td> </tr>
+<tr>
+<td>inSetPosition(X-In,Y-In)</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Command to position the robot at the start position</td> </tr>
+<tr>
+<td>Picker Open/Close</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Command to open and close the gripper</td> </tr>
+<tr>
+<td>Images</td>
+<td><p>grp</p></td>
+<td><p>I</p></td>
+<td>Input through which the grouped images are added to the canvas area of the robot</td> </tr>
+<tr>
+<td>Pickables Objects Coordinates</td>
+<td><p>grp</p></td>
+<td><p>I</p></td>
+<td>Grouped coordinates of the objects that the robot can identify and pick up</td> </tr>
+<tr>
+<td>Record way</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Command that enables recording of the positions that the robot takes during its movement</td> </tr>
+<tr>
+<td>Speed (ms) Default=50ms</td>
+<td><p>int</p></td>
+<td><p>I</p></td>
+<td>Speed at which the robot moves</td> </tr>
+<tr>
+<td>Clear Table Data</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Deletes the position data stored in the table.</td> </tr>
+<tr>
+<td>Robot Image (40x40) pixel</td>
+<td><p>img</p></td>
+<td><p>I</p></td>
+<td>Image with which the robot will be represented</td> </tr>
+<tr>
+<td>Sensor 1 Distance</td>
+<td><p>int</p></td>
+<td><p>O</p></td>
+<td>Value that indicates the distance from the robot to an obstacle measured from sensor 1</td> </tr>
+<tr>
+<td>Sensor 2 Distance</td>
+<td><p>int</p></td>
+<td><p>O</p></td>
+<td>Value that indicates the distance from the robot to an obstacle measured from sensor 2</td> </tr>
+<tr>
+<td>Sensor 3 Distance</td>
+<td><p>int</p></td>
+<td><p>O</p></td>
+<td>Value that indicates the distance from the robot to an obstacle measured from sensor 3</td> </tr>
+<tr>
+<td>X-Out</td>
+<td><p>int</p></td>
+<td><p>O</p></td>
+<td>Indicates the value of the X coordinate where the robot is located</td> </tr>
+<tr>
+<td>Y-Out</td>
+<td><p>int</p></td>
+<td><p>O</p></td>
+<td>Indicates the value of the Y coordinate where the robot is located</td> </tr>
+<tr>
+<td>Angle</td>
+<td><p>dbl</p></td>
+<td><p>O</p></td>
+<td>Indicates the value of the rotation angle of the robot.</td> </tr>
+<tr>
+<td>Is Moving [Event]</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Indicates whether the robot is stopped or moving</td> </tr>
+<tr>
+<td>2D Matriz Out</td>
+<td><p>2D.dbl</p></td>
+<td><p>O</p></td>
+<td>Table in which the positions of the robot are collected</td> </tr> </table>
+<p>The robot moves within an area whose size can be modified, as can the appearance of the grid and the background.</p>
+<p><img src="picture1.jpg" width="555" height="519"></p>
+</body>
+</html>
