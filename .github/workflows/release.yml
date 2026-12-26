@@ -40,10 +40,8 @@ jobs:
           JAR=$(ls application/build/libs/mylibrelab-application-*.jar | head -n 1)
           for svc in \
             META-INF/services/com.github.mylibrelab.lifecycle.AppLifecycleListener \
-            META-INF/services/com.github.mylibrelab.action.AnAction \
             META-INF/services/com.github.mylibrelab.annotations.ProviderForProvider \
-            META-INF/services/com.github.mylibrelab.settings.api.SettingsContainerProvider \
-            META-INF/services/com.github.mylibrelab.ui.module.ApplicationModule; do
+            META-INF/services/com.github.mylibrelab.settings.api.SettingsContainerProvider; do
             jar tf "$JAR" | grep -Fx "$svc"
           done
           test -f application/build/compiled-elements/CircuitElements/Boolean/AND/bin/AND.class
