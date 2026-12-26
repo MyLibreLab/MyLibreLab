@@ -1,0 +1,12 @@
+{
+  "format": "board-link-profile/1",
+  "title": "Arduino Uno as the controller of the motor axis",
+  "board": "arduino-uno",
+  "timing": {"step_s": 0.005},
+  "signals": [
+    {"name": "position", "direction": "in", "type": "float", "unit": "V", "min": 0, "max": 5, "initial": 2.5, "sink": {"param": "POSITION.dc"}, "description": "Voltage of the potentiometer at A0"},
+    {"name": "target", "direction": "in", "type": "float", "unit": "V", "min": 0, "max": 5, "initial": 2.5, "sink": {"param": "TARGET.dc"}, "description": "Voltage of the set point at A1, 2.5 V = level, 36 degrees per volt"},
+    {"name": "forward", "direction": "out", "type": "float", "min": 0, "max": 1, "source": {"pwm": "D9"}, "description": "Duty cycle of D9"},
+    {"name": "reverse", "direction": "out", "type": "float", "min": 0, "max": 1, "source": {"pwm": "D10"}, "description": "Duty cycle of D10"}
+  ]
+}

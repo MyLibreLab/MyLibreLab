@@ -168,8 +168,20 @@ final class PyVsmLocator {
                 return new File(folder, name);
             }
         }
+        return pythonOnPath(environment);
+    }
+
+    /**
+     * Searches for Python.
+     *
+     * @param environment the environment variables.
+     * @return the program or null.
+     */
+    @Nullable
+    static File pythonOnPath(final Map<String, String> environment) {
+        List<File> path = new PyVsmLocator(environment, List.of()).path();
         for (String name : new String[] {"python.exe", "python3", "python"}) {
-            for (File directory : path()) {
+            for (File directory : path) {
                 File file = new File(directory, name);
                 // The Microsoft Store installs empty files which only open the store.
                 if (file.isFile() && file.canExecute() && file.length() > 0) {

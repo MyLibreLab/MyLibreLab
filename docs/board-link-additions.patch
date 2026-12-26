@@ -1,0 +1,57 @@
+diff --git a/docs/BOARD_LINK.md b/docs/BOARD_LINK.md
+index f175804..5df4fd6 100644
+--- a/docs/BOARD_LINK.md
++++ b/docs/BOARD_LINK.md
+@@ -105,9 +105,21 @@ Writes inputs and reads outputs. All keys except `op` are optional.
+ | `unit`, `min`, `max`, `initial`, `description`, `choices` | optional. Numbers outside of `min`..`max` are limited, other strings than `choices` are refused. |
+ | `pin`, `mode` | the pin of the board and its use, if the signal belongs to one: `input`, `output`, `analog` or `pwm`, seen from the board |
+ | `uart` | how the signal is carried in the lines of the firmware, see below. A client can use this with a real board. |
++| `safe` | an input's value when nobody commands it any more, see [Optional capabilities](#optional-capabilities) |
+ 
+ Outputs of type `bytes` are streams: each client gets every byte once. If a client does not read for so long that more than 64 KiB are waiting, the oldest are dropped and the reply contains `"uart_overflow": true`.
+ 
++### Optional capabilities
++
++A server that has one of them names it in `capabilities`. Clients and servers without them work as before, because unknown keys are ignored. The section `optional` of the conformance cases has the tests.
++
++| Capability | Meaning |
++|---|---|
++| `safe` | An input may have the key `safe`. When a client that has written any input closes its connection, or sends nothing for longer than `watchdog_s` (a number of seconds in the description), the server sets all inputs that have `safe` to that value. The other inputs keep theirs. A client that has only read changes nothing when it leaves. The server does not return to the old values when the client comes back: it has to write again. A client should send something at least every third of `watchdog_s`. |
++| `auxiliary` | The description may have the list `auxiliary` with further outputs, in the form of `signals`. They are sent only when `get` names them, so that a client that creates a pin for every signal does not get them. An output with `size` is a list of that many numbers. |
++
++`safe` lets a motor stop when its panel is gone. It does not replace an emergency stop: with a real machine that is hardware.
++
+ ## Raw UART port
+ 
+ With `--uart-port` the UART of the board is available as a TCP connection without any framing, for one client at a time. A program for a serial port can be used with it, for example `socket://127.0.0.1:PORT` in pySerial. The baud rate is that of the firmware; it needs no setting.
+diff --git a/pyvsm/link/spec/conformance.json b/pyvsm/link/spec/conformance.json
+index 14bd2dd..bdb7c71 100644
+--- a/pyvsm/link/spec/conformance.json
++++ b/pyvsm/link/spec/conformance.json
+@@ -22,6 +22,26 @@
+       {"name": "serial", "direction": "out", "type": "bytes"}
+     ]
+   },
++  "optional": {
++    "note": "For servers that name the capability. The simulation runs; every client says hello first; close and wait_s are actions of the test.",
++    "description": {
++      "format": "board-link-description/1", "title": "Loopback motor", "step_s": 0.01, "watchdog_s": 0.3,
++      "capabilities": ["time", "control", "safe", "auxiliary"],
++      "signals": [
++        {"name": "voltage", "direction": "in", "type": "float", "unit": "V", "min": -24, "max": 24, "initial": 0.0, "safe": 0.0},
++        {"name": "lamp", "direction": "in", "type": "bool", "initial": false},
++        {"name": "voltage", "direction": "out", "type": "float", "unit": "V", "initial": 0.0},
++        {"name": "lamp", "direction": "out", "type": "bool", "initial": false}
++      ],
++      "auxiliary": [{"name": "position", "direction": "out", "type": "float", "unit": "mm", "size": 3}]
++    },
++    "sessions": [
++      {"capability": "safe", "name": "safe values when the connection of a writer closes", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0, "lamp": true}}, "values": {"voltage": 5.0, "lamp": true}}, {"client": "a", "close": true}, {"client": "b", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": true}}]},
++      {"capability": "safe", "name": "safe values when a writer is silent, until it writes again", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0}}, "values": {"voltage": 5.0, "lamp": false}}, {"wait_s": 0.9}, {"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": false}}, {"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 2.0}}, "values": {"voltage": 2.0, "lamp": false}}]},
++      {"capability": "safe", "name": "a client that only reads changes nothing when it leaves", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true, "set": {"voltage": 5.0}}, "values": {"voltage": 5.0, "lamp": false}}, {"client": "b", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 5.0, "lamp": false}}, {"client": "b", "close": true}, {"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 5.0, "lamp": false}}]},
++      {"capability": "auxiliary", "name": "auxiliary outputs come only when they are named", "exchanges": [{"client": "a", "send": {"op": "exchange", "sync": true}, "values": {"voltage": 0.0, "lamp": false}}, {"client": "a", "send": {"op": "exchange", "sync": true, "get": ["position"]}, "values": {"position": [0.0, 0.0, 0.0]}}]}
++    ]
++  },
+   "sessions": [
+     {"name": "values are applied by the next step and read back", "closes": false, "exchanges": [
+       {"send": {"id": 1, "op": "hello", "protocol": "board-link", "version": "1.0", "client": "conformance"},

@@ -138,6 +138,14 @@ public final class Signal {
         return json.isNull("initial") ? null : fromJson(json.get("initial"));
     }
 
+    /**
+     * Returns the value which stops a drive, or null if the signal has none.
+     */
+    @Nullable
+    public Object getSafe() {
+        return json.isNull("safe") ? null : fromJson(json.get("safe"));
+    }
+
     JSONObject toJson() {
         return json;
     }

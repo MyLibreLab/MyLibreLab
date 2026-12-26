@@ -127,6 +127,7 @@ public final class BoardClient implements Closeable {
     private String status = "";
     private double seconds;
     private BoardDescription description;
+    private long lastPoll;
     private volatile boolean closed;
 
     /**
@@ -142,6 +143,7 @@ public final class BoardClient implements Closeable {
     }
 
     public void start() {
+        lastPoll = System.nanoTime();
         thread.start();
     }
 
@@ -192,6 +194,7 @@ public final class BoardClient implements Closeable {
      */
     public Snapshot poll() {
         synchronized (lock) {
+            lastPoll = System.nanoTime();
             Map<String, Object> copy = new HashMap<>(values);
             values.values().removeIf(byte[].class::isInstance);
             return new Snapshot(connected, failed, status, seconds, Collections.unmodifiableMap(copy), description);
@@ -295,8 +298,16 @@ public final class BoardClient implements Closeable {
             paused = false;
             status = "Connected";
         }
+        double watchdog = connection.getDescription().getWatchdogSeconds();
+        long period = watchdog > 0 ? Math.min(pollMillis, (long) (watchdog * 1000 / 3)) : pollMillis;
         while (!closed) {
             long start = System.nanoTime();
+            if (watchdog > 0 && isDiagramSilent(start, watchdog)) {
+                // Nobody would react to the drives, so the watchdog of the server has to switch them off.
+                setStatus("The diagram doesn't respond");
+                Thread.sleep(period);
+                continue;
+            }
             Map<String, Object> batch;
             boolean more;
             synchronized (lock) {
@@ -309,10 +320,16 @@ public final class BoardClient implements Closeable {
             } catch (BoardException e) {
                 setStatus(e.getMessage());
             }
-            long rest = pollMillis - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
+            long rest = period - TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - start);
             if (!more && rest > 0) {
                 Thread.sleep(rest);
             }
+        }
+    }
+
+    private boolean isDiagramSilent(final long now, final double seconds) {
+        synchronized (lock) {
+            return now - lastPoll > seconds * 1e9;
         }
     }
 
