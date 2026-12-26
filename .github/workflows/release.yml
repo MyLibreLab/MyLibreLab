@@ -65,12 +65,13 @@ jobs:
             os: ubuntu-24.04-arm
             expected_arch: 'ARM aarch64'
             java_dist: 'temurin'
+          # Built on Linux, because GitHub often has no Mac. See packaging/macos/README.md and the job check-macos.
           - target: macos-arm64
-            os: macos-15
+            os: ubuntu-24.04
             expected_arch: 'arm64'
             java_dist: 'temurin'
           - target: macos-x64
-            os: macos-15-intel
+            os: ubuntu-24.04
             expected_arch: 'x86_64'
             java_dist: 'temurin'
           - target: windows-x64
@@ -97,8 +98,16 @@ jobs:
           go-version: '1.24'
           cache: false
 
+      - name: Build monolithic binary (macOS on Linux, checked but not started)
+        if: startsWith(matrix.target, 'macos-')
+        run: |
+          ./gradlew :mylibrelab-application:createMonolith -PmonolithTarget=${{ matrix.target }} --no-daemon
+          BIN=$(ls application/build/monolith/MyLibreLab-*-${{ matrix.target }})
+          file "$BIN"
+          file "$BIN" | grep -q "Mach-O.*${{ matrix.expected_arch }}"
+
       - name: Build & verify monolithic binary (Unix)
-        if: runner.os != 'Windows'
+        if: runner.os != 'Windows' && !startsWith(matrix.target, 'macos-')
         run: |
           ./gradlew :mylibrelab-application:createMonolith --no-daemon
           BIN=$(ls application/build/monolith/MyLibreLab-*-${{ matrix.target }})
@@ -136,15 +145,82 @@ jobs:
           path: application/build/monolith/MyLibreLab-*
           if-no-files-found: error
 
+  # The only proof that macOS runs the files. The release does not wait for these jobs without limit: without a Mac they
+  # end as cancelled, and the release notes say NOT TESTED.
+  check-macos:
+    name: Start on a Mac (${{ matrix.target }})
+    needs: build-monolith
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: macos-arm64
+            os: macos-15
+            arch: arm64
+          - target: macos-x64
+            os: macos-15-intel
+            arch: x86_64
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: monolith-${{ matrix.target }}
+          path: finished
+
+      - name: Start the finished file
+        run: |
+          BIN=$(ls finished/MyLibreLab-*-${{ matrix.target }})
+          SHA=$(shasum -a 256 "$BIN" | cut -d ' ' -f 1)
+          mkdir result
+          echo "failed $SHA" > result/${{ matrix.target }}
+          bash packaging/macos/acceptance_macos.sh "$BIN" ${{ matrix.arch }}
+          echo "passed $SHA" > result/${{ matrix.target }}
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: macos-check-${{ matrix.target }}
+          path: result/
+          if-no-files-found: ignore
+          overwrite: true
+
+  macos-result:
+    name: Result of the check on a Mac
+    needs: build-monolith
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      line: ${{ steps.collect.outputs.line }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: monolith-macos-*
+          path: finished
+          merge-multiple: true
+
+      - name: Wait for the Macs, but not without limit
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 packaging/macos/collect_results.py finished
+
   publish:
     name: Publish GitHub Release
-    needs: build-monolith
+    needs: [build-monolith, macos-result]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v5
 
       - uses: actions/download-artifact@v4
         with:
+          pattern: monolith-*
           path: release-assets
           merge-multiple: true
 
@@ -162,14 +238,23 @@ jobs:
       - name: Publish Release
         env:
           GH_TOKEN: ${{ github.token }}
+          MACOS_LINE: ${{ needs.macos-result.outputs.line }}
         run: |
+          test -n "$MACOS_LINE"
           TAG="${{ inputs.tag || github.ref_name }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
+            # The line about the macOS files must belong to the uploaded files.
+            gh release view "$TAG" --json body --jq .body > notes.md
+            sed -i '/^macOS files: /d' notes.md
+            printf '\n%s\n' "$MACOS_LINE" >> notes.md
+            gh release edit "$TAG" --notes-file notes.md
           else
             gh release create "$TAG" release-assets/* \
               --title "MyLibreLab ${TAG#v}" \
-              --notes "Hardware/vendor-agnostic, pure-English monolithic portable single-file binaries for Windows (x64, ARM64), Linux (x86_64, ARM64), and macOS (ARM64, x64). Each single executable bundles its own Java 17 runtime, all application libraries, compiled elements, and legacy hardware drivers — zero installer, zero external Java, zero FUSE required. Verify integrity with \`SHA256SUMS.txt\` or \`<binary> --verify\`."
+              --notes "Hardware/vendor-agnostic, pure-English monolithic portable single-file binaries for Windows (x64, ARM64), Linux (x86_64, ARM64), and macOS (ARM64, x64). Each single executable bundles its own Java 17 runtime, all application libraries, compiled elements, and legacy hardware drivers — zero installer, zero external Java, zero FUSE required. Verify integrity with \`SHA256SUMS.txt\` or \`<binary> --verify\`.
+
+          $MACOS_LINE"
           fi
 
   chocolatey:

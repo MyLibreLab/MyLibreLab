@@ -474,7 +474,7 @@ public class FrameInfo extends javax.swing.JDialog {
     }
 
     private void jLabel1MousePressed(java.awt.event.MouseEvent evt) {
-        Tools.openUrl(parent, "https://www.myopenlab.de");
+        Tools.openUrl(parent, com.github.mylibrelab.resources.ProjectLinks.HOMEPAGE);
     }
 
     // Variables declaration - do not modify

@@ -29,9 +29,9 @@ import java.awt.Image;
 import java.awt.image.BufferedImage;
 import java.io.File;
 import java.io.IOException;
-import java.net.URL;
 import java.util.Locale;
 import java.util.Objects;
+import java.util.Optional;
 
 import javax.swing.JEditorPane;
 import javax.swing.JTabbedPane;
@@ -44,6 +44,7 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.UIStyle;
+import com.github.mylibrelab.ui.help.ElementHelp;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
 
 /**
@@ -158,22 +159,13 @@ public class PanelDokumentation extends javax.swing.JPanel {
         selectedLanguage = language;
     }
 
-    private void loadDoc(String filename, JEditorPane pane) {
-        URL url = null;
-        try {
-            url = new URL("file:" + filename);
-        } catch (IOException ex) {
-            Logger.error(ex);
-        }
-
-
+    private void loadDoc(File file, JEditorPane pane) {
         pane.setContentType("text/html");
         try {
-            pane.setPage(url);
-        } catch (IOException ioException) {
-            Logger.error(url);
+            pane.setPage(file.toURI().toURL());
+        } catch (IOException ex) {
+            Logger.error(ex, "Could not show the help page {}", file);
         }
-
     }
 
     /** The element whose pins are shown or null. */
@@ -201,23 +193,12 @@ public class PanelDokumentation extends javax.swing.JPanel {
             return;
         }
 
-        String docFileName = "";
-
         this.owner = owner;
 
         mainPath = element.docPath;
-
-        docFileName = mainPath + "doc_en.html";
-        if (!new File(docFileName).exists()) {
-            docFileName = mainPath + "doc_en/index.html";
-        }
-        if (!new File(docFileName).exists()) {
-            docFileName = mainPath + "doc.html";
-        }
-        boolean hasDocumentation = new File(docFileName).exists();
-        if (hasDocumentation) {
-            loadDoc(docFileName, jEditorPane1);
-        }
+        Optional<File> page = ElementHelp.find(mainPath);
+        boolean hasDocumentation = page.isPresent();
+        page.ifPresent(file -> loadDoc(file, jEditorPane1));
 
         if (element.owner.equals(owner.getActualBasis().getCircuitBasis())) {
             img = element.getImage();

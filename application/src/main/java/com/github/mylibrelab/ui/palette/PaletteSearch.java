@@ -51,6 +51,7 @@ public final class PaletteSearch {
     private static final int OUTDATED_PENALTY = 30;
     private static final int MIN_SYNONYM_LENGTH = 3;
     private static final int JOINED_SCORE = 80;
+    private static final int EXACT_BONUS = 1000;
 
     private static final Map<String, List<String>> SYNONYMS = loadSynonyms();
 
@@ -117,12 +118,24 @@ public final class PaletteSearch {
                 score = scoreWithSynonyms(item, words(text)) - SYNONYM_PENALTY;
             }
             if (score > 0) {
-                hits.add(new Hit(item.entry, item.outdated ? score - OUTDATED_PENALTY : score));
+                hits.add(new Hit(item.entry,
+                        (item.outdated ? score - OUTDATED_PENALTY : score) + exactBonus(item, query.trim())));
             }
         }
         hits.sort(Comparator.comparingInt((Hit h) -> -h.score).thenComparingInt(h -> h.entry.getName().length())
                 .thenComparing(h -> h.entry.getName()));
         return hits.stream().map(h -> h.entry).collect(Collectors.toList());
+    }
+
+    /**
+     * An element comes first for its own name. The elements for microcontrollers are called "AND" or
+     * "ADD", so they only do so if the case is the same, too: who types "add" needs the usual element.
+     */
+    private static int exactBonus(final Item item, final String query) {
+        if (item.entry.getName().equals(query)) {
+            return 2 * EXACT_BONUS;
+        }
+        return !item.outdated && item.name.equals(words(query)) ? EXACT_BONUS : 0;
     }
 
     /**

@@ -1,5 +1,6 @@
 import com.github.vlsi.gradle.crlf.CrLfSpec
 import com.github.vlsi.gradle.crlf.LineEndings
+import groovy.json.JsonSlurper
 import java.io.File
 import java.io.StringWriter
 import java.util.TreeMap
@@ -101,8 +102,6 @@ fun Jar.includeLicenses() {
     CrLfSpec(LineEndings.LF).run {
         into("META-INF") {
             filteringCharset = "UTF-8"
-            textFrom("$rootDir/licenses/INTELLIJ_LICENSE.txt")
-            textFrom("$rootDir/licenses/INTELLIJ_NOTICE.txt")
             textFrom("$rootDir/licenses/MIGLAYOUT_LICENSE.txt")
         }
     }
@@ -138,6 +137,33 @@ val execOperations = objects.newInstance<ExecOperationsProvider>().execOperation
 fun resolveToolchainJdkHome(): File {
     val launcher = javaToolchains.launcherFor(java.toolchain).get()
     return launcher.metadata.installationPath.asFile
+}
+
+/**
+ * Creates the single file for macOS on Linux: -PmonolithTarget=macos-arm64 or macos-x64. Without it all tasks build for
+ * the system they run on. See packaging/macos/README.md.
+ */
+val macosTarget: String? = providers.gradleProperty("monolithTarget").orNull?.also {
+    require(it == "macos-arm64" || it == "macos-x64") { "monolithTarget must be macos-arm64 or macos-x64, not $it" }
+}
+val targetOs: OperatingSystem = if (macosTarget != null) OperatingSystem.MAC_OS else OperatingSystem.current()
+val macosTools: File = project.rootDir.resolve("build/macos-tools")
+
+/** A value of the file which packaging/macos/bootstrap.py writes: jlink, jmods, rcodesign or jdkVersion. */
+fun macosTool(name: String): String =
+    (JsonSlurper().parse(File(macosTools, "tools.json")) as Map<*, *>)[name] as String
+
+val bootstrapMacosTools = tasks.register<Exec>("bootstrapMacosTools") {
+    group = "distribution"
+    description = "Download the pinned tools which create the macOS files on Linux (needs -PmonolithTarget)"
+    val target = macosTarget
+    doFirst {
+        requireNotNull(target) { "Set -PmonolithTarget=macos-arm64 or macos-x64" }
+    }
+    commandLine(
+        "python3", project.rootDir.resolve("packaging/macos/bootstrap.py").absolutePath,
+        target.orEmpty(), macosTools.absolutePath
+    )
 }
 
 fun createLaunchers(outputDir: File, os: OperatingSystem) {
@@ -206,8 +232,37 @@ val createCustomRuntime = tasks.register("createCustomRuntime") {
 
     val runtimeDir = layout.buildDirectory.dir("custom-runtime").get().asFile
     outputs.dir(runtimeDir)
+    inputs.property("target", macosTarget.orEmpty())
+    if (macosTarget != null) {
+        dependsOn(bootstrapMacosTools)
+        inputs.file(project.rootDir.resolve("packaging/macos/toolchain.toml"))
+    }
 
     doLast {
+        if (macosTarget != null) {
+            val version = macosTool("jdkVersion")
+            val hostVersion = javaToolchains.launcherFor(java.toolchain).get().metadata.javaRuntimeVersion
+            if (!hostVersion.startsWith(version)) {
+                // GitHub shows this form at the top of the workflow run.
+                println("::warning::The macOS file gets Java $version, but this machine has $hostVersion. Update packaging/macos/toolchain.toml.")
+            }
+            runtimeDir.deleteRecursively()
+            execOperations.exec {
+                commandLine(
+                    macosTool("jlink"),
+                    "--module-path", macosTool("jmods"),
+                    "--add-modules", jlinkModules,
+                    "--output", runtimeDir.absolutePath,
+                    "--no-header-files",
+                    "--no-man-pages",
+                    "--compress=2",
+                    // --strip-debug also starts objcopy of Linux, which can not read the files for macOS.
+                    "--strip-java-debug-attributes"
+                )
+            }
+            return@doLast
+        }
+
         val os = OperatingSystem.current()
         val jdkHome = resolveToolchainJdkHome()
         val jlinkExe = File(jdkHome, "bin/jlink${if (os.isWindows) ".exe" else ""}")
@@ -249,7 +304,7 @@ val compileElements = tasks.register("compileElements") {
         copy {
             from(srcElements)
             into(outElements)
-            exclude("**/Make.bat", "**/Clean.bat", "**/clear.bat", "**/compileExpression-java.bat")
+            exclude("**/compileExpression-java.bat")
         }
 
         val compiler = ToolProvider.getSystemJavaCompiler()
@@ -283,7 +338,7 @@ val compileElements = tasks.register("compileElements") {
         val failures = TreeMap<String, String>()
 
         // 1. Shared packages used by the elements.
-        for (name in listOf("SVGViewer", "tools")) {
+        for (name in listOf("SVGViewer", "tools", "RobotSimulator1", "ExpressionParser")) {
             compile(javaFiles(File(outElements, name)), outElements)?.let { failures[name] = it }
         }
 
@@ -339,7 +394,7 @@ val createPortableApp = tasks.register("createPortableApp") {
     dependsOn(tasks.named("installDist"), createCustomRuntime, compileElements)
 
     doLast {
-        val os = OperatingSystem.current()
+        val os = targetOs
         val installDir = layout.buildDirectory.dir("install/${project.name}").get().asFile
         val runtimeSrc = layout.buildDirectory.dir("custom-runtime").get().asFile
         val outputDir = layout.buildDirectory.dir("portable").get().asFile
@@ -393,6 +448,7 @@ val createAppImage = tasks.register("createAppImage") {
     dependsOn(tasks.named("installDist"), createCustomRuntime, compileElements)
 
     doLast {
+        require(macosTarget == null) { "jpackage can not build for another system. Use createMonolith." }
         val os = OperatingSystem.current()
         val jdkHome = resolveToolchainJdkHome()
         val jpackageExe = File(jdkHome, "bin/jpackage${if (os.isWindows) ".exe" else ""}")
@@ -478,8 +534,8 @@ val createMonolith = tasks.register("createMonolith") {
     dependsOn(createPortableApp)
 
     doLast {
-        val os = OperatingSystem.current()
-        val archRaw = System.getProperty("os.arch") ?: ""
+        val os = targetOs
+        val archRaw = macosTarget ?: System.getProperty("os.arch") ?: ""
         val isArm64 = archRaw.contains("aarch64", ignoreCase = true) || archRaw.contains("arm64", ignoreCase = true)
         val (osTag, archTag, ext) = when {
             os.isWindows -> Triple("windows", if (isArm64) "arm64" else "x64", ".exe")
@@ -534,6 +590,23 @@ val createMonolith = tasks.register("createMonolith") {
             environment("GOOS", goOs)
             environment("GOARCH", goArch)
             commandLine("go", "build", "-trimpath", "-ldflags=$ldflags", "-o", outBin.absolutePath, ".")
+        }
+
+        if (macosTarget != null) {
+            // The JDK and the native libraries in the JARs keep the signatures of their authors.
+            execOperations.exec {
+                commandLine(
+                    macosTool("rcodesign"), "sign", "--binary-identifier", outBin.name, outBin.absolutePath
+                )
+            }
+            execOperations.exec {
+                commandLine(
+                    "python3", project.rootDir.resolve("packaging/macos/verify_monolith.py").absolutePath,
+                    outBin.absolutePath, macosTarget
+                )
+            }
+            println("Monolithic portable binary created: ${outBin.absolutePath} (${outBin.length() / (1024 * 1024)} MB)")
+            return@doLast
         }
 
         if (os.isMacOsX) {

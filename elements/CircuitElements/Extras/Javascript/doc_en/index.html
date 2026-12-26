@@ -1,0 +1,47 @@
+<html>
+<head>
+<title>Javascript</title>
+</head>
+<body>
+<p><b>The JavaScript component</b></p>
+<p>The JavaScript component uses the built-in Java JavaScript engine.</p>
+<p>Before execution, the JS code is compiled in order to improve speed.<br> It is a quick alternative to the circuit panel itself for writing components. Without the Java SDK!</p>
+<p>How does the JS component work?</p>
+<p>1. Configure the input and output pins in the property editor</p>
+<p>2. In the menu Tools-&gt; Options-&gt; Editors: Javascript editor, your favorite JS editor. For example:</p>
+<p>&#8226; Notepad ++ at https://notepad-plus-plus.org/<br> &#8226; Netbeans at https://netbeans.org/</p>
+<p>3. Then, in the property editor, the "..." button under Javascript and JS code. If you save the JS code, it is automatically embedded in the component.</p>
+<p>Here is a small example of processing a 1D double array</p>
+<p>Generating a sine wave for an oscilloscope:</p>
+<p>InPin1 type C_DOUBLE (ZoomX)<br> InPin2 type C_DOUBLE (ZOOMY)<br> OutPin0 type C_ARRAY_1D_DOUBLE (points for the X axis)<br> OutPin0 type C_ARRAY_1D_DOUBLE (points for the Y axis)</p>
+<p>Program listing<br> <br> <i>var zoomx=in0.getValue();<br> var zoomy=in1.getValue();<br> <br> var max=1000;<br> var outX=new Array(max);<br> var outY=new Array(max);<br> <br> var x=0;<br> var y=0;<br> for (var i=0;i<br> <br> x=i*0.1;<br> <br> y=Math.sin(x);<br> outX[i]=x*zoomx;<br> outY[i]=y*zoomy;<br> }<br> <br> out0.setValues(outX);<br> out1.setValues(outY);<br> <br> out0.setChanged(true);<br> out2.setChanged(true);</i></p>
+<p>What do I have to do?</p>
+<p>When information is to be sent to an output, the setChanged(true) method must also be called after the values have been set.<br> E.g.:</p>
+<p><b>out.setvalue("Test");</b><br> <b>out.setChanged(true);</b><br> <br> The component has 8 inputs and 8 outputs and knows all MyOpenLab data types:<br> A description of the data type interface can be found at https://myopenlab.de/XXXXXXXXXXX in0, in1, ..... in7<br> out0, out1, ..... out7</p>
+<ul>
+<li>C_VARIANT</li>
+<li>C_GROUP</li>
+<li>C_BOOLEAN</li>
+<li>C_INTEGER</li>
+<li>C_DOUBLE</li>
+<li>C_STRING</li>
+<li>C_BYTE</li>
+<li>C_ARRAY1D_BOOLEAN</li>
+<li>C_ARRAY1D_INTEGER</li>
+<li>C_ARRAY1D_DOUBLE</li>
+<li>C_ARRAY1D_STRING</li>
+<li>C_ARRAY2D_BYTE</li>
+<li>C_ARRAY2D_BOOLEAN</li>
+<li>C_ARRAY2D_INTEGER</li>
+<li>C_ARRAY2D_DOUBLE</li>
+<li>C_ARRAY2D_STRING</li>
+<li>C_COLOR</li>
+<li>C_IMAGE</li>
+<li>C_ARRAY1D_BYTE</li>
+<li>C_CANVAS</li>
+<li>C_FONT</li>
+<li>C_FLOWINFO</li> </ul>
+<p><img src="picture1.jpg" width="910" height="659"></p>
+<p><img src="picture2.jpg" width="900" height="699"></p>
+</body>
+</html>

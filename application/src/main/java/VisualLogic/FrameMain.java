@@ -749,13 +749,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                     new File(dir).mkdir();
 
                     try {
-                        Tools.copy(new File(elementPath + File.separator + "nope.html"),
-                                new File(dir + File.separator + "doc.html"));
-                        Tools.copy(new File(elementPath + File.separator + "nope.html"),
-                                new File(dir + File.separator + "doc_en.html"));
-                        Tools.copy(new File(elementPath + File.separator + "nope.html"),
-                                new File(dir + File.separator + "doc_es.html"));
-
                         Tools.copy(new File(elementPath + "/element.gif"),
                                 new File(dir + "/" + DialogSubVMAssistent.vmName + ".gif"));
                         // Tools.copy(new File(elementPath + File.separator+"element.gif"), new File(dir
@@ -1247,7 +1240,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
     public void initApp() {
 
-        jmniUpdate.setVisible(false);
 
         System.setErr(new PrintStream(new TextAreaStream(errorWarnings)));
 
@@ -2354,7 +2346,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         jmiForum = new javax.swing.JMenuItem();
         jmiTutorials = new javax.swing.JMenuItem();
         jmiMantis = new javax.swing.JMenuItem();
-        jmniUpdate = new javax.swing.JMenuItem();
         jmiInfo = new javax.swing.JMenuItem();
 
         java.util.ResourceBundle bundle = java.util.ResourceBundle.getBundle("VisualLogic/FrameCircuit"); // NOI18N
@@ -3064,15 +3055,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuHelp.add(jmiMantis);
 
-        Icons.install(jmniUpdate, AllIcons.Legacy.UPDATE, 16); // NOI18N
-        jmniUpdate.setText(bundle.getString("Update")); // NOI18N
-        jmniUpdate.addActionListener(new java.awt.event.ActionListener() {
-            public void actionPerformed(java.awt.event.ActionEvent evt) {
-                jmniUpdateActionPerformed(evt);
-            }
-        });
-        jmnuHelp.add(jmniUpdate);
-
         Icons.install(jmiInfo, AllIcons.Legacy.INFORMATION, 16); // NOI18N
         jmiInfo.setText(bundle.getString("Info")); // NOI18N
         jmiInfo.addActionListener(new java.awt.event.ActionListener() {
@@ -3722,17 +3704,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
     }
 
-    private void jmniUpdateActionPerformed(java.awt.event.ActionEvent evt) {
-
-        if (Tools.appResult != 10) {
-            DialogUpdate frm = new DialogUpdate(this, true);
-            frm.setVisible(true);
-        } else {
-            Tools.showMessage(this, java.util.ResourceBundle.getBundle("VisualLogic/DialogUpdate")
-                    .getString("Please_restart_the_Application!"), JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
-
     private boolean isInJDKMode() {
         JavaCompiler jc = null;
         StandardJavaFileManager sjfm = null;
@@ -3797,8 +3768,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 try {
                     copyFiles(elementPath + "/compTemplate/icon.gif", str + "/icon.gif", false);
                     copyFiles(elementPath + "/compTemplate/bin/image.gif", str + "/bin/image.gif", false);
-
-                    copyFiles(elementPath + "/compTemplate/src/make.bat", str + "/src/make.bat", false);
 
                     frm.generateSrcFiles(basisDir, srcDir, DialogNewJavaComponentAssistent.type);
 
@@ -5773,7 +5742,6 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     private javax.swing.JMenuItem jmniPrintVM;
     private javax.swing.JMenuItem jmniSaveAsSingleVM;
     private javax.swing.JMenuItem jmniShowErrorsAndWarnings;
-    private javax.swing.JMenuItem jmniUpdate;
     private javax.swing.JMenuItem jmniUpdater;
     private javax.swing.JMenu jmnuDatei;
     private javax.swing.JMenu jmnuDocs;

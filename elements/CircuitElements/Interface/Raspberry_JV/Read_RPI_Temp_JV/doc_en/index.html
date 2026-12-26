@@ -1,0 +1,43 @@
+<html>
+<head>
+<title>Read_RPI_Temp_JV</title>
+</head>
+<body>
+<p><b><u>ELEMENT NAME:</u></b> Write_DO_RPI_JV</p> 
+<p><b><u>DEVELOPED BY:</u></b> Robinson Javier vel&#225;squez <b>EMAIL:</b> javiervelasquez125@gmail.com <b>COUNTRY: </b>Colombia</p> 
+<p><b><u>DESCRIPTION: </u></b><u>T</u>his element allows you to write a Boolean State to a previous configured Digital Output Pin of the Raspberry PI GPIO (To configure as output use " <b>Set_DO_RPI_JV</b>" element).</p> 
+<p>WiringPi GPIO utility v2.32 or better is required for use this element. (WiringPi GPIO utlity preinstalled on Raspbian Jessie you can see the version using "gpio -v" command in the Terminal).</p> 
+<p>This element indicates if an error occurs and allows activate an option for debugging, when this option is <b>TRUE</b> the element launches a pop-up window to show what is happening with the execution of the command.</p> 
+<p><b><u>BASIC DIGITAL OUTPUT EXAMPLE:</u></b></p> 
+<p><img src="picture1.jpg" width="673" height="375"></p> 
+<p>You can find this example at Projects windows of MyOpenLab &gt; "<b>VirtualMachines&gt;Raspberry PI</b>"</p> 
+<p>This example shows how to use the element to configure the <b>Wiring PI GPIO 0 </b>(Physical pin 11) as digital Output and write a user defined state in that output.</p> 
+<p><b><u>ELEMENT INPUTS:</u></b></p> 
+<p><b><u>1, "Enable_VM_in"(Boolean): </u></b></p> 
+<p>If <b>TRUE</b> this element executes its function, if <b>FALSE</b> do not run anything. This value is duplicated to <b><u>"Enable_VM_out" </u></b>pin<b><u>.</u></b></p> 
+<p><b><u>2, "wPi_Pin_Number_in"(Integer):</u></b></p> 
+<p>This Input is the corresponding GPIO <b>Wiring PI Pin Number </b>to set as Digital Input or Digital Output. This value is duplicated to <b><u> "wPi_Pin_Number_out"</u></b> pin<b>.</b></p> 
+<p><b>Wiring PI GPIO (</b>Raspbery PI 2B y 3B<b>) :</b></p> 
+<p><img src="picture2.jpg" width="279" height="298"></p> 
+<p><b><u>3, "DO_State_in"(Boolean):</u></b></p> 
+<p>This input allows to change the digital output state.</p> 
+<p>If <b>TRUE </b>the Digital Out in "<b><u>wPi_Pin_Number_in"</u></b> will be configured as <b>HIGH</b>.</p> 
+<p>If <b>FALSE </b>the Digital Out in" <b><u>wPi_Pin_Number_in"</u></b> will be configured as <b>LOW</b>.</p> 
+<p><b><u>4, "Debug_Window_Enable_in":</u></b></p> 
+<p>If <b>TRUE </b> the element launches a pop-up window to show what is happening with the execution of the command. If <b>FALSE </b>do not show the pop-up window. This value is duplicated to <b><u> "Debug_Window_Enable_out"</u></b> pin<b><u>.</u></b></p> 
+<p><b><u>5, "Error_in"(Boolean):</u></b></p> 
+<p>If <b>FALSE</b> this element executes its function, but if <b>TRUE</b> do not run anything and duplicate the error to the <b> "Error_Out" </b>to notify the error state to the next element and avoid slow execution caused by error propagation.</p> 
+<p>The last subVM of your program must handle the error with a pop-up window to notify the user and take actions to fix the error.</p> 
+<p><b><u>ELEMENT OUTPUTS:</u></b></p> 
+<p><b><u>0, "Enable_VM_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to <b><u>"Enable_VM_in" </u></b>to notify the next element.</p> 
+<p><b><u>1, "wPi_Pin_Number_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to "<b><u>wPi_Pin_Number_in" </u></b>to notify the next element.</p> 
+<p><b><u>2, "DO_State_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to "<b><u>DO_State_in" </u></b>to notify the next element or connect a Boolean Inidicator.</p> 
+<p><b><u>3, "Debug_Window_Enable_out"(Boolean):</u></b></p> 
+<p>This output outs the same value that you connected to <b><u>"Debug_Window_Enable_in" </u></b>to notify the next element.</p> 
+<p><b><u>4, "Error_out"(Boolean):</u></b></p> 
+<p>This indicator shows <b>TRUE</b> if there was error during the execution of the command entered or if the <b><u>"Error_in"</u></b> was <b>TRUE</b> before executing this element and <b>FALSE</b> if the <b><u>"Error_in"</u></b> was <b>FALSE</b> before executing this element and no error during the execution of this element.</p>
+</body>
+</html>

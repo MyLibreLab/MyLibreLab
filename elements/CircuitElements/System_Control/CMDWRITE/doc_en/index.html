@@ -1,0 +1,31 @@
+<html>
+<head>
+<title>CMDWRITE</title>
+</head>
+<body>
+<p><b><u>ELEMENT NAME:</u></b> cmdWrite_JV</p> 
+<p><b><u>DEVELOPED BY:</u></b> Robinson Javier vel&#225;squez <b>EMAIL:</b> javiervelasquez125@gmail.com <b>COUNTRY: </b>Colombia</p> 
+<p><b><u>DESCRIPTION:</u></b></p> 
+<p><u>T</u>his element allows you to execute commands in the linux terminal or windows CMD and gets the operating system response according to the command.</p> 
+<p>This element indicates if an error occurs and allows activate an option for debugging, when this option is <b>TRUE</b> the element launches a pop-up window to show what is happening with the execution of the command.</p> 
+<p><b><u>BASIC EXAMPLE:</u></b></p> 
+<p><img src="picture1.jpg" width="683" height="448"></p> 
+<p>You can find this example at Projects windows of MyOpenLab &gt; "VirtualMachines&gt;<b>English Examples&gt;Application_Control&gt;cmdWrite_JV_Example</b>"</p> 
+<p><b><u>ELEMENT INPUTS:</u></b></p> 
+<p><b>1, "Enable_Element" (Boolean):</b></p> 
+<p>If <b>True</b> executes the command of the "Command Input" in the Windows CMD or linux TERMINAL, if <b>false</b> do not run anything.</p> 
+<p><b> 2, "Command_Input" (String):</b></p> 
+<p>This input is the command that you want to execute in the Windows CMD or linux TERMINAL, the commands must be compatible with the operating system.</p> 
+<p><b> 3, "Enable_Debug_Window" (Boolean):</b></p> 
+<p>If <b>True </b> the element launches a pop-up window to show what is happening with the execution of the command. If <b>FALSE </b>do not show the pop-up window.</p> 
+<p><b><u>ELEMENT OUTPUTS:</u></b></p> 
+<p><b>1, "System_Out" (String):</b></p> 
+<p>This output is the response that came from CMD or TERMINAL by the executed command. Depending on the command and system operating this output may not return anything.</p> 
+<p>By example, if you execute in windows CMD the command "<b> msg * \"This is a Windows pop-up Message\" </b>" it will not return anything, only shows a pop-up window that says "<b> This is a Windows pop-up Message</b> " but if you executes the command "<b>ipconfig</b>" it returns the corresponding Ip configuration data.</p> 
+<p>For more info about operating system commands and it results please refers to your operating system help.</p> 
+<p><b>2, "Error_Out" (Boolean):</b></p> 
+<p>This indicator shows <b>TRUE</b> if there was error during the execution of the command entered and <b>FALSE</b> if no error.</p> 
+<p>For example, if you try to execute a Linux command "ifconfig" in windows CMD this will causes an error, illustrated in the following picture:</p> 
+<p><img src="picture2.jpg" width="882" height="474"></p>
+</body>
+</html>

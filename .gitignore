@@ -48,6 +48,9 @@
 # Compiled Java and Kotlin class files
 *.class
 
+# Compiled Python files
+__pycache__/
+
 # Packaged archives
 *.jar
 *.war

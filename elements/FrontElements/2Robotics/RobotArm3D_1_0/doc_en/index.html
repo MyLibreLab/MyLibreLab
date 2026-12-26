@@ -1,0 +1,50 @@
+<html>
+<head>
+<title>RobotArm3D_1_0</title>
+</head>
+<body>
+<p>The Robot Arm 3D is a component for the simulation of a robot arm in three dimensions that makes it possible to understand the kinematics of a robot in a simple way.</p>
+<p>In figure 32 we see the component window, which shows the input signals of the robot. The degrees of freedom or movement axes of the arm can also be seen; there are three (Z1,Z2,Z3) plus the Wrist (Hand) and the Base (Basis)</p>
+<p><img src="picture1.jpg" width="523" height="250"></p>
+<p>At the wrist the Robot has a gripper with which it can pick up an object (sphere), for which the input signal &#8220;Hand Open Close&#8221; (open and close gripper) is used</p>
+<p>The table shown below describes the control signals of the Robot Arm 3D</p>
+<table>
+<tr>
+<td><b>Name </b></td>
+<td><b>Var.</b></td>
+<td><b>(I/O)</b></td>
+<td><b>Description</b></td> </tr>
+<tr>
+<td>Basis</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Moves the base of the robot</td> </tr>
+<tr>
+<td>Z1</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Moves axis Z1</td> </tr>
+<tr>
+<td>Z2</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Moves axis Z2</td> </tr>
+<tr>
+<td>Z3</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Moves axis Z3</td> </tr>
+<tr>
+<td>Hand</td>
+<td><p>dbl</p></td>
+<td><p>I</p></td>
+<td>Rotates the wrist</td> </tr>
+<tr>
+<td>Hand Open Close</td>
+<td><p>bol</p></td>
+<td><p>I</p></td>
+<td>Opens and closes the gripper</td> </tr> </table>
+<p>The movements of the robot on each of its axes are shown in the following figure, where</p>
+<p><img src="picture2.jpg" width="694" height="1037"></p>
+</body>
+</html>

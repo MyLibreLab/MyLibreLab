@@ -115,7 +115,6 @@ public class AllIcons {
         public static final @NotNull Icon ERROR_LOG = Icons.load("error_log.svg", true);
         public static final @NotNull Icon HELP = Icons.load("help.svg", false);
         public static final @NotNull Icon INTERNET = Icons.load("internet.svg", true);
-        public static final @NotNull Icon UPDATE = Icons.load("import.svg", true);
         public static final @NotNull Icon ARROW_LEFT = Icons.load("arrow_left.svg", true);
         public static final @NotNull Icon ARROW_RIGHT = Icons.load("arrow_right.svg", true);
         public static final @NotNull Icon COMPILE = Icons.load("hammer.svg", true);

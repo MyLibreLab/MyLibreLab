@@ -59,6 +59,8 @@ import javax.swing.JPanel;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.ui.help.ElementHelp;
+
 import BasisStatus.StatusEditPath;
 import Peditor.BasisProperty;
 import Peditor.PropertyEditor;
@@ -825,10 +827,8 @@ public class Element extends Shape implements MouseListener, MouseMotionListener
 
         if (!docPathIsAlreadySet) {
             // String s = elementPath + path;
-            docPath = elementPath + path;
-            if (definition_def.vm.length() > 0) {
-                docPath = elementPath + this.definitionPath + "/";
-            }
+            boolean isVm = definition_def.vm.length() > 0;
+            docPath = ElementHelp.directory(elementPath, isVm ? this.definitionPath : mainPath);
         }
 
         /*

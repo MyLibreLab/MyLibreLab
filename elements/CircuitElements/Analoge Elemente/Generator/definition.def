@@ -1,6 +1,6 @@
 ISDIRECTORY = FALSE
 CAPTION= Frequenzgenerator
-CAPTION_EN=FrequencyGenerator
+CAPTION_EN=FrequencyGenerator (waveforms)
 CAPTION_ES=Generador de frecuencia
 Jar= bin/Generator.jar
 classCircuit =Generator

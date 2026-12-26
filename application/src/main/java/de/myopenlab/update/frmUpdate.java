@@ -129,8 +129,8 @@ public class frmUpdate extends javax.swing.JFrame {
 
         String JSON_DATA = "";
         String domain = settings.getRepository_domain();
-        if (domain.trim().equalsIgnoreCase("http://myopenlab.de")) {
-            domain = "https://myopenlab.de";
+        if (domain.trim().isEmpty()) {
+            return data;
         }
         String url = domain + "/repository/index.php";
         try {
@@ -140,6 +140,7 @@ public class frmUpdate extends javax.swing.JFrame {
             org.tinylog.Logger.debug(JSON_DATA);
         } catch (PackageTransportationException e) {
             Logger.error(e, "Error. Tried  download JSON_DATA from {}", url);
+            return data;
         }
 
 
@@ -350,6 +351,10 @@ public class frmUpdate extends javax.swing.JFrame {
         setColWidth(jTable1, 2, 250);
         setColWidth(jTable1, 3, 150);
         data = getMyOpenLabRepositoryData();
+        if (settings.getRepository_domain().trim().isEmpty()) {
+            Tools.showMessage(this, java.util.ResourceBundle.getBundle("de/myopenlab/update/MainFrame")
+                    .getString("noPackageServer"));
+        }
 
         Authenticator.setDefault(new Authenticator() {
             @Override

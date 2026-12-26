@@ -1,0 +1,15 @@
+# Pinned downloads to build the macOS files on Linux. bootstrap.py refuses anything whose SHA-256 does not match.
+
+# The JDK is part of the macOS files. Update it for each release, so that they get the same security fixes as the files
+# for Linux and Windows, which use the newest Java 17 of the build machine. The Linux JDK must have the same version,
+# because its jlink creates the macOS runtime. Values for "url" and "sha256":
+# https://api.adoptium.net/v3/assets/latest/17/hotspot?image_type=jdk&vendor=eclipse
+[jdk]                 # Eclipse Temurin (GPL-2.0 with Classpath Exception)
+version = "17.0.21.1+2"
+linux-x86_64 = { url = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_linux_hotspot_17.0.21.1_2.tar.gz",   sha256 = "0b0ac5eab6db6abaec68c9913bcddb31321e5da411c45073d520d9c125e6f7b4", path = "jdk-17.0.21.1+2/bin/jlink" }
+macos-arm64  = { url = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_aarch64_mac_hotspot_17.0.21.1_2.tar.gz", sha256 = "2a88ccb044a8fb00957be93245da6357c11b55717511509d147cbcc5d93b2109", path = "jdk-17.0.21.1+2/Contents/Home/jmods" }
+macos-x64    = { url = "https://github.com/adoptium/temurin17-binaries/releases/download/jdk-17.0.21.1%2B2/OpenJDK17U-jdk_x64_mac_hotspot_17.0.21.1_2.tar.gz",     sha256 = "63a1469b52a8063a9f70e539f815093f3a33ef71e6f901b5f43545dbe4e72858", path = "jdk-17.0.21.1+2/Contents/Home/jmods" }
+
+[rcodesign]           # Apple code signing, reimplemented (MPL-2.0)
+version = "0.29.0"
+linux-x86_64 = { url = "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz", sha256 = "dbe85cedd8ee4217b64e9a0e4c2aef92ab8bcaaa41f20bde99781ff02e600002", path = "apple-codesign-0.29.0-x86_64-unknown-linux-musl/rcodesign" }

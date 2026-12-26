@@ -1,6 +1,6 @@
 ISDIRECTORY  = FALSE
 CAPTION      = Spinner (INT)
-CAPTION_EN   = Spinner (INT)
+CAPTION_EN   = Spinner (INT, old)
 CAPTION_ES   = Spinner (INT)
 ClassCircuit = Spinner
 ClassFront   = Panel
