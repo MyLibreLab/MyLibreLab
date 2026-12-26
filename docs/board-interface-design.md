@@ -179,6 +179,7 @@ This makes the twin behave like a safe machine. It is not a safety function for 
 |---|---|
 | `safe` | an input may have `safe`, the value which the server sets if the connection to a client which has written is lost. `watchdog_s` is the time after which a silent client counts as lost. |
 | `auxiliary` | a list like `signals` of further outputs, which are sent only if `get` names them. A number may have `size` and is then a list. The view in FreeCAD reads the positions of the parts this way, and they do not become pins. |
+
 ## What this is not
 
 The firmware is the real binary and the circuit is solved by ngspice or SimulIDE, but the processor is simulated and nothing runs in real time. The correct names are *firmware in the loop* with a simulator and *software in the loop* for a tethered diagram with a simulated board. *Hardware in the loop* applies only when a real board is connected.

@@ -1,0 +1,32 @@
+<html>
+<head>
+<title>Taught positions</title>
+</head>
+<body>
+<h1>Taught positions</h1>
+<p>Stores and replays multi-axis positions, for example for a robot arm. Normally the outputs follow the set point inputs within the largest speed limit. While playing, all axes move on a straight line in joint space so that they begin and end together, pausing at each stored position. Positions are saved with the diagram.</p>
+<h2>Inputs</h2>
+<ul>
+<li><b>Time</b> (double): time in seconds, for example the <code>time</code> pin of a Board element.</li>
+<li><b>On</b> (boolean): false stops playback. Treated as on when not connected.</li>
+<li><b>Teach</b> (boolean): rising edge stores the current output position.</li>
+<li><b>Play</b> (boolean): rising edge starts playback from the first stored position, or stops playback if already playing.</li>
+<li><b>Clear</b> (boolean): rising edge forgets all stored positions.</li>
+<li><b>Set point 1..N</b> (double): live target for each axis.</li>
+</ul>
+<h2>Outputs</h2>
+<ul>
+<li><b>Playing</b> (boolean): true while playing stored positions.</li>
+<li><b>Number</b> (integer): current position index while playing, or the total number of stored positions otherwise.</li>
+<li><b>Target 1..N</b> (double): speed-limited target for each axis.</li>
+</ul>
+<h2>Properties</h2>
+<ul>
+<li><b>Axes</b>: number of axes (1 to 12).</li>
+<li><b>Largest speed (1/s)</b>: maximum rate of change of the target outputs.</li>
+<li><b>Repeat</b>: repeat playback from the first position after the last.</li>
+<li><b>Positions</b>: stored positions separated by semicolons, axis values separated by spaces.</li>
+<li><b>Pause at a position (s)</b>: dwell time at each stored position before moving to the next.</li>
+</ul>
+</body>
+</html>

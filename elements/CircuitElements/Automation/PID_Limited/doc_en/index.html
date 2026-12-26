@@ -1,0 +1,25 @@
+<html>
+<head>
+<title>PID controller with clock and limits</title>
+</head>
+<body>
+<h1>PID controller with clock and limits</h1>
+<p>A PID controller that calculates with the time of the plant instead of the computer clock, so a slow simulation or varying interval does not change its gains. Its output is limited, the integral part stops growing at the limits (anti-windup), and the derivative part uses only the actual value so a step of the set point gives no jump.</p>
+<h2>Inputs</h2>
+<ul>
+<li><b>Time</b> (double): time in seconds, for example the <code>time</code> pin of a Board element. Each new value is a sample.</li>
+<li><b>Set point</b> (double): target value.</li>
+<li><b>Actual value</b> (double): measured value.</li>
+<li><b>On</b> (boolean): when false, the output is 0 and the integral part is cleared. Treated as on when not connected.</li>
+</ul>
+<h2>Output</h2>
+<ul>
+<li><b>Output</b> (double): limited controller output, or 0 while the controller is off.</li>
+</ul>
+<h2>Properties</h2>
+<ul>
+<li><b>Kp</b>, <b>Ki (1/s)</b>, <b>Kd (s)</b>: proportional, integral, and derivative gains.</li>
+<li><b>Minimum</b>, <b>Maximum</b>: output limits.</li>
+</ul>
+</body>
+</html>
