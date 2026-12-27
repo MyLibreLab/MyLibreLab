@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = HTTP / REST Anfrage
+CAPTION_EN   = HTTP / REST Request
+CAPTION_ES   = Solicitud HTTP / REST
+CLASSCIRCUIT = RestRequest
+ICON         = bin/icon.png

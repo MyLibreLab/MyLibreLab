@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = SCPI / VISA Abfrage
+CAPTION_EN   = SCPI / VISA Query
+CAPTION_ES   = Consulta SCPI / VISA
+CLASSCIRCUIT = ScpiQuery
+ICON         = bin/icon.png
