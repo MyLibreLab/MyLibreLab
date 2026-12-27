@@ -27,6 +27,7 @@ import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ErrorType;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.settings.StartupSettings;
+import com.github.mylibrelab.testing.VmTestRunner;
 import com.github.mylibrelab.ui.FontPreloader;
 import com.github.mylibrelab.ui.dialog.LicenceAgreementDialog;
 
@@ -39,7 +40,7 @@ public class MyLibreLab {
 
     public static void main(final String[] args) {
         Locale.setDefault(Locale.ENGLISH);
-        if (handleCliConvert(args) || handleCliAnalyze(args)) {
+        if (handleCliConvert(args) || handleCliAnalyze(args) || handleCliTest(args)) {
             return;
         }
         parseArguments(args);
@@ -185,6 +186,29 @@ public class MyLibreLab {
                 }
             } catch (IOException | InvalidPathException ex) {
                 Logger.error(ex, "Failed to analyze {}", args[1]);
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleCliTest(final String[] args) {
+        if (args.length >= 2 && "--test".equalsIgnoreCase(args[0])) {
+            try {
+                Path specFile = Path.of(args[1]);
+                VmTestRunner.SuiteReport report = VmTestRunner.runSuite(
+                        specFile.getFileName().toString(), VmTestRunner.loadSpecs(specFile));
+                Logger.info("VM Test Suite {}: {}/{} passed",
+                        report.suiteName(), report.passedCount(), report.results().size());
+                if (args.length >= 4 && "--junit".equalsIgnoreCase(args[2])) {
+                    report.writeJUnitXml(Path.of(args[3]));
+                }
+                if (!report.allPassed()) {
+                    System.exit(1);
+                }
+            } catch (IOException | InvalidPathException ex) {
+                Logger.error(ex, "Failed to run VM test suite {}", args[1]);
                 System.exit(1);
             }
             return true;
