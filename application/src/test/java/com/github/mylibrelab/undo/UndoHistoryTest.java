@@ -136,39 +136,26 @@ class UndoHistoryTest {
         assertEquals(505, state.get());
         assertEquals(2, history.getSnapshotFileCount());
 
-        // 4 -> 3: in-place incremental undo (0 snapshot loads)
-        assertTrue(history.undo());
-        assertEquals(500, state.get());
-        assertEquals(0, snapshotLoads.get());
-
-        // 3 -> 2: crosses snapshot boundary -> reloads snap0 (100) and replays +10, +20 -> 130
-        assertTrue(history.undo());
-        assertEquals(130, state.get());
-        assertEquals(1, snapshotLoads.get());
-
-        // 2 -> 1 -> 0: pure incremental undo (no additional snapshot loads)
-        assertTrue(history.undo());
-        assertEquals(110, state.get());
-        assertTrue(history.undo());
-        assertEquals(100, state.get());
-        assertEquals(1, snapshotLoads.get());
+        // 4 -> 3 -> 2 -> 1 -> 0: undo across snapshot boundary reloads snap0 and replays commands
+        assertStep(history.undo(), 500, state, 0, snapshotLoads);
+        assertStep(history.undo(), 130, state, 1, snapshotLoads);
+        assertStep(history.undo(), 110, state, 1, snapshotLoads);
+        assertStep(history.undo(), 100, state, 1, snapshotLoads);
         assertFalse(history.undo());
 
         // 0 -> 1 -> 2 -> 3 -> 4: redo back to top
-        assertTrue(history.redo());
-        assertEquals(110, state.get());
-        assertTrue(history.redo());
-        assertEquals(130, state.get());
-        assertEquals(1, snapshotLoads.get());
-
-        assertTrue(history.redo());
-        assertEquals(500, state.get());
-        assertEquals(2, snapshotLoads.get());
-
-        assertTrue(history.redo());
-        assertEquals(505, state.get());
-        assertEquals(2, snapshotLoads.get());
+        assertStep(history.redo(), 110, state, 1, snapshotLoads);
+        assertStep(history.redo(), 130, state, 1, snapshotLoads);
+        assertStep(history.redo(), 500, state, 2, snapshotLoads);
+        assertStep(history.redo(), 505, state, 2, snapshotLoads);
         assertFalse(history.redo());
+    }
+
+    private static void assertStep(final boolean changed, final int expectedState, final AtomicInteger state,
+            final int expectedLoads, final AtomicInteger snapshotLoads) {
+        assertTrue(changed);
+        assertEquals(expectedState, state.get());
+        assertEquals(expectedLoads, snapshotLoads.get());
     }
 
     @Test
