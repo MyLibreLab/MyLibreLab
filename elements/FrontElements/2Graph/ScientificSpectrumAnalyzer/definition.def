@@ -1,0 +1,9 @@
+ISDIRECTORY     = FALSE
+CAPTION         = Scientific Spectrum Analyzer
+CAPTION_EN      = Scientific Spectrum Analyzer
+CAPTION_ES      = Analizador de Espectro Cientifico
+CLASSCIRCUIT    = ScientificSpectrumAnalyzer
+CLASSFRONT      = ScientificSpectrumAnalyzerPanel
+ICON            = bin/icon.png
+RESIZESYNCHRON  = TRUE
+SHOWINNERBORDER = TRUE

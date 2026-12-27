@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = Audio & DAQ
+CAPTION_EN  = Audio & DAQ
+CAPTION_ES  = Audio y DAQ
+Icon        = icon32.png

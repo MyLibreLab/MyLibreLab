@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = NI TDMS v2.0 Writer
+CAPTION_EN   = NI TDMS v2.0 Writer
+CAPTION_ES   = Escritor NI TDMS v2.0
+CLASSCIRCUIT = TdmsWriter
+ICON         = bin/icon.png

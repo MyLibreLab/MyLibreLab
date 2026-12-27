@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Audio DAQ Waveform Generator
+CAPTION_EN   = Audio DAQ Waveform Generator
+CAPTION_ES   = Generador Audio DAQ
+CLASSCIRCUIT = AudioDaqSynth
+ICON         = bin/icon.png

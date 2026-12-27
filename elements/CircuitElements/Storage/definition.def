@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = Storage & Logging
+CAPTION_EN  = Storage & Logging
+CAPTION_ES  = Almacenamiento y Registro
+Icon        = icon32.png

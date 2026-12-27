@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = SQL Data Logger
+CAPTION_EN   = SQL Data Logger
+CAPTION_ES   = Registrador SQL
+CLASSCIRCUIT = SqlDataLoggerElement
+ICON         = bin/icon.png
