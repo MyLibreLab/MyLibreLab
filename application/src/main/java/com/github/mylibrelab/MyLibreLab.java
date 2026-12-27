@@ -15,9 +15,13 @@ import javax.swing.UIManager;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.analysis.DiagramAnalyzer;
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.lifecycle.AppLifecycleManager;
 import com.github.mylibrelab.model.DiagramConverter;
+import com.github.mylibrelab.model.DiagramDocument;
+import com.github.mylibrelab.model.DiagramJsonCodec;
+import com.github.mylibrelab.model.VLogicBinaryCodec;
 import com.github.mylibrelab.project.Project;
 import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ErrorType;
@@ -35,7 +39,7 @@ public class MyLibreLab {
 
     public static void main(final String[] args) {
         Locale.setDefault(Locale.ENGLISH);
-        if (handleCliConvert(args)) {
+        if (handleCliConvert(args) || handleCliAnalyze(args)) {
             return;
         }
         parseArguments(args);
@@ -159,6 +163,28 @@ public class MyLibreLab {
                 Logger.info("Converted {} -> {}", args[1], args[2]);
             } catch (IOException | InvalidPathException ex) {
                 Logger.error(ex, "Failed to convert {} -> {}", args[1], args[2]);
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleCliAnalyze(final String[] args) {
+        if (args.length >= 2 && "--analyze".equalsIgnoreCase(args[0])) {
+            try {
+                Path target = Path.of(args[1]);
+                DiagramDocument doc = target.toString().toLowerCase(Locale.ROOT).endsWith(".json")
+                        ? DiagramJsonCodec.read(target)
+                        : VLogicBinaryCodec.read(target);
+                DiagramAnalyzer.AnalysisReport report = DiagramAnalyzer.analyze(doc);
+                boolean json = args.length >= 3 && "--json".equalsIgnoreCase(args[2]);
+                Logger.info("\n{}", json ? report.toJson() : report.toTextSummary());
+                if (report.errorCount() > 0) {
+                    System.exit(1);
+                }
+            } catch (IOException | InvalidPathException ex) {
+                Logger.error(ex, "Failed to analyze {}", args[1]);
                 System.exit(1);
             }
             return true;

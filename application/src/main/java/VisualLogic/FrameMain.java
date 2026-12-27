@@ -115,6 +115,8 @@ import com.github.mylibrelab.ui.palette.ElementPaletteModule;
 import com.github.mylibrelab.ui.palette.PaletteCatalog;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
 import com.github.mylibrelab.ui.palette.QuickInsertPopup;
+import com.github.mylibrelab.ui.runtime.DiagramAnalyzerDialog;
+import com.github.mylibrelab.ui.runtime.ProfilerDialog;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import BasisStatus.StatusGummiBandX;
@@ -3034,6 +3036,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         javax.swing.JMenuItem jmiClearDebug = new javax.swing.JMenuItem("Clear All Breakpoints & Probes");
         jmiClearDebug.addActionListener(evt -> DebugMenuActions.clearAll(getActualBasis()));
         jmnuVM.add(jmiClearDebug);
+
+        javax.swing.JMenuItem jmiProfiler = new javax.swing.JMenuItem("Performance Profiler...");
+        jmiProfiler.addActionListener(evt -> new ProfilerDialog(this, this::getActualBasis).setVisible(true));
+        jmnuVM.add(jmiProfiler);
+
+        javax.swing.JMenuItem jmiAnalyze = new javax.swing.JMenuItem("Analyze Diagram...");
+        jmiAnalyze.addActionListener(evt -> DiagramAnalyzerDialog.showForBasis(this, getActualBasis()));
+        jmnuVM.add(jmiAnalyze);
         jmnuVM.addSeparator();
 
         jmiEigenschaten.setText(bundle.getString("Eigenschaften")); // NOI18N
