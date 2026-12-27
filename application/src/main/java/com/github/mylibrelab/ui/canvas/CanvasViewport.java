@@ -106,6 +106,10 @@ public final class CanvasViewport {
         return basisPanel;
     }
 
+    public JScrollPane getScrollPane() {
+        return scrollPane;
+    }
+
     public double getZoom() {
         return zoom;
     }
