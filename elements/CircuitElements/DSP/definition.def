@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = DSP & Signalanalyse
+CAPTION_EN  = DSP & Signal Analysis
+CAPTION_ES  = DSP y Analisis de Senales
+Icon        = icon32.png

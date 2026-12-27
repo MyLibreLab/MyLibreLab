@@ -29,6 +29,9 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Stroke;
 
+import com.github.mylibrelab.variables.VSError;
+import com.github.mylibrelab.variables.VSWaveform;
+
 import VisualLogic.variables.VS1DBoolean;
 import VisualLogic.variables.VS1DByte;
 import VisualLogic.variables.VS1DDouble;
@@ -111,6 +114,10 @@ public class VSDataType {
                 return new VSFlowInfo();
             case ExternalIF.C_OBJECT:
                 return new VSObjRef();
+            case ExternalIF.C_WAVEFORM:
+                return new VSWaveform();
+            case ExternalIF.C_ERROR:
+                return new VSError();
 
             default:
                 return null;
@@ -165,6 +172,10 @@ public class VSDataType {
                 return "VSFlowInfo";
             case ExternalIF.C_OBJECT:
                 return "VSObjReference";
+            case ExternalIF.C_WAVEFORM:
+                return "VSWaveform";
+            case ExternalIF.C_ERROR:
+                return "VSError";
 
             default:
                 return "";
@@ -219,6 +230,10 @@ public class VSDataType {
                 return "VSFlowInfo()";
             case ExternalIF.C_OBJECT:
                 return "VSObjRef()";
+            case ExternalIF.C_WAVEFORM:
+                return "VSWaveform()";
+            case ExternalIF.C_ERROR:
+                return "VSError()";
 
             default:
                 return "";
@@ -226,7 +241,7 @@ public class VSDataType {
     }
 
     public static String[] getDataTypeList() {
-        String[] list = new String[23];
+        String[] list = new String[25];
 
         list[0] = "C_VARIANT";
         list[1] = "C_GROUP";
@@ -251,6 +266,8 @@ public class VSDataType {
         list[20] = "C_FONT";
         list[21] = "C_FLOWINFO";
         list[22] = "C_OBJECT";
+        list[23] = "C_WAVEFORM";
+        list[24] = "C_ERROR";
 
         return list;
     }
@@ -304,6 +321,10 @@ public class VSDataType {
                 return "Flow";
             case ExternalIF.C_OBJECT:
                 return "Obj.Ref";
+            case ExternalIF.C_WAVEFORM:
+                return "wfm";
+            case ExternalIF.C_ERROR:
+                return "err";
 
             default:
                 return "var";
@@ -355,6 +376,10 @@ public class VSDataType {
             return ExternalIF.C_OBJECT;
         else if (obj instanceof VSFlowInfo)
             return ExternalIF.C_FLOWINFO;
+        else if (obj instanceof VSWaveform)
+            return ExternalIF.C_WAVEFORM;
+        else if (obj instanceof VSError)
+            return ExternalIF.C_ERROR;
         else
             return -1;
     }
@@ -372,6 +397,8 @@ public class VSDataType {
     private static final Color FONT = new Color(128, 128, 128);
     private static final Color FLOW_INFO = new Color(20, 160, 20);
     private static final Color OBJECT = new Color(0, 158, 120);
+    private static final Color WAVEFORM = new Color(166, 86, 40);
+    private static final Color ERROR = new Color(180, 140, 20);
 
     public static void setColorStrokeFromDataType(java.awt.Graphics2D g, int dataType) {
         g.setColor(getCoorFromDataType(dataType));
@@ -381,6 +408,8 @@ public class VSDataType {
     private static Stroke getStroke(int dataType) {
         switch (dataType) {
             case ExternalIF.C_GROUP:
+            case ExternalIF.C_WAVEFORM:
+            case ExternalIF.C_ERROR:
                 return dashedGrp;
             case ExternalIF.C_ARRAY1D_BOOLEAN:
             case ExternalIF.C_ARRAY1D_INTEGER:
@@ -437,6 +466,10 @@ public class VSDataType {
                 return FLOW_INFO;
             case ExternalIF.C_OBJECT:
                 return OBJECT;
+            case ExternalIF.C_WAVEFORM:
+                return WAVEFORM;
+            case ExternalIF.C_ERROR:
+                return ERROR;
             default:
                 return Color.BLACK;
         }
