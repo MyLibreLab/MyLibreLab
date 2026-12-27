@@ -105,6 +105,7 @@ import com.github.mylibrelab.ui.canvas.CanvasViewport;
 import com.github.mylibrelab.ui.canvas.DiagramAligner;
 import com.github.mylibrelab.ui.icons.AllIcons;
 import com.github.mylibrelab.ui.icons.Icons;
+import com.github.mylibrelab.ui.instrument.InstrumentExplorerDialog;
 import com.github.mylibrelab.ui.main.DataTypeLegend;
 import com.github.mylibrelab.ui.main.MainToolBar;
 import com.github.mylibrelab.ui.main.MainWindowPanel;
@@ -2283,6 +2284,12 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 new CommandPaletteDialog.CommandEntry("Window", "Navigation Minimap", "Ctrl+Shift+N",
                         this::openNavigationMinimap),
                 new CommandPaletteDialog.CommandEntry("Window", "Context Help", "Ctrl+H", this::openContextHelp),
+                new CommandPaletteDialog.CommandEntry("Window", "Instrument Explorer", "",
+                        () -> new InstrumentExplorerDialog(this).setVisible(true)),
+                new CommandPaletteDialog.CommandEntry("VM", "Performance Profiler", "",
+                        () -> new ProfilerDialog(this, this::getActualBasis).setVisible(true)),
+                new CommandPaletteDialog.CommandEntry("VM", "Analyze Diagram", "",
+                        () -> DiagramAnalyzerDialog.showForBasis(this, getActualBasis())),
                 new CommandPaletteDialog.CommandEntry("Window", "Datatype Legend", "",
                         () -> DataTypeLegend.show(this)));
         new CommandPaletteDialog(this, cmds).setVisible(true);
@@ -3251,6 +3258,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         javax.swing.JMenuItem jmiContextHelp = new javax.swing.JMenuItem("Context Help (Ctrl+H)");
         jmiContextHelp.addActionListener(evt -> openContextHelp());
         jmnuWindow.add(jmiContextHelp);
+
+        javax.swing.JMenuItem jmiInstrumentExplorer = new javax.swing.JMenuItem("Instrument Explorer...");
+        jmiInstrumentExplorer.addActionListener(evt -> new InstrumentExplorerDialog(this).setVisible(true));
+        jmnuWindow.add(jmiInstrumentExplorer);
         jmnuWindow.addSeparator();
 
         jmniCloseAllVms.setText(bundle.getString("Close All VMs")); // NOI18N
