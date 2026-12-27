@@ -24,13 +24,16 @@ import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
+import java.awt.Insets;
 import java.awt.RenderingHints;
 import java.util.function.UnaryOperator;
 
 import javax.swing.BorderFactory;
 import javax.swing.Icon;
+import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
 import javax.swing.JProgressBar;
@@ -69,6 +72,17 @@ public class StatusBar extends JPanel {
         }
     }
 
+    /** Callbacks invoked when the user clicks the zoom buttons in the status bar. */
+    public interface ZoomHandler {
+        void zoomOut();
+
+        void resetZoom();
+
+        void zoomIn();
+
+        void fitToWindow();
+    }
+
     private final JLabel stateLabel = new JLabel() {
         @Override
         public Dimension getPreferredSize() {
@@ -77,6 +91,12 @@ public class StatusBar extends JPanel {
     };
     private final JLabel hint = new JLabel();
     private final JProgressBar progress = new JProgressBar();
+    private final JPanel zoomPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 4, 0));
+    private final JButton zoomOutButton = compactButton("-", "Zoom out (Ctrl+-)");
+    private final JButton zoomResetButton = compactButton("100%", "Reset zoom to 100% (Ctrl+0)");
+    private final JButton zoomInButton = compactButton("+", "Zoom in (Ctrl++)");
+    private final JButton zoomFitButton = compactButton("Fit", "Fit diagram to window (Ctrl+1)");
+    private ZoomHandler zoomHandler;
     private State state = State.NO_VM;
     private String hintText = "";
     private String task = "";
@@ -91,10 +111,67 @@ public class StatusBar extends JPanel {
         progress.setIndeterminate(true);
         progress.setPreferredSize(new Dimension(PROGRESS_WIDTH, progress.getPreferredSize().height));
         progress.setVisible(false);
+
+        zoomPanel.setOpaque(false);
+        zoomOutButton.addActionListener(e -> {
+            if (zoomHandler != null) {
+                zoomHandler.zoomOut();
+            }
+        });
+        zoomResetButton.addActionListener(e -> {
+            if (zoomHandler != null) {
+                zoomHandler.resetZoom();
+            }
+        });
+        zoomInButton.addActionListener(e -> {
+            if (zoomHandler != null) {
+                zoomHandler.zoomIn();
+            }
+        });
+        zoomFitButton.addActionListener(e -> {
+            if (zoomHandler != null) {
+                zoomHandler.fitToWindow();
+            }
+        });
+        zoomPanel.add(zoomOutButton);
+        zoomPanel.add(zoomResetButton);
+        zoomPanel.add(zoomInButton);
+        zoomPanel.add(zoomFitButton);
+        zoomPanel.setVisible(false);
+
+        JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, GAP, 0));
+        right.setOpaque(false);
+        right.add(progress);
+        right.add(zoomPanel);
+
         add(stateLabel, BorderLayout.WEST);
         add(hint, BorderLayout.CENTER);
-        add(progress, BorderLayout.EAST);
+        add(right, BorderLayout.EAST);
         update();
+    }
+
+    private static JButton compactButton(final String text, final String tooltip) {
+        JButton button = new JButton(text);
+        button.setToolTipText(tooltip);
+        button.setFocusable(false);
+        button.setMargin(new Insets(1, 6, 1, 6));
+        return button;
+    }
+
+    public void setZoomHandler(final ZoomHandler handler) {
+        this.zoomHandler = handler;
+    }
+
+    public void setZoomControlsVisible(final boolean visible) {
+        zoomPanel.setVisible(visible);
+    }
+
+    public void setZoomPercent(final int percent) {
+        zoomResetButton.setText(percent + "%");
+    }
+
+    public String getZoomText() {
+        return zoomResetButton.getText();
     }
 
     // The super constructor calls this method before the fields are set.
