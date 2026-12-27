@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Lineares Gleichungssystem (Ax=b)
+CAPTION_EN   = Linear System Solver (Ax=b)
+CAPTION_ES   = Solucionador Lineal (Ax=b)
+CLASSCIRCUIT = MatrixSolveElement
+ICON         = bin/icon.png

@@ -3,6 +3,7 @@ Boolean
 BitOperations
 Numerik
 DSP
+ControlMath
 String
 DateTime
 Analoge Elemente

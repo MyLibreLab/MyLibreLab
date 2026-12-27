@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = PID Auto-Tuner
+CAPTION_EN   = PID Auto-Tuner (Ziegler-Nichols)
+CAPTION_ES   = Autoajuste PID
+CLASSCIRCUIT = PidAutoTunerElement
+ICON         = bin/icon.png

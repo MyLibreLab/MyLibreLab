@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = Regelung & Mathematik
+CAPTION_EN  = Control & Math
+CAPTION_ES  = Control y Matematicas
+ICON        = icon32.png
