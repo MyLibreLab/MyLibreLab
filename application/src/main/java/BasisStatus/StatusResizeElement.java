@@ -24,6 +24,8 @@ import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
+import com.github.mylibrelab.undo.DiagramLayoutCommand;
+
 import VisualLogic.Element;
 import VisualLogic.SelectionPane;
 import VisualLogic.VMObject;
@@ -34,6 +36,7 @@ import VisualLogic.VMObject;
 public class StatusResizeElement implements StatusBasisIF {
     private final VMObject vmobject;
     private final Element element;
+    private final DiagramLayoutCommand.Snapshot beforeResize;
     private boolean firstTime = true;
     private final int rect; // gibt eines der Rand Rectecke an um die Groesse zu aendern!
     Point oldP;
@@ -53,6 +56,7 @@ public class StatusResizeElement implements StatusBasisIF {
         this.rect = rect;
         this.vmobject = vmobject;
         this.element = element;
+        this.beforeResize = DiagramLayoutCommand.capture(vmobject);
         firstTime = true;
 
         oldP = element.getLocation();
@@ -172,7 +176,8 @@ public class StatusResizeElement implements StatusBasisIF {
         vmobject.setModusIdle();
         element.processPropertyEditor();
         element.updateUI();
-        vmobject.owner.saveForUndoRedo();
+        DiagramLayoutCommand.diff(vmobject, beforeResize, "Resize element")
+                .ifPresent(vmobject.owner::recordUndoCommand);
     }
 
     public void elementPinMousePressed(MouseEvent e, int elementID, int pin) {}

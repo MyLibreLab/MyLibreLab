@@ -37,6 +37,7 @@ import javax.swing.event.PopupMenuListener;
 
 import com.github.mylibrelab.ui.canvas.PinConnection;
 import com.github.mylibrelab.ui.help.ElementHelp;
+import com.github.mylibrelab.undo.DiagramLayoutCommand;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import VisualLogic.DFProperties;
@@ -244,6 +245,7 @@ public class StatusIdle implements StatusBasisIF {
 
             public void actionPerformed(java.awt.event.ActionEvent evt) {
                 if (aktuellesElement.classRef != null) {
+                    DiagramLayoutCommand.Snapshot before = DiagramLayoutCommand.capture(getBasis());
                     for (int i = 0; i < getBasis().getElementCount(); i++) {
                         Element element = getBasis().getElement(i);
                         if (element.isSelected()) {
@@ -251,6 +253,8 @@ public class StatusIdle implements StatusBasisIF {
                         }
                     }
                     getBasis().reorderWireFrames();
+                    DiagramLayoutCommand.diff(getBasis(), before, "Align to grid")
+                            .ifPresent(getBasis().owner::recordUndoCommand);
                 }
             }
         });
@@ -378,6 +382,7 @@ public class StatusIdle implements StatusBasisIF {
     }
 
     public void vergroesereAllSelectedElements(int x, int y) {
+        DiagramLayoutCommand.Snapshot before = DiagramLayoutCommand.capture(getBasis());
         for (int i = 0; i < getBasis().getElementCount(); i++) {
             Element element = getBasis().getElement(i);
             if (element.isSelected()) {
@@ -386,6 +391,8 @@ public class StatusIdle implements StatusBasisIF {
                 element.setSize(xx + x, yy + y);
             }
         }
+        DiagramLayoutCommand.diff(getBasis(), before, "Resize elements")
+                .ifPresent(getBasis().owner::recordUndoCommand);
         /*
          * if (vmObject==vmObject.owner.getCircuitBasis()) { // Move All Selected Draehte Draht draht; for
          * (int i=0;i<vmObject.getDrahtCount();i++) { draht = vmObject.getDraht(i); for (int
@@ -395,6 +402,7 @@ public class StatusIdle implements StatusBasisIF {
     }
 
     public void verschiebeAllSelectedElements(int x, int y) {
+        DiagramLayoutCommand.Snapshot before = DiagramLayoutCommand.capture(getBasis());
         for (int i = 0; i < getBasis().getElementCount(); i++) {
             Element element = getBasis().getElement(i);
             if (element.isSelected()) {
@@ -421,6 +429,8 @@ public class StatusIdle implements StatusBasisIF {
             }
         }
         vmObject.reorderWireFrames();
+        DiagramLayoutCommand.diff(getBasis(), before, "Nudge elements")
+                .ifPresent(getBasis().owner::recordUndoCommand);
     }
 
     private boolean isShiftPressed = false;

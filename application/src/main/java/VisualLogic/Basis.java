@@ -36,6 +36,9 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
@@ -60,6 +63,8 @@ import javax.swing.SwingUtilities;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.ui.UIUtil;
+import com.github.mylibrelab.undo.EditCommand;
+import com.github.mylibrelab.undo.UndoHistory;
 
 import MyParser.OpenVariable;
 import MyParser.Parser;
@@ -674,7 +679,7 @@ public class Basis implements ElementIF, VSBasisIF {
 
     public PropertyEditor propertyEditor = null;
     public boolean isFileLoaded = false;
-    public List<String> undoHistory = new ArrayList<>();
+    private final UndoHistory undoHistory = new UndoHistory(this::loadUndoSnapshot);
     private String elementPath = "";
 
     public String getElementPath() {
@@ -839,7 +844,6 @@ public class Basis implements ElementIF, VSBasisIF {
 
         frontBasis = new VMObject(this, elementPath);
         // frontBasis.setRasterOn(true);
-        undoPointer = 0;
 
         frontBasis.setPreferredSize(new Dimension(500, 500));
 
@@ -1060,10 +1064,11 @@ public class Basis implements ElementIF, VSBasisIF {
     }
 
     public void deleteHistoryFiles() {
-        for (String filename : undoHistory) {
-            File file = new File(filename);
-            file.delete();
-        }
+        undoHistory.clear();
+    }
+
+    public UndoHistory getUndoHistory() {
+        return undoHistory;
     }
 
     public void close() {
@@ -1505,61 +1510,97 @@ public class Basis implements ElementIF, VSBasisIF {
         // getFrontBasis().setSize(getFrontBasis().getWidth(),getFrontBasis().getHeight());
     }
 
-    private int undoPointer = 0;
-
     public int getUndoPointer() {
-        return undoPointer;
+        return undoHistory.getPointer();
     }
 
     public int getUndoHistorySize() {
         return undoHistory.size();
     }
 
+    public boolean canUndo() {
+        return undoHistory.canUndo();
+    }
+
+    public boolean canRedo() {
+        return undoHistory.canRedo();
+    }
+
+    /**
+     * Captures the initial baseline for a newly opened or created VM. When the VM was just loaded
+     * from disk, copies the existing file bytes directly instead of re-serializing every element on
+     * the EDT.
+     */
+    public void initializeUndoHistory() {
+        if (!canSaveForUndo) {
+            return;
+        }
+        try {
+            Path tmp = createUndoTempFile();
+            Path source = (isFileLoaded && fileName != null && !fileName.isEmpty()) ? Path.of(fileName) : null;
+            if (source != null && Files.isRegularFile(source)) {
+                Files.copy(source, tmp, StandardCopyOption.REPLACE_EXISTING);
+            } else {
+                saveFile(tmp.toString(), false);
+            }
+            undoHistory.resetToSnapshot(tmp);
+        } catch (IOException e) {
+            Logger.error(e, "Error creating baseline temp file for Undo/Redo");
+            Tools.showMessage("Error creating Temp File for Undo/Redo function!");
+        }
+    }
+
+    /**
+     * Records an incremental in-memory edit (move, resize, nudge) without serializing the VM to
+     * disk.
+     */
+    public void recordUndoCommand(final EditCommand command) {
+        if (!canSaveForUndo || command == null) {
+            return;
+        }
+        if (undoHistory.size() == 0) {
+            initializeUndoHistory();
+        }
+        undoHistory.recordCommand(command);
+        setChanged(true);
+    }
+
     public void saveForUndoRedo() {
         if (canSaveForUndo) {
-            if (undoHistory.size() > undoPointer) {
-                while (undoHistory.size() > undoPointer) {
-                    undoHistory.remove(undoHistory.size() - 1);
-                }
-            }
-
-            // String
-            // filename=getFrameMain().getUserURL().getFile()+"/Temp_Undo_"+id+"_"+undoHistory.size()+".tmp";
             try {
-                File tmp = File.createTempFile("Undo", ".vslogicTemp", null);
-                String filename = tmp.getAbsolutePath();
-                saveFile(filename, false);
+                Path tmp = createUndoTempFile();
+                saveFile(tmp.toString(), false);
                 setChanged(true);
-                undoHistory.add(filename);
-                undoPointer++;
+                undoHistory.recordSnapshot(tmp);
             } catch (IOException e) {
+                Logger.error(e, "Error creating temp file for Undo/Redo");
                 Tools.showMessage("Error creating Temp File for Undo/Redo function!");
             }
         }
     }
 
     public void undo() {
-        if (undoPointer > 1) {
-            undoPointer--;
-
-            String filename = undoHistory.get(undoPointer - 1);
-            clear();
-
-            loadFile(filename, false);
-            getCircuitBasis().ProcessPinDataType();
+        if (undoHistory.undo()) {
             setChanged(true);
         }
     }
 
     public void redo() {
-        if (undoPointer < undoHistory.size()) {
-            undoPointer++;
-            String filename = undoHistory.get(undoPointer - 1);
-            clear();
-            loadFile(filename, false);
-            getCircuitBasis().ProcessPinDataType();
+        if (undoHistory.redo()) {
             setChanged(true);
         }
+    }
+
+    private Path createUndoTempFile() throws IOException {
+        Path tmp = Files.createTempFile("Undo", ".vslogicTemp");
+        tmp.toFile().deleteOnExit();
+        return tmp;
+    }
+
+    private void loadUndoSnapshot(final Path snapshotFile) {
+        clear();
+        loadFile(snapshotFile.toString(), false);
+        getCircuitBasis().ProcessPinDataType();
     }
 
     /*
