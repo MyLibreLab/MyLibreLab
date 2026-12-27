@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Case Structure (Boolean / Error Selector)
+CAPTION_EN   = Case Structure (Boolean / Error Selector)
+CAPTION_ES   = Estructura Case
+CLASSCIRCUIT = CaseStructure
+ICON         = bin/icon.png

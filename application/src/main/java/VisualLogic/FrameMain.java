@@ -117,6 +117,8 @@ import com.github.mylibrelab.ui.palette.PaletteCatalog;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
 import com.github.mylibrelab.ui.palette.QuickInsertPopup;
 import com.github.mylibrelab.ui.runtime.DiagramAnalyzerDialog;
+import com.github.mylibrelab.ui.runtime.DiagramDiffDialog;
+import com.github.mylibrelab.ui.runtime.LiveProbeWatchDialog;
 import com.github.mylibrelab.ui.runtime.ProfilerDialog;
 import com.github.mylibrelab.ui.ux.CanvasMinimapDialog;
 import com.github.mylibrelab.ui.ux.CommandPaletteDialog;
@@ -2278,6 +2280,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         () -> new ProfilerDialog(this, this::getActualBasis).setVisible(true)),
                 new CommandPaletteDialog.CommandEntry("VM", "Analyze Diagram", "",
                         () -> DiagramAnalyzerDialog.showForBasis(this, getActualBasis())),
+                new CommandPaletteDialog.CommandEntry("VM", "Compare Diagrams (Diff)...", "",
+                        () -> new DiagramDiffDialog(this, getActiveVmPath()).setVisible(true)),
+                new CommandPaletteDialog.CommandEntry("Debug", "Live Wire Probe Watch", "",
+                        () -> new LiveProbeWatchDialog(this, this::getActualBasis).setVisible(true)),
                 new CommandPaletteDialog.CommandEntry("Window", "Datatype Legend", "",
                         () -> DataTypeLegend.show(this)));
         new CommandPaletteDialog(this, cmds).setVisible(true);
@@ -2288,6 +2294,11 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             CanvasViewport vp = getActiveViewport();
             return vp == null ? null : vp.getScrollPane();
         }).setVisible(true);
+    }
+
+    private String getActiveVmPath() {
+        Basis basis = getActualBasis();
+        return (basis != null && basis.fileName != null) ? basis.fileName : "";
     }
 
     private String getActiveProjectDir() {
@@ -3107,6 +3118,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         javax.swing.JMenuItem jmiAnalyze = new javax.swing.JMenuItem("Analyze Diagram...");
         jmiAnalyze.addActionListener(evt -> DiagramAnalyzerDialog.showForBasis(this, getActualBasis()));
         jmnuVM.add(jmiAnalyze);
+
+        javax.swing.JMenuItem jmiDiff = new javax.swing.JMenuItem("Compare Diagrams (Diff)...");
+        jmiDiff.addActionListener(evt -> new DiagramDiffDialog(this, getActiveVmPath()).setVisible(true));
+        jmnuVM.add(jmiDiff);
+
+        javax.swing.JMenuItem jmiProbeWatch = new javax.swing.JMenuItem("Live Wire Probe Watch...");
+        jmiProbeWatch.addActionListener(evt -> new LiveProbeWatchDialog(this, this::getActualBasis).setVisible(true));
+        jmnuVM.add(jmiProbeWatch);
         jmnuVM.addSeparator();
 
         jmiEigenschaten.setText(bundle.getString("Eigenschaften")); // NOI18N

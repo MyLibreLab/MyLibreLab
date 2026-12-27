@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = Structures (Loops & Cases)
+CAPTION_EN  = Structures (Loops & Cases)
+CAPTION_ES  = Estructuras (Bucles y Casos)
+Icon        = icon32.png
