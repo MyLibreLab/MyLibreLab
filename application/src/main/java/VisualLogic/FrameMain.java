@@ -97,6 +97,8 @@ import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ProjectLinks;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.UIUtil;
+import com.github.mylibrelab.ui.canvas.CanvasViewport;
+import com.github.mylibrelab.ui.canvas.DiagramAligner;
 import com.github.mylibrelab.ui.icons.AllIcons;
 import com.github.mylibrelab.ui.icons.Icons;
 import com.github.mylibrelab.ui.main.DataTypeLegend;
@@ -1747,6 +1749,43 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         mainPanel = new MainWindowPanel(elementPalette.getComponent(), projectPalette1, startPage.getComponent(),
                 jPaneVMPanels,
                 jPanelPropertyEditor, panelDoc);
+        mainPanel.getStatusBar().setZoomHandler(new StatusBar.ZoomHandler() {
+            @Override
+            public void zoomOut() {
+                CanvasViewport vp = getActiveViewport();
+                if (vp != null) {
+                    vp.zoomOut();
+                    updateStatusBar(getActualBasis());
+                }
+            }
+
+            @Override
+            public void resetZoom() {
+                CanvasViewport vp = getActiveViewport();
+                if (vp != null) {
+                    vp.resetZoom();
+                    updateStatusBar(getActualBasis());
+                }
+            }
+
+            @Override
+            public void zoomIn() {
+                CanvasViewport vp = getActiveViewport();
+                if (vp != null) {
+                    vp.zoomIn();
+                    updateStatusBar(getActualBasis());
+                }
+            }
+
+            @Override
+            public void fitToWindow() {
+                CanvasViewport vp = getActiveViewport();
+                if (vp != null) {
+                    vp.fitToWindow();
+                    updateStatusBar(getActualBasis());
+                }
+            }
+        });
         mainPanel.setLeftWidth(settings.getLeftWidth());
         mainPanel.setInspectorWidth(settings.getInspectorWidth());
         getContentPane().add(mainPanel, BorderLayout.CENTER);
@@ -2033,6 +2072,19 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         }
         mainPanel.getStatusBar().setState(state);
         mainPanel.getStatusBar().setHint(hint);
+        CanvasViewport vp = getActiveViewport();
+        mainPanel.getStatusBar().setZoomControlsVisible(vp != null);
+        if (vp != null) {
+            mainPanel.getStatusBar().setZoomPercent(vp.getZoomPercent());
+        }
+    }
+
+    private CanvasViewport getActiveViewport() {
+        Basis basis = getActualBasis();
+        if (basis != null && basis.ownerVMPanel != null) {
+            return basis.ownerVMPanel.getActiveViewport();
+        }
+        return null;
     }
 
     private boolean comboIsEditing = false;
@@ -2172,6 +2224,44 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "quickInsert",
                 javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, java.awt.event.InputEvent.CTRL_DOWN_MASK),
                 e -> quickInsert());
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomIn",
+                UIUtil.menuShortcut(KeyEvent.VK_EQUALS), e -> zoomActiveViewport(1));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomInNumpad",
+                UIUtil.menuShortcut(KeyEvent.VK_ADD), e -> zoomActiveViewport(1));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomOut",
+                UIUtil.menuShortcut(KeyEvent.VK_MINUS), e -> zoomActiveViewport(-1));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomOutNumpad",
+                UIUtil.menuShortcut(KeyEvent.VK_SUBTRACT), e -> zoomActiveViewport(-1));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomReset",
+                UIUtil.menuShortcut(KeyEvent.VK_0), e -> zoomActiveViewport(0));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "zoomFit",
+                UIUtil.menuShortcut(KeyEvent.VK_1), e -> zoomActiveViewport(2));
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "cleanUpWires",
+                UIUtil.menuShortcut(KeyEvent.VK_U, shift), e -> cleanUpActiveWires());
+    }
+
+    private void zoomActiveViewport(final int mode) {
+        CanvasViewport vp = getActiveViewport();
+        if (vp == null) {
+            return;
+        }
+        if (mode > 1) {
+            vp.fitToWindow();
+        } else if (mode > 0) {
+            vp.zoomIn();
+        } else if (mode < 0) {
+            vp.zoomOut();
+        } else {
+            vp.resetZoom();
+        }
+        updateStatusBar(getActualBasis());
+    }
+
+    private void cleanUpActiveWires() {
+        VMObject vm = getVMObject();
+        if (vm != null) {
+            DiagramAligner.cleanUpWires(vm);
+        }
     }
 
     /**
@@ -2813,6 +2903,47 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
         jmnuEdit.add(jmiSelectAny);
+        jmnuEdit.addSeparator();
+
+        JMenu alignMenu = new JMenu("Align & Distribute");
+        javax.swing.JMenuItem miAlignLeft = new javax.swing.JMenuItem("Align Left");
+        miAlignLeft.addActionListener(e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.LEFT));
+        javax.swing.JMenuItem miAlignCenterX = new javax.swing.JMenuItem("Align Horizontal Center");
+        miAlignCenterX.addActionListener(
+                e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.CENTER_X));
+        javax.swing.JMenuItem miAlignRight = new javax.swing.JMenuItem("Align Right");
+        miAlignRight
+                .addActionListener(e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.RIGHT));
+        javax.swing.JMenuItem miAlignTop = new javax.swing.JMenuItem("Align Top");
+        miAlignTop.addActionListener(e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.TOP));
+        javax.swing.JMenuItem miAlignCenterY = new javax.swing.JMenuItem("Align Vertical Center");
+        miAlignCenterY.addActionListener(
+                e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.CENTER_Y));
+        javax.swing.JMenuItem miAlignBottom = new javax.swing.JMenuItem("Align Bottom");
+        miAlignBottom.addActionListener(
+                e -> DiagramAligner.alignSelected(getVMObject(), DiagramAligner.Alignment.BOTTOM));
+        javax.swing.JMenuItem miDistH = new javax.swing.JMenuItem("Distribute Horizontally");
+        miDistH.addActionListener(
+                e -> DiagramAligner.distributeSelected(getVMObject(), DiagramAligner.Distribution.HORIZONTAL));
+        javax.swing.JMenuItem miDistV = new javax.swing.JMenuItem("Distribute Vertically");
+        miDistV.addActionListener(
+                e -> DiagramAligner.distributeSelected(getVMObject(), DiagramAligner.Distribution.VERTICAL));
+        alignMenu.add(miAlignLeft);
+        alignMenu.add(miAlignCenterX);
+        alignMenu.add(miAlignRight);
+        alignMenu.addSeparator();
+        alignMenu.add(miAlignTop);
+        alignMenu.add(miAlignCenterY);
+        alignMenu.add(miAlignBottom);
+        alignMenu.addSeparator();
+        alignMenu.add(miDistH);
+        alignMenu.add(miDistV);
+        jmnuEdit.add(alignMenu);
+
+        javax.swing.JMenuItem miCleanWires = new javax.swing.JMenuItem("Clean Up Wires");
+        miCleanWires.setAccelerator(UIUtil.menuShortcut(KeyEvent.VK_U, java.awt.event.InputEvent.SHIFT_DOWN_MASK));
+        miCleanWires.addActionListener(e -> cleanUpActiveWires());
+        jmnuEdit.add(miCleanWires);
 
         jMenuBar_MainMenuBar.add(jmnuEdit);
 

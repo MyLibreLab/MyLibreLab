@@ -37,6 +37,7 @@ import javax.swing.JPanel;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.exception.StoreImageException;
+import com.github.mylibrelab.ui.canvas.CanvasViewport;
 
 /**
  * @author Carmelo
@@ -52,6 +53,8 @@ public class VMEditorPanel extends javax.swing.JPanel implements ElementPaletteI
 
     public JPanel panelCircuit = null;
     public JPanel panelFront = null;
+    private CanvasViewport circuitViewport;
+    private CanvasViewport frontViewport;
 
     public javax.swing.Timer timer;
     private String elementPath = "";
@@ -69,6 +72,11 @@ public class VMEditorPanel extends javax.swing.JPanel implements ElementPaletteI
 
     public Basis getBasis() {
         return basis;
+    }
+
+    /** Returns the zoom/pan viewport for the currently active Circuit or Front panel tab. */
+    public CanvasViewport getActiveViewport() {
+        return jTabbedPane1.getSelectedIndex() == 1 ? frontViewport : circuitViewport;
     }
 
     public boolean panelMode = false;
@@ -180,17 +188,14 @@ public class VMEditorPanel extends javax.swing.JPanel implements ElementPaletteI
 
         // jSplitPane2.setDividerLocation(0);
 
-        panelCircuit = new BasisPanel(basis.getCircuitBasis());
+        BasisPanel circuitBasisPanel = new BasisPanel(basis.getCircuitBasis());
+        panelCircuit = circuitBasisPanel;
         panelCircuit.setVisible(!basis.vmProtected);
+        circuitViewport = new CanvasViewport(circuitBasisPanel, jScrollPaneCircuitPanel);
 
-        jScrollPaneCircuitPanel.add(panelCircuit);
-        jScrollPaneCircuitPanel.setViewportView(panelCircuit);
-
-        panelFront = new BasisPanel(basis.getFrontBasis());
-
-        jScrollPaneFrontPanel.add(panelFront);
-        jScrollPaneFrontPanel.setViewportView(panelFront);
-        // basis.getFrontBasis().panel=panelFront;
+        BasisPanel frontBasisPanel = new BasisPanel(basis.getFrontBasis());
+        panelFront = frontBasisPanel;
+        frontViewport = new CanvasViewport(frontBasisPanel, jScrollPaneFrontPanel);
 
         setVMObject(basis.getCircuitBasis());
 
