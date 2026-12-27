@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Python-Knoten
+CAPTION_EN   = Python Node
+CAPTION_ES   = Nodo Python
+CLASSCIRCUIT = PythonNodeElement
+ICON         = bin/icon.png
