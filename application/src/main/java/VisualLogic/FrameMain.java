@@ -53,6 +53,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
 import javax.swing.Box;
@@ -1119,7 +1120,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
          */
         jPaneVMPanels.setTabComponentAt(jPaneVMPanels.getTabCount() - 1, tab);
 
-        basis.saveForUndoRedo();
+        basis.initializeUndoHistory();
         basis.setChanged(false);
     }
 
@@ -1159,13 +1160,12 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         panel.basis.frameCircuit = null;
         jPaneVMPanels.remove(panel);
         desktop.remove(panel.basis);
+        panel.basis.deleteHistoryFiles();
         panel.basis.close();
         panel.basis.onDispose(); // v3.12.0
         panel.basis = null;
 
         panel = null;
-
-        Runtime.getRuntime().gc();
         return true;
     }
 
@@ -1247,25 +1247,21 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         setTitle(Version.strApplicationTitle + " " + ver.trim());
 
-        // Loesche alle tmp Dateien implements User Verzeichniss //Borrar los archivos
-        // temporales
-        // File verzeichniss = new File(getUserDirectory() + File.separator);
+        // Clean up leftover temporary files in the user directory off the EDT.
         File verzeichniss = new File(getUserDirectory() + File.separator);
-
-        if (verzeichniss.exists()) {
-            File[] files = verzeichniss.listFiles();
-
-            for (File file : files) {
-                String filename = file.getName();
-
-                if (filename.endsWith(".tmp")) {
-                    file.delete();
-                }
-                if (filename.endsWith(".vlogic")) {
-                    file.delete();
+        CompletableFuture.runAsync(() -> {
+            if (verzeichniss.exists()) {
+                File[] files = verzeichniss.listFiles();
+                if (files != null) {
+                    for (File file : files) {
+                        String filename = file.getName();
+                        if (filename.endsWith(".tmp") || filename.endsWith(".vlogic")) {
+                            file.delete();
+                        }
+                    }
                 }
             }
-        }
+        });
 
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
 
@@ -1472,62 +1468,77 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         return files;
     }
 
+    private static final class DocCategory {
+        final String caption;
+        final List<File> pdfs;
+
+        DocCategory(final String caption, final List<File> pdfs) {
+            this.caption = caption;
+            this.pdfs = pdfs;
+        }
+    }
+
     private void initDocs() {
-
         jmnuDocs.removeAll();
-        new File(elementPath + "/Documentations").mkdir();
+        String docsPath = elementPath + "/Documentations";
+        new SwingWorker<List<DocCategory>, Void>() {
+            @Override
+            protected List<DocCategory> doInBackground() {
+                List<DocCategory> categories = new ArrayList<>();
+                File directory = new File(docsPath);
+                directory.mkdir();
+                File[] fList = directory.listFiles();
+                if (fList != null) {
+                    for (File file : fList) {
+                        if (file.isDirectory()) {
+                            String caption = Tools.getInfoXMLCaption(file);
+                            List<String> files2 = listDirectory(file.getAbsolutePath());
+                            List<File> pdfs = new ArrayList<>();
+                            for (String file2 : files2) {
+                                if (file2.endsWith(".pdf")) {
+                                    pdfs.add(new File(file.getAbsolutePath() + File.separator + file2));
+                                }
+                            }
+                            categories.add(new DocCategory(caption, pdfs));
+                        }
+                    }
+                }
+                return categories;
+            }
 
-        // List all Documents in their DIrectories
-        File directory = new File(elementPath + "/Documentations");
-
-        List<String> files = new ArrayList<>();
-        // get all the files from a directory
-        File[] fList = directory.listFiles();
-        if (fList != null) {
-            for (File file : fList) {
-
-                if (file.isDirectory()) {
-
-                    JMenu menu = new JMenu();
-                    String caption = Tools.getInfoXMLCaption(file);
-                    menu.setText(caption);
-                    jmnuDocs.add(menu);
-
-                    Icons.install(menu, AllIcons.Legacy.HELP, 16); // NOI18N
-                    List<String> files2 = listDirectory(file.getAbsolutePath());
-
-                    for (String file2 : files2) {
-                        MyMenuItem item = new MyMenuItem();
-
-                        if (file2.endsWith(".pdf")) {
-                            item.setText(file2);
-
+            @Override
+            protected void done() {
+                try {
+                    for (DocCategory category : get()) {
+                        JMenu menu = new JMenu();
+                        menu.setText(category.caption);
+                        jmnuDocs.add(menu);
+                        Icons.install(menu, AllIcons.Legacy.HELP, 16); // NOI18N
+                        for (File pdf : category.pdfs) {
+                            MyMenuItem item = new MyMenuItem();
+                            item.setText(pdf.getName());
                             menu.add(item);
                             Icons.install(item, AllIcons.Legacy.HELP, 16); // NOI18N
-
-                            // item.path = file.getAbsolutePath() + "/" + file2;
-                            item.path = file.getAbsolutePath() + File.separator + file2;
-
-                            item.addActionListener(new java.awt.event.ActionListener() {
-                                @Override
-                                public void actionPerformed(java.awt.event.ActionEvent evt) {
-
-                                    try {
-                                        if (java.awt.Desktop.isDesktopSupported()) {
-                                            MyMenuItem item = (MyMenuItem) evt.getSource();
-                                            File myFile = new File(item.path);
-                                            java.awt.Desktop.getDesktop().open(myFile);
-                                        }
-                                    } catch (IOException ex) {
-                                        // no application registered for PDFs
+                            item.path = pdf.getAbsolutePath();
+                            item.addActionListener(evt -> {
+                                try {
+                                    if (java.awt.Desktop.isDesktopSupported()) {
+                                        MyMenuItem clicked = (MyMenuItem) evt.getSource();
+                                        java.awt.Desktop.getDesktop().open(new File(clicked.path));
                                     }
+                                } catch (IOException ex) {
+                                    // no application registered for PDFs
                                 }
                             });
                         }
                     }
+                } catch (InterruptedException ex) {
+                    Thread.currentThread().interrupt();
+                } catch (java.util.concurrent.ExecutionException ex) {
+                    Logger.error(ex);
                 }
             }
-        }
+        }.execute();
     }
 
     public FrameMain(String[] args) {
@@ -1694,13 +1705,12 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         settings.setVersion(Version.strApplicationVersion);
 
-        // Load Drivers from "Drivers" Directory"
+        // Load Drivers from "Drivers" Directory off the EDT so window startup stays responsive.
         Tools.driverManager = new DriverManager(this);
         NewSerialDriverManager.NewDriverManager(this); // v3.12.0
         Logger.info("elementPath={}", elementPath);
         Logger.info("driverPath={}", driverPath);
-        List<Path> drivers = Tools.listDrivers(driverPath);
-        drivers.stream().forEach(driver -> Tools.driverManager.registerDriver(driver));
+        Tools.driverManager.registerDriversAsync(driverPath);
         // End Loading Drivers.
 
         panelDoc.setSelectedLanguage(settings.getDocumentation_language());
@@ -1708,7 +1718,7 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         if (args.length >= 3 && args[2].equalsIgnoreCase("runtime=true")) {
 
         } else {
-            activate_DocFrame(null);
+            SwingUtilities.invokeLater(() -> activate_DocFrame(null));
         }
 
         // JLayeredPane mnu = getLayeredPane();
@@ -2205,7 +2215,9 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
 
         this.setLocation(settings.getMainFrameLocation());
 
-        errorWarnings = new FrameErrorWarnings();
+        if (errorWarnings == null) {
+            errorWarnings = new FrameErrorWarnings();
+        }
 
         org.tinylog.Logger.info("Locale=" + settings.getLanguage());
     }

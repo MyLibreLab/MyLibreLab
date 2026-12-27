@@ -25,6 +25,8 @@ import java.awt.Graphics;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
+import com.github.mylibrelab.undo.CanvasResizeCommand;
+
 import VisualLogic.VMObject;
 
 /**
@@ -34,6 +36,8 @@ public class StatusResizeBasis implements StatusBasisIF {
     private final VMObject vmObject;
     private final int startX;
     private final int startY;
+    private final int oldWidth;
+    private final int oldHeight;
     private int oldX, oldY;
     private final boolean first = true;
 
@@ -45,6 +49,8 @@ public class StatusResizeBasis implements StatusBasisIF {
         this.vmObject = vmObject;
         this.startX = startX;
         this.startY = startY;
+        this.oldWidth = vmObject.getWidth();
+        this.oldHeight = vmObject.getHeight();
     }
 
     public void processKeyEvent(KeyEvent ke) {}
@@ -71,7 +77,10 @@ public class StatusResizeBasis implements StatusBasisIF {
     public void mouseReleased(MouseEvent e) {
         vmObject.reorderWireFrames();
         vmObject.setModusIdle();
-        vmObject.owner.saveForUndoRedo();
+        if (vmObject.getWidth() != oldWidth || vmObject.getHeight() != oldHeight) {
+            vmObject.owner.recordUndoCommand(
+                    new CanvasResizeCommand(vmObject, oldWidth, oldHeight, vmObject.getWidth(), vmObject.getHeight()));
+        }
         vmObject.processPropertyEditor();
     }
 

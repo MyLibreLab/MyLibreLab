@@ -24,6 +24,8 @@ import java.awt.*;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
+import com.github.mylibrelab.undo.DiagramLayoutCommand;
+
 import VisualLogic.Draht;
 import VisualLogic.Element;
 import VisualLogic.JPin;
@@ -34,6 +36,7 @@ import VisualLogic.VMObject;
 public class StatusMoveElements implements StatusBasisIF {
     private final VMObject vmobject;
     private int oldX, oldY;
+    private DiagramLayoutCommand.Snapshot beforeMove;
     private final int x = 0;
     private final int y = 0;
 
@@ -222,6 +225,7 @@ public class StatusMoveElements implements StatusBasisIF {
 
             oldX = x;
             oldY = y;
+            beforeMove = DiagramLayoutCommand.capture(vmobject);
 
             for (int i = 0; i < vmobject.getElementCount(); i++) {
                 el = vmobject.getElement(i);
@@ -271,7 +275,8 @@ public class StatusMoveElements implements StatusBasisIF {
             }
         }
 
-        vmobject.owner.saveForUndoRedo();
+        DiagramLayoutCommand.diff(vmobject, beforeMove, "Move elements")
+                .ifPresent(vmobject.owner::recordUndoCommand);
         vmobject.setModusIdle();
     }
 

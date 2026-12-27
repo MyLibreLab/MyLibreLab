@@ -25,8 +25,10 @@ import java.net.MalformedURLException;
 import java.net.URL;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 import org.tinylog.Logger;
 
@@ -73,12 +75,41 @@ public class DriverManager {
     // Holds all registered drivers.
     private final ArrayList<MyOpenLabDriver> drivers = new ArrayList<MyOpenLabDriver>();
     private final FrameMain frameCircuit;
+    private volatile CompletableFuture<Void> loadingTask = CompletableFuture.completedFuture(null);
 
     public DriverManager(FrameMain frameCircuit) {
         this.frameCircuit = frameCircuit;
     }
 
-    private MyOpenLabDriver findDriver(String name) {
+    /**
+     * Discovers and registers hardware drivers from {@code driverPath} on a background daemon
+     * thread so window startup does not block the Swing EDT. Any call to {@link #openDriver} or
+     * {@link #closeDriver} waits transparently until background registration finishes.
+     */
+    public CompletableFuture<Void> registerDriversAsync(final String driverPath) {
+        CompletableFuture<Void> task = CompletableFuture.runAsync(() -> {
+            List<Path> found = Tools.listDrivers(driverPath);
+            for (Path driver : found) {
+                registerDriver(driver);
+            }
+        }, r -> {
+            Thread t = new Thread(r, "mylibrelab-driver-loader");
+            t.setDaemon(true);
+            t.start();
+        });
+        this.loadingTask = task;
+        return task;
+    }
+
+    /** Blocks until any asynchronous driver loading initiated at startup has completed. */
+    public void awaitDriversLoaded() {
+        CompletableFuture<Void> task = this.loadingTask;
+        if (task != null && !task.isDone()) {
+            task.join();
+        }
+    }
+
+    private synchronized MyOpenLabDriver findDriverLocked(String name) {
         String driverName = DRIVER_ALIASES.getOrDefault(name.toLowerCase(Locale.ROOT), name);
         MyOpenLabDriver d;
         for (int i = 0; i < drivers.size(); i++) {
@@ -90,11 +121,16 @@ public class DriverManager {
         return null;
     }
 
+    private MyOpenLabDriver findDriver(String name) {
+        awaitDriversLoaded();
+        return findDriverLocked(name);
+    }
+
     // -------------- Public ---------------------------------------------
     /*
      * If result = null : Driver not found or already Opened from another Component
      */
-    public MyOpenLabDriverIF openDriver(Element element, String driverName, ArrayList args) {
+    public synchronized MyOpenLabDriverIF openDriver(Element element, String driverName, ArrayList args) {
 
         MyOpenLabDriver driver = findDriver(driverName);
         if (driver == null || driver.driver == null) {
@@ -109,7 +145,7 @@ public class DriverManager {
         return null;
     }
 
-    public void closeDriver(Element element, String driverName) {
+    public synchronized void closeDriver(Element element, String driverName) {
         MyOpenLabDriver driver = findDriver(driverName);
         if (driver != null && driver.owner != null) {
             if (driver.owner == element) {
@@ -124,10 +160,10 @@ public class DriverManager {
      * already registred
      */
 
-    public boolean registerDriver(Path file) {
+    public synchronized boolean registerDriver(Path file) {
         String driverName = file.getFileName().toString();
 
-        MyOpenLabDriver d = findDriver(driverName);
+        MyOpenLabDriver d = findDriverLocked(driverName);
         if (d == null) {
             drivers.add(new MyOpenLabDriver(driverName, file.toString()));
             return true;
