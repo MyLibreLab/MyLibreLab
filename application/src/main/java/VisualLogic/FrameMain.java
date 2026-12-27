@@ -1397,67 +1397,49 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     private void copyUserdefElementsRecursive(String elPath, String actualPath) {
-        File elFile = new File(elPath);
-        File[] files = elFile.listFiles();
+        copyMissingUserdefElements(new File(elPath), new File(actualPath));
+    }
 
-        if (!(new File(actualPath).exists())) {
-            new File(actualPath).mkdirs();
+    /**
+     * Copies bundled user-defined element templates without overwriting any element directory the
+     * user already has on disk, avoiding destructive overwrites and blocking startup modals.
+     */
+    public static int copyMissingUserdefElements(final File sourceDir, final File targetDir) {
+        File[] files = sourceDir.listFiles();
+        if (!targetDir.exists()) {
+            targetDir.mkdirs();
         }
+        int copied = 0;
         if (files != null) {
             for (File file : files) {
-                // Always override old Elements!!!
-                // It doesn't matter if there exist or not!
                 if (file.isDirectory()) {
+                    File dest = new File(targetDir, file.getName());
+                    if (dest.exists()) {
+                        Logger.info("Preserving existing user-defined element directory: {}", dest.getAbsolutePath());
+                        continue;
+                    }
                     try {
-                        String name = file.getName();
-                        // Tools.copy(files[i], new File(actualPath + "\\" + name));
-                        Tools.copy(file, new File(actualPath + File.separator + name));
+                        Tools.copy(file, dest);
+                        copied++;
                     } catch (IOException ex) {
-                        // Logger.getLogger(FrameMain.class.getName()).log(Level.SEVERE, null, ex);
+                        Logger.warn(ex, "Failed to copy user-defined element {}", file.getName());
                     }
                 }
             }
         }
-    }
-
-    private static boolean hasUserElements() {
-        for (String panel : new String[] {"CircuitElements", "FrontElements"}) {
-            File[] elements = new File(Tools.userElementPath, panel).listFiles(File::isDirectory);
-            if (elements != null && elements.length > 0) {
-                return true;
-            }
-        }
-        return false;
+        return copied;
     }
 
     public void copyUserdefElements() {
-        // Only ask if there is something which would be overwritten.
-        int result = !hasUserElements() ? JOptionPane.OK_OPTION
-                : JOptionPane.showConfirmDialog(this,
-                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("CopyElements"),
-                        java.util.ResourceBundle.getBundle("VisualLogic/Messages").getString("Important"),
-                        JOptionPane.YES_NO_OPTION);
+        // Non-destructive sync: copy any new bundled user-defined elements while preserving
+        // existing user directories, so version upgrades never block startup with a modal dialog.
+        String elPath = elementPath + File.separator + "CircuitElements" + File.separator + "user-defined";
+        String actualPath = Tools.userElementPath + File.separator + "CircuitElements" + File.separator;
+        copyUserdefElementsRecursive(elPath, actualPath);
 
-        if (result == JOptionPane.OK_OPTION) {
-            // Check if there are in the actual Userdef-Element-Path
-            // the Elements from the Elements\\CircuitElements\\user-defined
-
-            // Circuit Elements
-            // String elPath = elementPath + "\\CircuitElements\\user-defined";
-            String elPath = elementPath + File.separator + "CircuitElements" + File.separator + "user-defined";
-            // String actualPath = Tools.userElementPath + "\\CircuitElements\\";
-            String actualPath = Tools.userElementPath + File.separator + "CircuitElements" + File.separator;
-
-            copyUserdefElementsRecursive(elPath, actualPath);
-
-            // FrontPanel Elements
-            String elPathFront = elementPath + File.separator + "FrontElements" + File.separator + "user-defined";
-            // String elPathFront = elementPath + "\\FrontElements\\user-defined";
-            String actualPathFront = Tools.userElementPath + File.separator + "FrontElements" + File.separator;
-            // String actualPathFront = Tools.userElementPath + "\\FrontElements\\";
-
-            copyUserdefElementsRecursive(elPathFront, actualPathFront);
-        }
+        String elPathFront = elementPath + File.separator + "FrontElements" + File.separator + "user-defined";
+        String actualPathFront = Tools.userElementPath + File.separator + "FrontElements" + File.separator;
+        copyUserdefElementsRecursive(elPathFront, actualPathFront);
     }
 
     private List<String> listDirectory(String dir) {
