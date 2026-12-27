@@ -17,6 +17,7 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.lifecycle.AppLifecycleManager;
+import com.github.mylibrelab.model.DiagramConverter;
 import com.github.mylibrelab.project.Project;
 import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ErrorType;
@@ -34,6 +35,9 @@ public class MyLibreLab {
 
     public static void main(final String[] args) {
         Locale.setDefault(Locale.ENGLISH);
+        if (handleCliConvert(args)) {
+            return;
+        }
         parseArguments(args);
 
         AppLifecycleManager.INSTANCE.notifyApplicationStarted();
@@ -146,6 +150,20 @@ public class MyLibreLab {
             StartupSettings.INSTANCE.setLicenceAccepted(LicenceAgreementDialog.Result.ACCEPT == result);
         }
         return StartupSettings.INSTANCE.getLicenceAccepted();
+    }
+
+    private static boolean handleCliConvert(final String[] args) {
+        if (args.length >= 3 && "--convert".equalsIgnoreCase(args[0])) {
+            try {
+                DiagramConverter.convert(Path.of(args[1]), Path.of(args[2]));
+                Logger.info("Converted {} -> {}", args[1], args[2]);
+            } catch (IOException | InvalidPathException ex) {
+                Logger.error(ex, "Failed to convert {} -> {}", args[1], args[2]);
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
     }
 
     private static void parseArguments(final String[] args) {
