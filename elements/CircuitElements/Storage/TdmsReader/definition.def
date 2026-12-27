@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = NI TDMS v2.0 Reader
+CAPTION_EN   = NI TDMS v2.0 Reader
+CAPTION_ES   = Lector NI TDMS v2.0
+CLASSCIRCUIT = TdmsReader
+ICON         = bin/icon.png

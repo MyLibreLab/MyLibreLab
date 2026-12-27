@@ -1,0 +1,9 @@
+ISDIRECTORY     = FALSE
+CAPTION         = Scientific Waveform Graph
+CAPTION_EN      = Scientific Waveform Graph
+CAPTION_ES      = Grafico Cientifico de Ondas
+CLASSCIRCUIT    = ScientificWaveformGraph
+CLASSFRONT      = ScientificWaveformGraphPanel
+ICON            = bin/icon.png
+RESIZESYNCHRON  = TRUE
+SHOWINNERBORDER = TRUE

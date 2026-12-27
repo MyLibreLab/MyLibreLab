@@ -121,6 +121,8 @@ import com.github.mylibrelab.ui.runtime.ProfilerDialog;
 import com.github.mylibrelab.ui.ux.CanvasMinimapDialog;
 import com.github.mylibrelab.ui.ux.CommandPaletteDialog;
 import com.github.mylibrelab.ui.ux.ContextHelpDialog;
+import com.github.mylibrelab.ui.ux.ProjectTemplateDialog;
+import com.github.mylibrelab.ui.ux.StandaloneBuilderDialog;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import BasisStatus.StatusGummiBandX;
@@ -2259,6 +2261,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                         this::toggleSelectedElementBreakpoint),
                 new CommandPaletteDialog.CommandEntry("Debug", "Clear All Breakpoints & Probes", "",
                         () -> DebugMenuActions.clearAll(getActualBasis())),
+                new CommandPaletteDialog.CommandEntry("File", "New Project from Template...", "",
+                        () -> new ProjectTemplateDialog(this, p -> openVM(p, p.getParent())).setVisible(true)),
+                new CommandPaletteDialog.CommandEntry("File", "Build Standalone Executable...", "",
+                        () -> new StandaloneBuilderDialog(this, getActiveProjectDir(), elementPath).setVisible(true)),
                 new CommandPaletteDialog.CommandEntry("File", "Export Active VM as JSON", "",
                         () -> DiagramJsonActions.exportActiveVmToJson(this, getActualBasis())),
                 new CommandPaletteDialog.CommandEntry("File", "Import JSON Diagram", "",
@@ -2282,6 +2288,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             CanvasViewport vp = getActiveViewport();
             return vp == null ? null : vp.getScrollPane();
         }).setVisible(true);
+    }
+
+    private String getActiveProjectDir() {
+        Basis basis = getActualBasis();
+        if (basis != null && basis.fileName != null && !basis.fileName.isBlank()) {
+            Path parent = Path.of(basis.fileName).getParent();
+            if (parent != null) {
+                return parent.toString();
+            }
+        }
+        return "";
     }
 
     private void openContextHelp() {
@@ -2885,6 +2902,16 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         });
         jmnuDatei.add(jmiSaveAsJPG);
 
+        javax.swing.JMenuItem jmiNewFromTemplate = new javax.swing.JMenuItem("New Project from Template...");
+        jmiNewFromTemplate.addActionListener(
+                evt -> new ProjectTemplateDialog(this, p -> openVM(p, p.getParent())).setVisible(true));
+        jmnuDatei.add(jmiNewFromTemplate);
+
+        javax.swing.JMenuItem jmiBuildStandalone = new javax.swing.JMenuItem("Build Standalone Executable...");
+        jmiBuildStandalone.addActionListener(
+                evt -> new StandaloneBuilderDialog(this, getActiveProjectDir(), elementPath).setVisible(true));
+        jmnuDatei.add(jmiBuildStandalone);
+
         javax.swing.JMenuItem jmiExportJson = new javax.swing.JMenuItem("Export as JSON (.vlogic.json)...");
         jmiExportJson.addActionListener(evt -> DiagramJsonActions.exportActiveVmToJson(this, getActualBasis()));
         jmnuDatei.add(jmiExportJson);
@@ -3244,6 +3271,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         javax.swing.JMenuItem jmiInstrumentExplorer = new javax.swing.JMenuItem("Instrument Explorer...");
         jmiInstrumentExplorer.addActionListener(evt -> new InstrumentExplorerDialog(this).setVisible(true));
         jmnuWindow.add(jmiInstrumentExplorer);
+
+        javax.swing.JMenuItem jmiDatatypeLegend = new javax.swing.JMenuItem("Datatype Legend");
+        jmiDatatypeLegend.addActionListener(evt -> DataTypeLegend.show(this));
+        jmnuWindow.add(jmiDatatypeLegend);
         jmnuWindow.addSeparator();
 
         jmniCloseAllVms.setText(bundle.getString("Close All VMs")); // NOI18N
