@@ -90,7 +90,7 @@ dependencies {
 
 tasks.withType<JavaCompile>().configureEach {
     options.encoding = "UTF-8"
-    options.compilerArgs.addAll(listOf("--add-modules", "java.desktop,java.compiler"))
+    options.compilerArgs.addAll(listOf("--add-modules", "java.desktop,java.compiler,jdk.httpserver"))
 }
 
 tasks.withType<Test>().configureEach {
@@ -121,6 +121,7 @@ val jlinkModules = listOf(
     "jdk.dynalink",
     "java.sql",
     "java.net.http",
+    "jdk.httpserver",
     "jdk.crypto.ec",
     "java.compiler",
     "jdk.compiler",

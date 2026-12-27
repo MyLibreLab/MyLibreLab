@@ -120,6 +120,7 @@ import com.github.mylibrelab.ui.runtime.DiagramAnalyzerDialog;
 import com.github.mylibrelab.ui.runtime.DiagramDiffDialog;
 import com.github.mylibrelab.ui.runtime.LiveProbeWatchDialog;
 import com.github.mylibrelab.ui.runtime.ProfilerDialog;
+import com.github.mylibrelab.ui.runtime.WebFrontPanelDialog;
 import com.github.mylibrelab.ui.ux.CanvasMinimapDialog;
 import com.github.mylibrelab.ui.ux.CommandPaletteDialog;
 import com.github.mylibrelab.ui.ux.ContextHelpDialog;
@@ -2276,6 +2277,8 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 new CommandPaletteDialog.CommandEntry("Window", "Context Help", "Ctrl+H", this::openContextHelp),
                 new CommandPaletteDialog.CommandEntry("Window", "Instrument Explorer", "",
                         () -> new InstrumentExplorerDialog(this).setVisible(true)),
+                new CommandPaletteDialog.CommandEntry("Window", "Serve Front Panel on Web...", "",
+                        () -> new WebFrontPanelDialog(this, this::getActualBasis).setVisible(true)),
                 new CommandPaletteDialog.CommandEntry("VM", "Performance Profiler", "",
                         () -> new ProfilerDialog(this, this::getActualBasis).setVisible(true)),
                 new CommandPaletteDialog.CommandEntry("VM", "Analyze Diagram", "",
@@ -3290,6 +3293,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
         javax.swing.JMenuItem jmiInstrumentExplorer = new javax.swing.JMenuItem("Instrument Explorer...");
         jmiInstrumentExplorer.addActionListener(evt -> new InstrumentExplorerDialog(this).setVisible(true));
         jmnuWindow.add(jmiInstrumentExplorer);
+
+        javax.swing.JMenuItem jmiWebPanel = new javax.swing.JMenuItem("Serve Front Panel on Web...");
+        jmiWebPanel.addActionListener(evt -> new WebFrontPanelDialog(this, this::getActualBasis).setVisible(true));
+        jmnuWindow.add(jmiWebPanel);
 
         javax.swing.JMenuItem jmiDatatypeLegend = new javax.swing.JMenuItem("Datatype Legend");
         jmiDatatypeLegend.addActionListener(evt -> DataTypeLegend.show(this));

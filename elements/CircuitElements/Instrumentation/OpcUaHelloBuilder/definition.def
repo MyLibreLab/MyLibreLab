@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = OPC-UA Endpoint & NodeId Builder
+CAPTION_EN   = OPC-UA Endpoint & NodeId Builder
+CAPTION_ES   = Constructor OPC-UA
+CLASSCIRCUIT = OpcUaHelloBuilder
+ICON         = bin/icon.png
