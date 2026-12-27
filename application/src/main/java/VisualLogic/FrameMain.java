@@ -98,6 +98,7 @@ import com.github.mylibrelab.project.RecentFiles;
 import com.github.mylibrelab.project.VirtualMachine;
 import com.github.mylibrelab.resources.ProjectLinks;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.ui.DiagramJsonActions;
 import com.github.mylibrelab.ui.UIUtil;
 import com.github.mylibrelab.ui.canvas.CanvasViewport;
 import com.github.mylibrelab.ui.canvas.DiagramAligner;
@@ -2844,6 +2845,14 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
         jmnuDatei.add(jmiSaveAsJPG);
+
+        javax.swing.JMenuItem jmiExportJson = new javax.swing.JMenuItem("Export as JSON (.vlogic.json)...");
+        jmiExportJson.addActionListener(evt -> DiagramJsonActions.exportActiveVmToJson(this, getActualBasis()));
+        jmnuDatei.add(jmiExportJson);
+
+        javax.swing.JMenuItem jmiImportJson = new javax.swing.JMenuItem("Import JSON Diagram (.vlogic.json)...");
+        jmiImportJson.addActionListener(evt -> DiagramJsonActions.importJsonDiagram(this, p -> openVM(p, null)));
+        jmnuDatei.add(jmiImportJson);
         jmnuDatei.add(jSeparator1);
 
         Icons.install(jmiCloseWindow, AllIcons.Legacy.EXIT, 16); // NOI18N
