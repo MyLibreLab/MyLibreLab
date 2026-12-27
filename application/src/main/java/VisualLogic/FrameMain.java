@@ -87,6 +87,8 @@ import javax.tools.ToolProvider;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.debug.DebugMenuActions;
+import com.github.mylibrelab.debug.DebugSession;
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.project.OpenProjects;
 import com.github.mylibrelab.project.Project;
@@ -2069,6 +2071,10 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 state = basis.debugMode ? StatusBar.State.DEBUGGING : StatusBar.State.RUNNING;
             }
             hint = panel.getHint();
+            DebugSession.HitInfo hit = basis.getDebugSession().getActiveHit();
+            if (hit != null && panel.isPaused()) {
+                hint = hit.formatStatusMessage();
+            }
         }
         mainPanel.getStatusBar().setState(state);
         mainPanel.getStatusBar().setHint(hint);
@@ -2238,6 +2244,15 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 UIUtil.menuShortcut(KeyEvent.VK_1), e -> zoomActiveViewport(2));
         UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "cleanUpWires",
                 UIUtil.menuShortcut(KeyEvent.VK_U, shift), e -> cleanUpActiveWires());
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "toggleBreakpoint",
+                javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), e -> toggleSelectedElementBreakpoint());
+    }
+
+    private void toggleSelectedElementBreakpoint() {
+        VMObject vm = getVMObject();
+        if (vm != null) {
+            DebugMenuActions.toggleElementBreakpoint(vm, vm.getSelectedElement());
+        }
     }
 
     private void zoomActiveViewport(final int mode) {
@@ -2999,6 +3014,17 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
         jmnuVM.add(jmiStep);
+
+        jmnuVM.addSeparator();
+        javax.swing.JMenuItem jmiToggleBp = new javax.swing.JMenuItem("Toggle Breakpoint");
+        jmiToggleBp.setAccelerator(javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0));
+        jmiToggleBp.addActionListener(evt -> toggleSelectedElementBreakpoint());
+        jmnuVM.add(jmiToggleBp);
+
+        javax.swing.JMenuItem jmiClearDebug = new javax.swing.JMenuItem("Clear All Breakpoints & Probes");
+        jmiClearDebug.addActionListener(evt -> DebugMenuActions.clearAll(getActualBasis()));
+        jmnuVM.add(jmiClearDebug);
+        jmnuVM.addSeparator();
 
         jmiEigenschaten.setText(bundle.getString("Eigenschaften")); // NOI18N
         jmiEigenschaten.addActionListener(new java.awt.event.ActionListener() {
