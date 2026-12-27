@@ -65,6 +65,9 @@ import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.debug.DebugOverlayPainter;
+import com.github.mylibrelab.debug.DebugSession;
+import com.github.mylibrelab.debug.WireKey;
 import com.github.mylibrelab.exception.StoreImageException;
 import com.github.mylibrelab.resources.Resources;
 import com.github.mylibrelab.ui.canvas.CanvasColors;
@@ -92,6 +95,7 @@ import VisualLogic.variables.VSColor;
 import VisualLogic.variables.VSComboBox;
 import VisualLogic.variables.VSFlowInfo;
 import VisualLogic.variables.VSInteger;
+import VisualLogic.variables.VSObject;
 import VisualLogic.variables.VSProperties;
 import VisualLogic.variables.VSString;
 
@@ -2018,6 +2022,8 @@ public class VMObject extends JPanel
     }
 
     int pauseC = 0;
+    private volatile long lastDebugRepaintNanos = 0L;
+    private static final long DEBUG_REPAINT_INTERVAL_NANOS = 33_000_000L;
 
     private void processMyAll() {
         if (processList.size() == 0) {
@@ -2079,6 +2085,23 @@ public class VMObject extends JPanel
                 }
                 if (elementDest != null) {
                     elementDest.setSelected(true);
+                }
+            }
+            DebugSession debugSession = owner != null ? owner.getDebugSession() : null;
+            if (debugSession != null && debugSession.hasActiveDebugHooks()) {
+                VSObject payload = (pin != null && pin.object instanceof VSObject) ? (VSObject) pin.object : null;
+                String destName = elementDest != null ? elementDest.getNameLocalized() : "";
+                boolean hitBreakpoint = debugSession.onWirePropagate(
+                        WireKey.of(draht), draht.destElementID, destName, payload);
+                if (hitBreakpoint) {
+                    owner.pause();
+                    SwingUtilities.invokeLater(b::repaint);
+                    return;
+                }
+                long now = System.nanoTime();
+                if (now - lastDebugRepaintNanos >= DEBUG_REPAINT_INTERVAL_NANOS) {
+                    lastDebugRepaintNanos = now;
+                    SwingUtilities.invokeLater(b::repaint);
                 }
             }
             if (elementDest != null && elementDest.classRef != null) {
@@ -3820,6 +3843,9 @@ public class VMObject extends JPanel
             ((StatusGummiBand) status).drawOnTop(g);
         } else if (status instanceof StatusAddWire) {
             ((StatusAddWire) status).drawOnTop(g);
+        }
+        if (owner != null && this == owner.getCircuitBasis()) {
+            DebugOverlayPainter.paint(g, this, owner.getDebugSession());
         }
     }
 

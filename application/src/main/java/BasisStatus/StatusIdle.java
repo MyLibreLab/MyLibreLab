@@ -35,6 +35,7 @@ import javax.swing.SwingUtilities;
 import javax.swing.event.PopupMenuEvent;
 import javax.swing.event.PopupMenuListener;
 
+import com.github.mylibrelab.debug.DebugMenuActions;
 import com.github.mylibrelab.ui.canvas.PinConnection;
 import com.github.mylibrelab.ui.help.ElementHelp;
 import com.github.mylibrelab.undo.DiagramLayoutCommand;
@@ -81,6 +82,29 @@ public class StatusIdle implements StatusBasisIF {
                 new JMenuItem(java.util.ResourceBundle.getBundle("BasisStatus/StatusIdle").getString("AddTestpoint"));
         popDraht.add(jmiAddNode);
         popDraht.add(jmiAddTestpoint);
+        popDraht.addSeparator();
+        JMenuItem jmiToggleProbe = new JMenuItem("Toggle Live Probe");
+        JMenuItem jmiToggleWireBp = new JMenuItem("Toggle Wire Breakpoint");
+        JMenuItem jmiCondWireBp = new JMenuItem("Set Conditional Wire Breakpoint...");
+        popDraht.add(jmiToggleProbe);
+        popDraht.add(jmiToggleWireBp);
+        popDraht.add(jmiCondWireBp);
+
+        jmiToggleProbe.addActionListener(evt -> {
+            if (aktuelleLinie != null) {
+                DebugMenuActions.toggleWireProbe(vmObject, aktuelleLinie.getDraht());
+            }
+        });
+        jmiToggleWireBp.addActionListener(evt -> {
+            if (aktuelleLinie != null) {
+                DebugMenuActions.toggleWireBreakpoint(vmObject, aktuelleLinie.getDraht());
+            }
+        });
+        jmiCondWireBp.addActionListener(evt -> {
+            if (aktuelleLinie != null) {
+                DebugMenuActions.promptWireCondition(vmObject, aktuelleLinie.getDraht());
+            }
+        });
 
         jmiAddNode.addActionListener(new java.awt.event.ActionListener() {
 
@@ -137,6 +161,15 @@ public class StatusIdle implements StatusBasisIF {
         popupmenu.add(menuitem5);
 
         popupmenu.add(mnuReihenfolge);
+        popupmenu.addSeparator();
+        JMenuItem jmiToggleBreakpoint = new JMenuItem("Toggle Breakpoint (F9)");
+        JMenuItem jmiCondBreakpoint = new JMenuItem("Set Conditional Breakpoint...");
+        popupmenu.add(jmiToggleBreakpoint);
+        popupmenu.add(jmiCondBreakpoint);
+
+        jmiToggleBreakpoint
+                .addActionListener(evt -> DebugMenuActions.toggleElementBreakpoint(vmObject, aktuellesElement));
+        jmiCondBreakpoint.addActionListener(evt -> DebugMenuActions.promptElementCondition(vmObject, aktuellesElement));
 
         jmiReienfolge1.addActionListener(new java.awt.event.ActionListener() {
 

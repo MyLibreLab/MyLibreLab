@@ -62,6 +62,7 @@ import javax.swing.SwingUtilities;
 
 import org.tinylog.Logger;
 
+import com.github.mylibrelab.debug.DebugSession;
 import com.github.mylibrelab.ui.UIUtil;
 import com.github.mylibrelab.undo.EditCommand;
 import com.github.mylibrelab.undo.UndoHistory;
@@ -120,6 +121,7 @@ public class Basis implements ElementIF, VSBasisIF {
     public boolean startInFrontMode = false;
     public boolean started = false;
     public boolean debugMode = false;
+    private final DebugSession debugSession = new DebugSession();
     public boolean unDecorated = false;
     public boolean showFrontPanelWhenStart = true;
     // private Hashtable variablen = new Hashtable();
@@ -1071,6 +1073,13 @@ public class Basis implements ElementIF, VSBasisIF {
         return undoHistory;
     }
 
+    public DebugSession getDebugSession() {
+        if (ownerBasis != null) {
+            return ownerBasis.getDebugSession();
+        }
+        return debugSession;
+    }
+
     public void close() {
         if (modus != MODE_SUBVM) {
             getCircuitBasis().selectAny(true);
@@ -1159,6 +1168,7 @@ public class Basis implements ElementIF, VSBasisIF {
 
     public void stop() {
         debugMode = false;
+        getDebugSession().onStop();
 
         started = false;
         circuitBasis.isBasisResizePinVisible = true;
@@ -1319,6 +1329,7 @@ public class Basis implements ElementIF, VSBasisIF {
         }
 
         this.debugMode = debugmode;
+        getDebugSession().onStart();
 
         circuitBasis.clockList.clear();
         frontBasis.clockList.clear();
@@ -1408,11 +1419,13 @@ public class Basis implements ElementIF, VSBasisIF {
     }
 
     public void resume() {
+        getDebugSession().onResumeOrStep();
         circuitBasis.resume();
         frontBasis.resume();
     }
 
     public void step() {
+        getDebugSession().onResumeOrStep();
         circuitBasis.step();
         frontBasis.step();
     }

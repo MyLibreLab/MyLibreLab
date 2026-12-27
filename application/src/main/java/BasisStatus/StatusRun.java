@@ -21,11 +21,17 @@
 package BasisStatus;
 
 import java.awt.Cursor;
+import java.awt.Point;
 import java.awt.event.KeyEvent;
 import java.awt.event.MouseEvent;
 
+import javax.swing.SwingUtilities;
+
+import com.github.mylibrelab.debug.DebugMenuActions;
+
 import VisualLogic.Draht;
 import VisualLogic.Element;
+import VisualLogic.Line;
 import VisualLogic.SelectionPane;
 import VisualLogic.VMObject;
 
@@ -120,6 +126,20 @@ public class StatusRun implements StatusBasisIF {
     }
 
     public synchronized void mousePressed(MouseEvent e) {
+        if (basis.owner != null && basis == basis.owner.getCircuitBasis() && SwingUtilities.isRightMouseButton(e)) {
+            if (e.getSource() instanceof SelectionPane) {
+                SelectionPane pane = (SelectionPane) e.getSource();
+                Element element = pane.getElement();
+                DebugMenuActions.showLiveElementPopup(basis, element,
+                        element.getX() + e.getX(), element.getY() + e.getY());
+                return;
+            }
+            Line line = basis.getLineInNaehe(new Point(e.getX(), e.getY()));
+            if (line != null) {
+                DebugMenuActions.showLiveWirePopup(basis, line.getDraht(), e.getX(), e.getY());
+                return;
+            }
+        }
         if (e.getSource() instanceof SelectionPane) {
             SelectionPane pane = (SelectionPane) e.getSource();
             Element element = pane.getElement();
