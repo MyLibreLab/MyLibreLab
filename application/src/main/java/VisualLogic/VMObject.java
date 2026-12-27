@@ -70,6 +70,8 @@ import com.github.mylibrelab.debug.DebugSession;
 import com.github.mylibrelab.debug.WireKey;
 import com.github.mylibrelab.exception.StoreImageException;
 import com.github.mylibrelab.resources.Resources;
+import com.github.mylibrelab.runtime.ExecutionProfiler;
+import com.github.mylibrelab.runtime.RingQueueList;
 import com.github.mylibrelab.ui.canvas.CanvasColors;
 import com.github.mylibrelab.ui.palette.PaletteCatalog;
 import com.github.mylibrelab.ui.palette.PaletteEntry;
@@ -170,7 +172,8 @@ public class VMObject extends JPanel
     }
 
     /** The user interface adds wires while the thread of the VM removes them. */
-    public final List<Draht> processList = Collections.synchronizedList(new ArrayList<>());
+    private final RingQueueList<Draht> processQueue = new RingQueueList<>();
+    public final List<Draht> processList = processQueue;
 
     // public ArrayList processList = new ArrayList();
     public List<Element> getElementList() {
@@ -2026,24 +2029,30 @@ public class VMObject extends JPanel
     private static final long DEBUG_REPAINT_INTERVAL_NANOS = 33_000_000L;
 
     private void processMyAll() {
-        if (processList.size() == 0) {
+        if (processQueue.isEmpty()) {
             try {
-                Thread.sleep(1);
-                // System.out.println("PAUSE"+pauseC++);
-
+                processQueue.awaitNotEmpty(5);
             } catch (InterruptedException ex) {
                 Logger.error(ex);
                 Thread.currentThread().interrupt();
             }
-            return;
+            if (processQueue.isEmpty()) {
+                return;
+            }
         }
 
         owner.processMonitors();
 
         Draht draht;
+        int queueDepth;
         synchronized (processList) {
+            queueDepth = processList.size();
             // stop() can have cleared the list since the check above.
-            draht = processList.isEmpty() ? null : processList.get(0);
+            draht = queueDepth == 0 ? null : processList.get(0);
+        }
+        ExecutionProfiler profiler = owner != null ? owner.getExecutionProfiler() : null;
+        if (profiler != null && profiler.isEnabled()) {
+            profiler.sampleQueueDepth(queueDepth);
         }
 
         if (draht != null) {
@@ -2105,10 +2114,19 @@ public class VMObject extends JPanel
                 }
             }
             if (elementDest != null && elementDest.classRef != null) {
+                boolean profileActive = profiler != null && profiler.isEnabled();
+                long execStartNanos = profileActive ? System.nanoTime() : 0L;
                 try {
                     elementDest.classRef.xonProcess();
                 } catch (AbstractMethodError | Exception ex) {
                     Tools.jException(owner, "Error in xonProcess : " + ex + ", " + elementDest.getNameLocalized());
+                } finally {
+                    if (profileActive) {
+                        profiler.sampleExecution(
+                                draht.destElementID,
+                                elementDest.getNameLocalized(),
+                                System.nanoTime() - execStartNanos);
+                    }
                 }
 
                 try {

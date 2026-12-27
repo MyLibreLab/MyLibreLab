@@ -63,6 +63,7 @@ import javax.swing.SwingUtilities;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.debug.DebugSession;
+import com.github.mylibrelab.runtime.ExecutionProfiler;
 import com.github.mylibrelab.ui.UIUtil;
 import com.github.mylibrelab.undo.EditCommand;
 import com.github.mylibrelab.undo.UndoHistory;
@@ -122,6 +123,7 @@ public class Basis implements ElementIF, VSBasisIF {
     public boolean started = false;
     public boolean debugMode = false;
     private final DebugSession debugSession = new DebugSession();
+    private final ExecutionProfiler executionProfiler = new ExecutionProfiler();
     public boolean unDecorated = false;
     public boolean showFrontPanelWhenStart = true;
     // private Hashtable variablen = new Hashtable();
@@ -1078,6 +1080,13 @@ public class Basis implements ElementIF, VSBasisIF {
             return ownerBasis.getDebugSession();
         }
         return debugSession;
+    }
+
+    public ExecutionProfiler getExecutionProfiler() {
+        if (ownerBasis != null) {
+            return ownerBasis.getExecutionProfiler();
+        }
+        return executionProfiler;
     }
 
     public void close() {
