@@ -117,6 +117,9 @@ import com.github.mylibrelab.ui.palette.PaletteEntry;
 import com.github.mylibrelab.ui.palette.QuickInsertPopup;
 import com.github.mylibrelab.ui.runtime.DiagramAnalyzerDialog;
 import com.github.mylibrelab.ui.runtime.ProfilerDialog;
+import com.github.mylibrelab.ui.ux.CanvasMinimapDialog;
+import com.github.mylibrelab.ui.ux.CommandPaletteDialog;
+import com.github.mylibrelab.ui.ux.ContextHelpDialog;
 import com.github.mylibrelab.util.ExternalPrograms;
 
 import BasisStatus.StatusGummiBandX;
@@ -2250,6 +2253,50 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
                 UIUtil.menuShortcut(KeyEvent.VK_U, shift), e -> cleanUpActiveWires());
         UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "toggleBreakpoint",
                 javax.swing.KeyStroke.getKeyStroke(KeyEvent.VK_F9, 0), e -> toggleSelectedElementBreakpoint());
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "commandPalette",
+                UIUtil.menuShortcut(KeyEvent.VK_P, shift), e -> openCommandPalette());
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "navigationMinimap",
+                UIUtil.menuShortcut(KeyEvent.VK_N, shift), e -> openNavigationMinimap());
+        UIUtil.bindAction(getRootPane(), JComponent.WHEN_IN_FOCUSED_WINDOW, "contextHelp",
+                UIUtil.menuShortcut(KeyEvent.VK_H), e -> openContextHelp());
+    }
+
+    private void openCommandPalette() {
+        java.util.List<CommandPaletteDialog.CommandEntry> cmds = java.util.List.of(
+                new CommandPaletteDialog.CommandEntry("View", "Zoom In", "Ctrl+=", () -> zoomActiveViewport(1)),
+                new CommandPaletteDialog.CommandEntry("View", "Zoom Out", "Ctrl+-", () -> zoomActiveViewport(-1)),
+                new CommandPaletteDialog.CommandEntry("View", "Reset Zoom (100%)", "Ctrl+0",
+                        () -> zoomActiveViewport(0)),
+                new CommandPaletteDialog.CommandEntry("View", "Fit Diagram to Window", "Ctrl+1",
+                        () -> zoomActiveViewport(2)),
+                new CommandPaletteDialog.CommandEntry("Edit", "Clean Up Wires", "Ctrl+Shift+U",
+                        this::cleanUpActiveWires),
+                new CommandPaletteDialog.CommandEntry("Edit", "Quick Insert Element", "Ctrl+Space", this::quickInsert),
+                new CommandPaletteDialog.CommandEntry("Debug", "Toggle Breakpoint", "F9",
+                        this::toggleSelectedElementBreakpoint),
+                new CommandPaletteDialog.CommandEntry("Debug", "Clear All Breakpoints & Probes", "",
+                        () -> DebugMenuActions.clearAll(getActualBasis())),
+                new CommandPaletteDialog.CommandEntry("File", "Export Active VM as JSON", "",
+                        () -> DiagramJsonActions.exportActiveVmToJson(this, getActualBasis())),
+                new CommandPaletteDialog.CommandEntry("File", "Import JSON Diagram", "",
+                        () -> DiagramJsonActions.importJsonDiagram(this, p -> openVM(p, null))),
+                new CommandPaletteDialog.CommandEntry("Window", "Navigation Minimap", "Ctrl+Shift+N",
+                        this::openNavigationMinimap),
+                new CommandPaletteDialog.CommandEntry("Window", "Context Help", "Ctrl+H", this::openContextHelp),
+                new CommandPaletteDialog.CommandEntry("Window", "Datatype Legend", "",
+                        () -> DataTypeLegend.show(this)));
+        new CommandPaletteDialog(this, cmds).setVisible(true);
+    }
+
+    private void openNavigationMinimap() {
+        new CanvasMinimapDialog(this, this::getActualBasis, () -> {
+            CanvasViewport vp = getActiveViewport();
+            return vp == null ? null : vp.getScrollPane();
+        }).setVisible(true);
+    }
+
+    private void openContextHelp() {
+        new ContextHelpDialog(this, this::getActualBasis).setVisible(true);
     }
 
     private void toggleSelectedElementBreakpoint() {
@@ -3191,6 +3238,20 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
             }
         });
         jmnuWindow.add(jmniShowErrorsAndWarnings);
+
+        jmnuWindow.addSeparator();
+        javax.swing.JMenuItem jmiCmdPalette = new javax.swing.JMenuItem("Command Palette... (Ctrl+Shift+P)");
+        jmiCmdPalette.addActionListener(evt -> openCommandPalette());
+        jmnuWindow.add(jmiCmdPalette);
+
+        javax.swing.JMenuItem jmiMinimap = new javax.swing.JMenuItem("Navigation Minimap (Ctrl+Shift+N)");
+        jmiMinimap.addActionListener(evt -> openNavigationMinimap());
+        jmnuWindow.add(jmiMinimap);
+
+        javax.swing.JMenuItem jmiContextHelp = new javax.swing.JMenuItem("Context Help (Ctrl+H)");
+        jmiContextHelp.addActionListener(evt -> openContextHelp());
+        jmnuWindow.add(jmiContextHelp);
+        jmnuWindow.addSeparator();
 
         jmniCloseAllVms.setText(bundle.getString("Close All VMs")); // NOI18N
         jmniCloseAllVms.addActionListener(new java.awt.event.ActionListener() {
