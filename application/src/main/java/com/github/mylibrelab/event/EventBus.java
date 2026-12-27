@@ -163,7 +163,11 @@ public class EventBus<MessageType, ListenerType> {
         private final ExecutorService executor;
 
         DispatchThread() {
-            executor = Executors.newSingleThreadExecutor();
+            executor = Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(r, "mylibrelab-eventbus");
+                t.setDaemon(true);
+                return t;
+            });
         }
 
         private void execute(final Runnable task, final boolean waitForCompletion) {
@@ -187,7 +191,10 @@ public class EventBus<MessageType, ListenerType> {
         private void shutDown() throws InterruptedException {
             Logger.info("Shutting down event thread.");
             executor.shutdown();
-            executor.awaitTermination(Integer.MAX_VALUE, TimeUnit.SECONDS);
+            if (!executor.awaitTermination(2, TimeUnit.SECONDS)) {
+                Logger.warn("Event thread did not stop within 2s; forcing shutdown.");
+                executor.shutdownNow();
+            }
             Logger.info("Event thread shutdown.");
         }
     }
