@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = CAN 2.0A/B Frame Codec (SocketCAN/SLCAN)
+CAPTION_EN   = CAN 2.0A/B Frame Codec (SocketCAN/SLCAN)
+CAPTION_ES   = Codec CAN 2.0A/B
+CLASSCIRCUIT = CanFrameBuilder
+ICON         = bin/icon.png

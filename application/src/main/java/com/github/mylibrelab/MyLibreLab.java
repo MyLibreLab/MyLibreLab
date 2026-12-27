@@ -17,8 +17,10 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.analysis.DiagramAnalyzer;
 import com.github.mylibrelab.analysis.DiagramDiffEngine;
+import com.github.mylibrelab.benchmark.PerformanceBenchmark;
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.lifecycle.AppLifecycleManager;
+import com.github.mylibrelab.mcp.McpBridgeServer;
 import com.github.mylibrelab.model.DiagramConverter;
 import com.github.mylibrelab.model.DiagramDocument;
 import com.github.mylibrelab.model.DiagramJsonCodec;
@@ -31,17 +33,22 @@ import com.github.mylibrelab.settings.StartupSettings;
 import com.github.mylibrelab.testing.VmTestRunner;
 import com.github.mylibrelab.ui.FontPreloader;
 import com.github.mylibrelab.ui.dialog.LicenceAgreementDialog;
+import com.github.mylibrelab.web.WebFrontPanelServer;
 
 import VisualLogic.FrameMain;
 import VisualLogic.Tools;
 
 public class MyLibreLab {
 
+    private static final String FLAG_JSON = "--json";
+
     private static JFrame frame;
 
     public static void main(final String[] args) {
         Locale.setDefault(Locale.ENGLISH);
-        if (handleCliConvert(args) || handleCliAnalyze(args) || handleCliDiff(args) || handleCliTest(args)) {
+        if (handleCliConvert(args) || handleCliAnalyze(args) || handleCliDiff(args)
+                || handleCliTest(args) || handleCliBenchmark(args) || handleCliMcp(args)
+                || handleCliWebPanel(args)) {
             return;
         }
         parseArguments(args);
@@ -180,7 +187,7 @@ public class MyLibreLab {
                         ? DiagramJsonCodec.read(target)
                         : VLogicBinaryCodec.read(target);
                 DiagramAnalyzer.AnalysisReport report = DiagramAnalyzer.analyze(doc);
-                boolean json = args.length >= 3 && "--json".equalsIgnoreCase(args[2]);
+                boolean json = args.length >= 3 && FLAG_JSON.equalsIgnoreCase(args[2]);
                 Logger.info("\n{}", json ? report.toJson() : report.toTextSummary());
                 if (report.errorCount() > 0) {
                     System.exit(1);
@@ -198,7 +205,7 @@ public class MyLibreLab {
         if (args.length >= 3 && "--diff".equalsIgnoreCase(args[0])) {
             try {
                 DiagramDiffEngine.DiffReport report = DiagramDiffEngine.diff(Path.of(args[1]), Path.of(args[2]));
-                boolean json = args.length >= 4 && "--json".equalsIgnoreCase(args[3]);
+                boolean json = args.length >= 4 && FLAG_JSON.equalsIgnoreCase(args[3]);
                 Logger.info("\n{}", json ? report.toJson() : report.toTextSummary());
             } catch (IOException | InvalidPathException ex) {
                 Logger.error(ex, "Failed to diff {} vs {}", args[1], args[2]);
@@ -225,6 +232,64 @@ public class MyLibreLab {
                 }
             } catch (IOException | InvalidPathException ex) {
                 Logger.error(ex, "Failed to run VM test suite {}", args[1]);
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleCliBenchmark(final String[] args) {
+        if (args.length >= 1 && "--benchmark".equalsIgnoreCase(args[0])) {
+            int samples = 200_000;
+            boolean json = false;
+            for (int i = 1; i < args.length; i++) {
+                if (FLAG_JSON.equalsIgnoreCase(args[i])) {
+                    json = true;
+                } else {
+                    try {
+                        samples = Integer.parseInt(args[i]);
+                    } catch (NumberFormatException ignored) {
+                        // keep default sample count
+                    }
+                }
+            }
+            PerformanceBenchmark.BenchmarkReport rep = PerformanceBenchmark.run(samples);
+            Logger.info("\n{}", json ? rep.toJson() : rep.toTextSummary());
+            return true;
+        }
+        return false;
+    }
+
+    @SuppressWarnings("java:S106")
+    private static boolean handleCliMcp(final String[] args) {
+        if (args.length >= 1 && "--mcp".equalsIgnoreCase(args[0])) {
+            try {
+                McpBridgeServer.serveStdio(System.in, System.out);
+            } catch (IOException ex) {
+                Logger.error(ex, "MCP bridge terminated with error");
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleCliWebPanel(final String[] args) {
+        if (args.length >= 2 && "--web-panel".equalsIgnoreCase(args[0])) {
+            int port = 8088;
+            if (args.length >= 4 && "--port".equalsIgnoreCase(args[2])) {
+                port = Integer.parseInt(args[3]);
+            }
+            try {
+                DiagramDocument doc = DiagramDiffEngine.loadDiagram(Path.of(args[1]));
+                WebFrontPanelServer srv = new WebFrontPanelServer(port, null, doc);
+                srv.start();
+                Logger.info("WEB_PANEL_URL={}", srv.getUrl());
+                Thread.currentThread().join();
+            } catch (IOException | InterruptedException ex) {
+                Logger.error(ex, "Web front-panel server failed");
+                Thread.currentThread().interrupt();
                 System.exit(1);
             }
             return true;
