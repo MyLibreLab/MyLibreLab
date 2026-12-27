@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = While Loop (Stop Condition + Shift Register)
+CAPTION_EN   = While Loop (Stop Condition + Shift Register)
+CAPTION_ES   = Bucle While
+CLASSCIRCUIT = WhileLoopStructure
+ICON         = bin/icon.png

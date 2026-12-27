@@ -16,6 +16,7 @@ import javax.swing.UIManager;
 import org.tinylog.Logger;
 
 import com.github.mylibrelab.analysis.DiagramAnalyzer;
+import com.github.mylibrelab.analysis.DiagramDiffEngine;
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.lifecycle.AppLifecycleManager;
 import com.github.mylibrelab.model.DiagramConverter;
@@ -40,7 +41,7 @@ public class MyLibreLab {
 
     public static void main(final String[] args) {
         Locale.setDefault(Locale.ENGLISH);
-        if (handleCliConvert(args) || handleCliAnalyze(args) || handleCliTest(args)) {
+        if (handleCliConvert(args) || handleCliAnalyze(args) || handleCliDiff(args) || handleCliTest(args)) {
             return;
         }
         parseArguments(args);
@@ -186,6 +187,21 @@ public class MyLibreLab {
                 }
             } catch (IOException | InvalidPathException ex) {
                 Logger.error(ex, "Failed to analyze {}", args[1]);
+                System.exit(1);
+            }
+            return true;
+        }
+        return false;
+    }
+
+    private static boolean handleCliDiff(final String[] args) {
+        if (args.length >= 3 && "--diff".equalsIgnoreCase(args[0])) {
+            try {
+                DiagramDiffEngine.DiffReport report = DiagramDiffEngine.diff(Path.of(args[1]), Path.of(args[2]));
+                boolean json = args.length >= 4 && "--json".equalsIgnoreCase(args[3]);
+                Logger.info("\n{}", json ? report.toJson() : report.toTextSummary());
+            } catch (IOException | InvalidPathException ex) {
+                Logger.error(ex, "Failed to diff {} vs {}", args[1], args[2]);
                 System.exit(1);
             }
             return true;

@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = For Loop (Auto-Indexing + Shift Register)
+CAPTION_EN   = For Loop (Auto-Indexing + Shift Register)
+CAPTION_ES   = Bucle For (Auto-Indexado)
+CLASSCIRCUIT = ForLoopStructure
+ICON         = bin/icon.png
