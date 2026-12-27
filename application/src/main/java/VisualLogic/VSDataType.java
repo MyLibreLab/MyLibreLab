@@ -29,6 +29,9 @@ import java.awt.Color;
 import java.awt.Font;
 import java.awt.Stroke;
 
+import com.github.mylibrelab.variables.VSCluster;
+import com.github.mylibrelab.variables.VSComplex;
+import com.github.mylibrelab.variables.VSEnum;
 import com.github.mylibrelab.variables.VSError;
 import com.github.mylibrelab.variables.VSWaveform;
 
@@ -118,6 +121,12 @@ public class VSDataType {
                 return new VSWaveform();
             case ExternalIF.C_ERROR:
                 return new VSError();
+            case ExternalIF.C_COMPLEX:
+                return new VSComplex();
+            case ExternalIF.C_CLUSTER:
+                return new VSCluster();
+            case ExternalIF.C_ENUM:
+                return new VSEnum();
 
             default:
                 return null;
@@ -176,6 +185,12 @@ public class VSDataType {
                 return "VSWaveform";
             case ExternalIF.C_ERROR:
                 return "VSError";
+            case ExternalIF.C_COMPLEX:
+                return "VSComplex";
+            case ExternalIF.C_CLUSTER:
+                return "VSCluster";
+            case ExternalIF.C_ENUM:
+                return "VSEnum";
 
             default:
                 return "";
@@ -234,6 +249,12 @@ public class VSDataType {
                 return "VSWaveform()";
             case ExternalIF.C_ERROR:
                 return "VSError()";
+            case ExternalIF.C_COMPLEX:
+                return "VSComplex()";
+            case ExternalIF.C_CLUSTER:
+                return "VSCluster()";
+            case ExternalIF.C_ENUM:
+                return "VSEnum()";
 
             default:
                 return "";
@@ -241,7 +262,7 @@ public class VSDataType {
     }
 
     public static String[] getDataTypeList() {
-        String[] list = new String[25];
+        String[] list = new String[28];
 
         list[0] = "C_VARIANT";
         list[1] = "C_GROUP";
@@ -268,6 +289,9 @@ public class VSDataType {
         list[22] = "C_OBJECT";
         list[23] = "C_WAVEFORM";
         list[24] = "C_ERROR";
+        list[25] = "C_COMPLEX";
+        list[26] = "C_CLUSTER";
+        list[27] = "C_ENUM";
 
         return list;
     }
@@ -325,6 +349,12 @@ public class VSDataType {
                 return "wfm";
             case ExternalIF.C_ERROR:
                 return "err";
+            case ExternalIF.C_COMPLEX:
+                return "cdb";
+            case ExternalIF.C_CLUSTER:
+                return "cls";
+            case ExternalIF.C_ENUM:
+                return "enm";
 
             default:
                 return "var";
@@ -380,6 +410,12 @@ public class VSDataType {
             return ExternalIF.C_WAVEFORM;
         else if (obj instanceof VSError)
             return ExternalIF.C_ERROR;
+        else if (obj instanceof VSComplex)
+            return ExternalIF.C_COMPLEX;
+        else if (obj instanceof VSCluster)
+            return ExternalIF.C_CLUSTER;
+        else if (obj instanceof VSEnum)
+            return ExternalIF.C_ENUM;
         else
             return -1;
     }
@@ -399,6 +435,9 @@ public class VSDataType {
     private static final Color OBJECT = new Color(0, 158, 120);
     private static final Color WAVEFORM = new Color(166, 86, 40);
     private static final Color ERROR = new Color(180, 140, 20);
+    private static final Color COMPLEX = new Color(175, 95, 0);
+    private static final Color CLUSTER = new Color(140, 60, 130);
+    private static final Color ENUM = new Color(35, 95, 165);
 
     public static void setColorStrokeFromDataType(java.awt.Graphics2D g, int dataType) {
         g.setColor(getCoorFromDataType(dataType));
@@ -410,6 +449,7 @@ public class VSDataType {
             case ExternalIF.C_GROUP:
             case ExternalIF.C_WAVEFORM:
             case ExternalIF.C_ERROR:
+            case ExternalIF.C_CLUSTER:
                 return dashedGrp;
             case ExternalIF.C_ARRAY1D_BOOLEAN:
             case ExternalIF.C_ARRAY1D_INTEGER:
@@ -470,6 +510,12 @@ public class VSDataType {
                 return WAVEFORM;
             case ExternalIF.C_ERROR:
                 return ERROR;
+            case ExternalIF.C_COMPLEX:
+                return COMPLEX;
+            case ExternalIF.C_CLUSTER:
+                return CLUSTER;
+            case ExternalIF.C_ENUM:
+                return ENUM;
             default:
                 return Color.BLACK;
         }

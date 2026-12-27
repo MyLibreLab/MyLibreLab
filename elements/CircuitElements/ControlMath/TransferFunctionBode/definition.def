@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Bode-Diagramm
+CAPTION_EN   = Transfer Function Bode
+CAPTION_ES   = Diagrama de Bode
+CLASSCIRCUIT = TransferFunctionBodeElement
+ICON         = bin/icon.png

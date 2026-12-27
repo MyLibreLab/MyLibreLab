@@ -64,6 +64,9 @@ public interface ExternalIF {
     int C_OBJECT = 22;
     int C_WAVEFORM = 23;
     int C_ERROR = 24;
+    int C_COMPLEX = 25;
+    int C_CLUSTER = 26;
+    int C_ENUM = 27;
 
     int C_SHAPE_POINTS = 0;
     int C_SHAPE_RECTANGLE = 1;
