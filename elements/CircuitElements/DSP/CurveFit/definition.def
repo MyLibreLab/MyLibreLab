@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Polynom Curve Fit
+CAPTION_EN   = Polynomial Curve Fit
+CAPTION_ES   = Ajuste Polinomico
+CLASSCIRCUIT = CurveFit
+ICON         = bin/icon.png

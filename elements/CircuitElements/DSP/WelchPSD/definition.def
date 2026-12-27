@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Welch PSD Spektrum
+CAPTION_EN   = Welch PSD Spectrum
+CAPTION_ES   = Espectro PSD Welch
+CLASSCIRCUIT = WelchPSD
+ICON         = bin/icon.png

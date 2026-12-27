@@ -62,6 +62,8 @@ public interface ExternalIF {
     int C_FONT = 20;
     int C_FLOWINFO = 21;
     int C_OBJECT = 22;
+    int C_WAVEFORM = 23;
+    int C_ERROR = 24;
 
     int C_SHAPE_POINTS = 0;
     int C_SHAPE_RECTANGLE = 1;

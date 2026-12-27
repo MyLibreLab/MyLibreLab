@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Butterworth IIR Filter
+CAPTION_EN   = Butterworth IIR Filter
+CAPTION_ES   = Filtro IIR Butterworth
+CLASSCIRCUIT = ButterworthFilter
+ICON         = bin/icon.png
