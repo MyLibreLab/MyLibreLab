@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = TDMS v2.0 Datei schreiben
+CAPTION_EN   = TDMS v2.0 Writer
+CAPTION_ES   = Escritor TDMS v2.0
+CLASSCIRCUIT = TdmsWriterElement
+ICON         = bin/icon.png

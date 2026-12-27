@@ -89,6 +89,7 @@ import org.tinylog.Logger;
 
 import com.github.mylibrelab.debug.DebugMenuActions;
 import com.github.mylibrelab.debug.DebugSession;
+import com.github.mylibrelab.distribution.StandalonePackager;
 import com.github.mylibrelab.event.EventBus;
 import com.github.mylibrelab.project.OpenProjects;
 import com.github.mylibrelab.project.Project;
@@ -4946,51 +4947,22 @@ public class FrameMain extends javax.swing.JFrame implements MyOpenLabOwnerIF, p
     }
 
     public void createDistribution(String projectPath, String destPath, String mainVM) {
-        File destDir = new File(destPath);
-        boolean Error = false;
-
-        if (!destDir.exists()) {
-            destDir.mkdir();
-        }
         try {
-
-            Tools.copy(new File(elementPath + File.separator + ".." + File.separator + "DistributionStarter.jar"),
-                    new File(destDir + File.separator + "DistributionStarter.jar"));
-
-            // Tools.copy(new File(elementPath + File.separator + ".." + File.separator +
-            // "rxtxSerial.dll"), new
-            // File(destDir + File.separator + "rxtxSerial.dll"));
-            // Tools.copy(new File(elementPath + File.separator + ".." + File.separator +
-            // "rxtxParallel.dll"),
-            // new File(destDir + File.separator + "rxtxParallel.dll"));
-
-            Tools.saveText(new File(destDir + File.separator + "start.bat"),
-                    "start javaw -jar DistributionStarter.jar .");
-            Tools.saveText(new File(destDir + File.separator + "start_linux_distribution"),
-                    "#!/bin/sh \njava -jar DistributionStarter.jar .");
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(rootPane, "Distribution Could not be Created!");
-            org.tinylog.Logger.error(ex);
-            Error = true;
-        }
-
-        try {
-            for (VirtualMachine vm : Project.load(Path.of(projectPath)).getVirtualMachines()) {
-                generateExecutableVM(projectPath, destPath, vm.getName());
-            }
-
-            new File(destDir, Project.EXECUTABLE_FILE_NAME).createNewFile();
-            Project.load(destDir.toPath()).withMainVm(mainVM).withType(ProjectType.STANDARD).save();
-        } catch (IOException ex) {
-            JOptionPane.showMessageDialog(rootPane, "Distribution Could not be Created!");
-            org.tinylog.Logger.error(ex);
-            Error = true;
-        }
-
-        if (Error == false) {
-            JOptionPane.showMessageDialog(rootPane, "Distribution Successfully Created");
+            java.nio.file.Path home = StandalonePackager.detectMyLibreLabHome(elementPath);
+            StandalonePackager.PackageResult result = StandalonePackager.build(
+                    Path.of(projectPath), Path.of(destPath), mainVM, home, true);
+            String modeNote = result.bundledRuntime()
+                    ? "Self-contained runtime bundled (zero-install portable app)."
+                    : "Launch scripts created (run with MyLibreLab installation or set MYLIBRELAB_HOME).";
             JOptionPane.showMessageDialog(rootPane,
-                    "If your project contains subVMs located into folders you must copy that folders to the Distribution root Folder");
+                    "Standalone Distribution Created Successfully\n"
+                            + "Files packaged: " + result.copiedFiles() + "\n"
+                            + "Launchers: " + result.windowsLauncher().getFileName() + ", "
+                            + result.unixLauncher().getFileName() + "\n" + modeNote);
+        } catch (IOException ex) {
+            org.tinylog.Logger.error(ex, "Failed to build standalone distribution");
+            JOptionPane.showMessageDialog(rootPane,
+                    "Distribution Could not be Created: " + ex.getMessage());
         }
     }
 
