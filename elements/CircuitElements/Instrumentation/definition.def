@@ -1,0 +1,5 @@
+ISDIRECTORY = TRUE
+CAPTION     = Instrumentierung & Protokolle
+CAPTION_EN  = Instrumentation & Protocols
+CAPTION_ES  = Instrumentacion y Protocolos
+Icon        = icon32.png

@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = MQTT Publish
+CAPTION_EN   = MQTT Publish
+CAPTION_ES   = Publicar MQTT
+CLASSCIRCUIT = MqttPublishElement
+ICON         = bin/icon.png

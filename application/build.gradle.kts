@@ -120,6 +120,8 @@ val jlinkModules = listOf(
     "java.scripting",
     "jdk.dynalink",
     "java.sql",
+    "java.net.http",
+    "jdk.crypto.ec",
     "java.compiler",
     "jdk.compiler",
     "jdk.zipfs",

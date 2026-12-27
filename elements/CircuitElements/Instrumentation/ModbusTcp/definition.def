@@ -1,0 +1,6 @@
+ISDIRECTORY  = FALSE
+CAPTION      = Modbus-TCP Register
+CAPTION_EN   = Modbus-TCP Registers
+CAPTION_ES   = Registros Modbus-TCP
+CLASSCIRCUIT = ModbusTcpClientElement
+ICON         = bin/icon.png
